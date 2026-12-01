@@ -1,4 +1,4 @@
-name: Watheeq ERP CI
+name: WATHEEQ CI
 
 on:
   push:
@@ -7,14 +7,17 @@ on:
     branches: [ main ]
 
 jobs:
-  verify:
+  lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup PHP 8.3
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_sqlite, mbstring, openssl, bcmath, curl
-      - name: PHP Syntax Lint
-        run: find watheeq/app watheeq/routes watheeq/database -name "*.php" -print0 | xargs -0 -n1 php -l
+          extensions: pdo_sqlite, sqlite3, mbstring, xml
+      - name: Install dependencies
+        run: cd watheeq && composer install --no-interaction --prefer-dist
+      - name: PHP syntax lint
+        run: find watheeq/app watheeq/routes -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Run PHPUnit suite
+        run: cd watheeq && php artisan test

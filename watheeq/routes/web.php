@@ -187,15 +187,15 @@ Route::post('/assets/depreciate', [ErpController::class, 'runAssetDepreciation']
 Route::get('/ai/assistant', [ErpController::class, 'aiAssistant'])->name('erp.ai.assistant');
 
 // CRM Pipeline & Manufacturing BOM (P1/P2 Enterprise Modules)
-Route::get('/crm', [\App\Http\Controllers\CrmController::class, 'index'])->name('erp.crm.index');
-Route::post('/crm', [\App\Http\Controllers\CrmController::class, 'store'])->name('erp.crm.store');
-Route::get('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'index'])->name('erp.manufacturing');
-Route::post('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'store'])->name('erp.manufacturing.store');
-Route::get('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'index'])->name('erp.landed_costs');
-Route::post('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'store'])->name('erp.landed_costs.store');
-Route::get('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'index'])->name('erp.field_service');
-Route::post('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'store'])->name('erp.field_service.store');
-Route::post('/field-service/{id}/status', [\App\Http\Controllers\FieldServiceController::class, 'updateStatus'])->name('erp.field_service.status');
+Route::get('/crm', [\App\Http\Controllers\CrmController::class, 'index'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':crm.view')->name('erp.crm.index');
+Route::post('/crm', [\App\Http\Controllers\CrmController::class, 'store'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':crm.create')->name('erp.crm.store');
+Route::get('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'index'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':manufacturing.view')->name('erp.manufacturing');
+Route::post('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'store'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':manufacturing.create')->name('erp.manufacturing.store');
+Route::get('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'index'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':purchasing.view')->name('erp.landed_costs');
+Route::post('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'store'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':purchasing.create')->name('erp.landed_costs.store');
+Route::get('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'index'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':field_service.view')->name('erp.field_service');
+Route::post('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'store'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':field_service.create')->name('erp.field_service.store');
+Route::post('/field-service/{id}/status', [\App\Http\Controllers\FieldServiceController::class, 'updateStatus'])->middleware(\App\Http\Middleware\EnforcePermission::class . ':field_service.update')->name('erp.field_service.status');
 
 // Versioned REST API v1 (Tenant-Scoped)
 Route::prefix('api/v1')->group(function () {

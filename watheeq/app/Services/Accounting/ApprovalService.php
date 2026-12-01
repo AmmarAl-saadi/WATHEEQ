@@ -60,5 +60,18 @@ class ApprovalService
             'material_hash' => $lastSubmit->material_hash,
             'created_at' => now(),
         ]);
+
+        $tableMap = [
+            'invoice' => 'invoices',
+            'voucher' => 'vouchers',
+            'journal_entry' => 'journal_entries',
+            'expense' => 'expenses',
+        ];
+        if (isset($tableMap[$docType]) && \Illuminate\Support\Facades\Schema::hasTable($tableMap[$docType])) {
+            DB::table($tableMap[$docType])
+                ->where('id', $docId)
+                ->where('tenant_id', $tenantId)
+                ->update(['status' => 'approved', 'updated_at' => now()]);
+        }
     }
 }

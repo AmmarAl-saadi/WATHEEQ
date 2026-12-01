@@ -25,19 +25,28 @@ class TaxEngineService
 
     public static function calculate(float $amount, float $ratePercent, bool $inclusive = false): array
     {
+        $amountFils = Money::toFils($amount);
         if ($ratePercent <= 0) {
-            return ['net' => round($amount, 3), 'tax' => 0.0, 'gross' => round($amount, 3)];
+            $val = Money::fromFils($amountFils);
+            return ['net' => $val, 'tax' => 0.0, 'gross' => $val];
         }
 
         $r = $ratePercent / 100.0;
         if ($inclusive) {
-            $net = round($amount / (1 + $r), 3);
-            $tax = round($amount - $net, 3);
-            return ['net' => $net, 'tax' => $tax, 'gross' => round($amount, 3)];
+            $netFils = (int) round($amountFils / (1 + $r));
+            $taxFils = $amountFils - $netFils;
+            return [
+                'net' => Money::fromFils($netFils),
+                'tax' => Money::fromFils($taxFils),
+                'gross' => Money::fromFils($amountFils),
+            ];
         }
 
-        $net = round($amount, 3);
-        $tax = round($net * $r, 3);
-        return ['net' => $net, 'tax' => $tax, 'gross' => round($net + $tax, 3)];
+        $taxFils = (int) round($amountFils * $r);
+        return [
+            'net' => Money::fromFils($amountFils),
+            'tax' => Money::fromFils($taxFils),
+            'gross' => Money::fromFils($amountFils + $taxFils),
+        ];
     }
 }
