@@ -184,9 +184,9 @@ class AuthController extends Controller
             session([
                 'mfa_pending_user_id' => $user->id,
                 'mfa_otp_hash' => Hash::make($otp),
-                'mfa_otp_expires_at' => now()->addMinutes(10)->timestamp,
+                'mfa_otp_expires_at' => now()->addMinutes(5)->timestamp,
+                'mfa_otp_attempts' => 0,
             ]);
-            \Illuminate\Support\Facades\Log::info("WATHEEQ MFA OTP for {$user->email}: {$otp}");
             return redirect()->route('login.mfa');
         }
 
@@ -229,6 +229,12 @@ class AuthController extends Controller
         ]);
 
         if (!Hash::check($request->otp, $otpHash)) {
+            $attempts = (int) session('mfa_otp_attempts', 0) + 1;
+            session(['mfa_otp_attempts' => $attempts]);
+            if ($attempts >= 5) {
+                session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
+                return redirect()->route('login')->with('error', 'تم تجاوز الحد الأقصى لمحاولات التحقق.');
+            }
             return back()->with('error', 'رمز التحقق غير صحيح.');
         }
 

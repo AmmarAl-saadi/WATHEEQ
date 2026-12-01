@@ -87,6 +87,12 @@ class AdminController extends Controller
 
     public function switchUser($id)
     {
+        $activeUserId = session('active_user_id');
+        $actor = $activeUserId ? DB::table('users')->where('id', $activeUserId)->first() : null;
+        if (!$actor || ($actor->role ?? '') !== 'admin') {
+            abort(403, 'غير مصرح لك بتبديل المستخدمين.');
+        }
+
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
             return redirect()->route('erp.dashboard')->with('error', 'المستخدم غير موجود');

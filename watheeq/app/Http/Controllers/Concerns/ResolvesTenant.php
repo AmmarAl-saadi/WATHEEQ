@@ -36,7 +36,11 @@ trait ResolvesTenant
             }
         }
 
-        // 3. Fallback to default first company
-        return $this->tenantCache = DB::table('tenants')->first();
+        // 3. Reject missing tenant context for authenticated users
+        if ($activeUserId) {
+            abort(403, 'Tenant context missing.');
+        }
+
+        return null;
     }
 }

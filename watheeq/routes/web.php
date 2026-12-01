@@ -189,8 +189,8 @@ Route::get('/ai/assistant', [ErpController::class, 'aiAssistant'])->name('erp.ai
 // CRM Pipeline & Manufacturing BOM (P1/P2 Enterprise Modules)
 Route::get('/crm', [\App\Http\Controllers\CrmController::class, 'index'])->name('erp.crm.index');
 Route::post('/crm', [\App\Http\Controllers\CrmController::class, 'store'])->name('erp.crm.store');
-Route::get('/manufacturing', [\App\Http\Controllers\ManufacturingController::class, 'index'])->name('erp.manufacturing');
-Route::post('/manufacturing', [\App\Http\Controllers\ManufacturingController::class, 'store'])->name('erp.manufacturing.store');
+Route::get('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'index'])->name('erp.manufacturing');
+Route::post('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'store'])->name('erp.manufacturing.store');
 Route::get('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'index'])->name('erp.landed_costs');
 Route::post('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'store'])->name('erp.landed_costs.store');
 Route::get('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'index'])->name('erp.field_service');
