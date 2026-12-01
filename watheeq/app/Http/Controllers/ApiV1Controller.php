@@ -109,7 +109,34 @@ class ApiV1Controller extends Controller
                 '/invoices' => ['get' => ['summary' => 'List Invoices', 'responses' => ['200' => ['description' => 'Invoice list']]]],
                 '/products' => ['get' => ['summary' => 'List Products', 'responses' => ['200' => ['description' => 'Product list']]]],
                 '/customers' => ['get' => ['summary' => 'List Customers', 'responses' => ['200' => ['description' => 'Customer list']]]],
+                '/quotations' => ['get' => ['summary' => 'List Quotations', 'responses' => ['200' => ['description' => 'Quotation list']]]],
+                '/sales-orders' => ['get' => ['summary' => 'List Sales Orders', 'responses' => ['200' => ['description' => 'Sales Order list']]]],
+                '/bank-transactions' => ['get' => ['summary' => 'List Bank Transactions', 'responses' => ['200' => ['description' => 'Bank Transaction list']]]],
             ],
         ]);
+    }
+
+    public function quotations(): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? $tenant->id : 1;
+        $rows = DB::table('quotations')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(100)->get();
+        return response()->json(['tenant_id' => $tenantId, 'count' => $rows->count(), 'data' => $rows]);
+    }
+
+    public function salesOrders(): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? $tenant->id : 1;
+        $rows = DB::table('sales_orders')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(100)->get();
+        return response()->json(['tenant_id' => $tenantId, 'count' => $rows->count(), 'data' => $rows]);
+    }
+
+    public function bankTransactions(): JsonResponse
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? $tenant->id : 1;
+        $rows = DB::table('bank_transactions')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(100)->get();
+        return response()->json(['tenant_id' => $tenantId, 'count' => $rows->count(), 'data' => $rows]);
     }
 }

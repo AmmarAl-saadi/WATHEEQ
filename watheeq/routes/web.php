@@ -205,6 +205,9 @@ Route::prefix('api/v1')->group(function () {
     Route::get('/invoices', [\App\Http\Controllers\ApiV1Controller::class, 'invoices'])->name('api.v1.invoices');
     Route::get('/products', [\App\Http\Controllers\ApiV1Controller::class, 'products'])->name('api.v1.products');
     Route::get('/customers', [\App\Http\Controllers\ApiV1Controller::class, 'customers'])->name('api.v1.customers');
+    Route::get('/quotations', [\App\Http\Controllers\ApiV1Controller::class, 'quotations'])->name('api.v1.quotations');
+    Route::get('/sales-orders', [\App\Http\Controllers\ApiV1Controller::class, 'salesOrders'])->name('api.v1.sales_orders');
+    Route::get('/bank-transactions', [\App\Http\Controllers\ApiV1Controller::class, 'bankTransactions'])->name('api.v1.bank_transactions');
 });
 
 
