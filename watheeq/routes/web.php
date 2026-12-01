@@ -9,6 +9,8 @@ Route::get('/setup', [AuthController::class, 'showSetup'])->name('setup');
 Route::post('/setup', [AuthController::class, 'saveSetup'])->name('setup.save');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
+Route::get('/login/mfa', [AuthController::class, 'showMfa'])->name('login.mfa');
+Route::post('/login/mfa', [AuthController::class, 'verifyMfa'])->middleware('throttle:5,1')->name('login.mfa.verify');
 Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Page 0: Dashboard
@@ -189,9 +191,15 @@ Route::get('/crm', [\App\Http\Controllers\CrmController::class, 'index'])->name(
 Route::post('/crm', [\App\Http\Controllers\CrmController::class, 'store'])->name('erp.crm.store');
 Route::get('/manufacturing', [\App\Http\Controllers\ManufacturingController::class, 'index'])->name('erp.manufacturing');
 Route::post('/manufacturing', [\App\Http\Controllers\ManufacturingController::class, 'store'])->name('erp.manufacturing.store');
+Route::get('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'index'])->name('erp.landed_costs');
+Route::post('/landed-costs', [\App\Http\Controllers\LandedCostController::class, 'store'])->name('erp.landed_costs.store');
+Route::get('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'index'])->name('erp.field_service');
+Route::post('/field-service', [\App\Http\Controllers\FieldServiceController::class, 'store'])->name('erp.field_service.store');
+Route::post('/field-service/{id}/status', [\App\Http\Controllers\FieldServiceController::class, 'updateStatus'])->name('erp.field_service.status');
 
 // Versioned REST API v1 (Tenant-Scoped)
 Route::prefix('api/v1')->group(function () {
+    Route::get('/openapi.json', [\App\Http\Controllers\ApiV1Controller::class, 'openapi'])->name('api.v1.openapi');
     Route::get('/health', [\App\Http\Controllers\ApiV1Controller::class, 'health'])->name('api.v1.health');
     Route::get('/accounts', [\App\Http\Controllers\ApiV1Controller::class, 'accounts'])->name('api.v1.accounts');
     Route::get('/invoices', [\App\Http\Controllers\ApiV1Controller::class, 'invoices'])->name('api.v1.invoices');

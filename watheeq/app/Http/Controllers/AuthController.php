@@ -177,7 +177,67 @@ class AuthController extends Controller
             return back()->withInput($request->only('login'))->with('error', 'هذا الحساب معطل حالياً من قبل الإدارة. يرجى مراجعة مدير النظام.');
         }
 
+        // MFA / OTP check if enabled for this user
+        if (!empty($user->mfa_enabled)) {
+            $otp = (string) random_int(100000, 999999);
+            $request->session()->regenerate();
+            session([
+                'mfa_pending_user_id' => $user->id,
+                'mfa_otp_hash' => Hash::make($otp),
+                'mfa_otp_expires_at' => now()->addMinutes(10)->timestamp,
+            ]);
+            \Illuminate\Support\Facades\Log::info("WATHEEQ MFA OTP for {$user->email}: {$otp}");
+            return redirect()->route('login.mfa');
+        }
+
         // Save session with session fixation defense
+        $request->session()->regenerate();
+        session(['active_user_id' => $user->id]);
+
+        return redirect()->intended(route('erp.dashboard'))->with('success', "مرحباً بك مجدداً، {$user->name}!");
+    }
+
+    /**
+     * Show MFA OTP verification screen.
+     */
+    public function showMfa()
+    {
+        if (!session('mfa_pending_user_id')) {
+            return redirect()->route('login');
+        }
+        $tenant = Schema::hasTable('tenants') ? DB::table('tenants')->first() : null;
+        return view('auth.mfa', compact('tenant'));
+    }
+
+    /**
+     * Verify MFA OTP code and complete login.
+     */
+    public function verifyMfa(Request $request)
+    {
+        $userId = session('mfa_pending_user_id');
+        $otpHash = session('mfa_otp_hash');
+        $expiresAt = session('mfa_otp_expires_at', 0);
+
+        if (!$userId || !$otpHash || now()->timestamp > $expiresAt) {
+            session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
+            return redirect()->route('login')->with('error', 'انتهت صلاحية رمز التحقق. يرجى تسجيل الدخول مجدداً.');
+        }
+
+        $request->validate(['otp' => 'required|digits:6'], [
+            'otp.required' => 'يرجى إدخال رمز التحقق المكون من 6 أرقام.',
+            'otp.digits' => 'رمز التحقق يجب أن يكون 6 أرقام.',
+        ]);
+
+        if (!Hash::check($request->otp, $otpHash)) {
+            return back()->with('error', 'رمز التحقق غير صحيح.');
+        }
+
+        $user = DB::table('users')->where('id', $userId)->where('is_active', true)->first();
+        if (!$user) {
+            return redirect()->route('login')->with('error', 'الحساب غير موجود أو معطل.');
+        }
+
+        session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
         $request->session()->regenerate();
         session(['active_user_id' => $user->id]);
 

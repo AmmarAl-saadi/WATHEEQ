@@ -90,4 +90,26 @@ class ApiV1Controller extends Controller
             'data' => $customers,
         ]);
     }
+
+    public function openapi(): JsonResponse
+    {
+        return response()->json([
+            'openapi' => '3.0.3',
+            'info' => [
+                'title' => 'WATHEEQ ERP REST API v1',
+                'version' => '1.0.0',
+                'description' => 'Versioned JSON API for WATHEEQ Jordan ERP (Accounts, Invoices, Products, Customers).',
+            ],
+            'servers' => [
+                ['url' => url('/api/v1')],
+            ],
+            'paths' => [
+                '/health' => ['get' => ['summary' => 'API Health Check', 'responses' => ['200' => ['description' => 'OK']]]],
+                '/accounts' => ['get' => ['summary' => 'List Chart of Accounts', 'responses' => ['200' => ['description' => 'Account list']]]],
+                '/invoices' => ['get' => ['summary' => 'List Invoices', 'responses' => ['200' => ['description' => 'Invoice list']]]],
+                '/products' => ['get' => ['summary' => 'List Products', 'responses' => ['200' => ['description' => 'Product list']]]],
+                '/customers' => ['get' => ['summary' => 'List Customers', 'responses' => ['200' => ['description' => 'Customer list']]]],
+            ],
+        ]);
+    }
 }
