@@ -1,0 +1,51 @@
+# Dependencies
+watheeq/vendor/
+watheeq/node_modules/
+
+# Environment & Sensitive Files
+.env
+.env.*
+watheeq/.env
+watheeq/.env.*
+*.sqlite
+database/database.sqlite
+
+# Media, Screen Recordings & Video Frames
+*.mp4
+*.m4v
+*.avi
+*.zip
+*.tar.gz
+frames_*/
+frames_analysis/
+frames_analysis2/
+
+# Temporary SQL Dumps & Exports
+*.sql
+exact_hash.txt
+
+# Storage & Logs
+watheeq/storage/*.key
+watheeq/storage/logs/*.log
+watheeq/storage/framework/cache/*
+watheeq/storage/framework/sessions/*
+watheeq/storage/framework/views/*
+!watheeq/storage/framework/.gitignore
+
+# Build & Cache
+watheeq/public/build
+watheeq/public/hot
+watheeq/public/storage
+watheeq/.phpunit.result.cache
+
+# IDE & Editor folders
+.vscode/
+.idea/
+.cursor/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+Thumbs.db
+Desktop.ini

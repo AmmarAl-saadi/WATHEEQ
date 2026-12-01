@@ -1,0 +1,101 @@
+@extends('layouts.app')
+
+@section('title', 'إدارة العملاء والفرص البيعية (CRM) | وثيق ERP')
+
+@section('content')
+<div class="space-y-6" dir="rtl">
+    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">إدارة علاقات العملاء (CRM)</span>
+            <h1 class="text-xl font-black text-gray-900 mt-1">مسار المبيعات والفرص المحتملة (Pipeline)</h1>
+            <p class="text-xs text-gray-500">تتبع العملاء المحتملين، مراحل التفاوض، المتابعات، وتوقعات الإيرادات</p>
+        </div>
+        <div class="flex gap-3 text-xs">
+            <div class="bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl">
+                <span class="text-blue-700 font-bold block">قيمة الفرص المفتوحة</span>
+                <span class="font-mono font-black text-blue-900 text-sm">{{ number_format($totalPipeline, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                <span class="text-emerald-700 font-bold block">الصفقات المغلقة (Won)</span>
+                <span class="font-mono font-black text-emerald-900 text-sm">{{ number_format($wonValue, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <h2 class="font-black text-sm text-[#1F2E4A] border-b pb-2 mb-4">إضافة عميل محتمل / فرصة بيعية جديدة</h2>
+        <form method="POST" action="{{ route('erp.crm.store') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs font-bold">
+            @csrf
+            <div>
+                <label class="block text-gray-700 mb-1">اسم العميل / الجهة:</label>
+                <input type="text" name="name" required class="w-full p-2 border rounded-lg">
+            </div>
+            <div>
+                <label class="block text-gray-700 mb-1">الشركة:</label>
+                <input type="text" name="company" class="w-full p-2 border rounded-lg">
+            </div>
+            <div>
+                <label class="block text-gray-700 mb-1">الهاتف:</label>
+                <input type="text" name="phone" class="w-full p-2 border rounded-lg font-mono">
+            </div>
+            <div>
+                <label class="block text-gray-700 mb-1">المرحلة:</label>
+                <select name="stage" class="w-full p-2 border rounded-lg">
+                    <option value="new">جديد (New)</option>
+                    <option value="contacted">تم التواصل (Contacted)</option>
+                    <option value="qualified">مؤهل (Qualified)</option>
+                    <option value="proposal">عرض سعر (Proposal)</option>
+                    <option value="won">تم الإغلاق (Won)</option>
+                    <option value="lost">خسارة (Lost)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-gray-700 mb-1">القيمة المتوقعة ({{ $tenant->currency ?? 'JOD' }}):</label>
+                <input type="number" step="0.001" name="expected_value" value="0.000" required class="w-full p-2 border rounded-lg font-mono">
+            </div>
+            <div>
+                <label class="block text-gray-700 mb-1">تاريخ المتابعة:</label>
+                <input type="date" name="follow_up_date" value="{{ date('Y-m-d') }}" class="w-full p-2 border rounded-lg">
+            </div>
+            <div class="md:col-span-2 flex items-end">
+                <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg transition font-bold">
+                    + حفظ الفرصة البيعية
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+                <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
+                    <tr>
+                        <th class="p-3">العميل</th>
+                        <th class="p-3">الشركة</th>
+                        <th class="p-3">الهاتف</th>
+                        <th class="p-3">المرحلة</th>
+                        <th class="p-3 text-left">القيمة المتوقعة</th>
+                        <th class="p-3">تاريخ المتابعة</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($leads as $lead)
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-3 font-bold text-gray-900">{{ $lead->name }}</td>
+                            <td class="p-3 text-gray-600">{{ $lead->company ?? '-' }}</td>
+                            <td class="p-3 font-mono text-gray-600">{{ $lead->phone ?? '-' }}</td>
+                            <td class="p-3">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ strtoupper($lead->stage) }}</span>
+                            </td>
+                            <td class="p-3 font-mono font-bold text-left">{{ number_format($lead->expected_value, 3) }}</td>
+                            <td class="p-3 font-mono text-gray-500">{{ $lead->follow_up_date ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="p-6 text-center text-gray-400">لا توجد فرص بيعية مسجلة حالياً.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

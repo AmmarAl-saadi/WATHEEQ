@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Services\Accounting;
+
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Monthly payroll: preview (no writes) -> post (run + lines + one balanced journal + audit row).
+ *
+ * Rates are NEVER hardcoded: they are tenant settings entered by the accountant
+ * (system_preferences: ssc_employee_rate, ssc_employer_rate, ssc_ceiling,
+ *  income_tax_monthly_exemption, income_tax_brackets as JSON [{"upto":500,"rate":5},{"upto":null,"rate":10}]).
+ * Without ssc_employee_rate and ssc_employer_rate configured, payroll refuses to run.
+ *
+ * Journal (all in fils, exact):
+ *   DR salaries_expense          gross + employer SSC
+ *   CR salaries_payable          net
+ *   CR ssc_payable               employee SSC + employer SSC
+ *   CR income_tax_payable        income tax            (if > 0)
+ *   CR other_deductions_payable  other deductions      (if > 0)
+ */
+class PayrollService
+{
+    public function __construct(private JournalService $journals)
+    {
+    }
+
+    public static function settings(?int $tenantId = null): array
+    {
+        $brackets = json_decode((string) InventoryService::pref('income_tax_brackets', '[]', $tenantId), true);
+
+        return [
+            'ssc_employee_rate' => InventoryService::pref('ssc_employee_rate', null, $tenantId),
+            'ssc_employer_rate' => InventoryService::pref('ssc_employer_rate', null, $tenantId),
+            'ssc_ceiling' => (float) InventoryService::pref('ssc_ceiling', 0, $tenantId),
+            'income_tax_monthly_exemption' => (float) InventoryService::pref('income_tax_monthly_exemption', 0, $tenantId),
+            'income_tax_brackets' => is_array($brackets) ? $brackets : [],
+        ];
+    }
+
+    public static function configured(?int $tenantId = null): bool
+    {
+        $s = self::settings($tenantId);
+
+        return $s['ssc_employee_rate'] !== null && $s['ssc_employer_rate'] !== null
+            && is_numeric($s['ssc_employee_rate']) && is_numeric($s['ssc_employer_rate']);
+    }
+
+    /** @return array{month:string,lines:array,totals:array} */
+    public function preview(int $tenantId, string $month): array
+    {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            throw new AccountingException('صيغة الشهر غير صحيحة، المطلوب YYYY-MM.');
+        }
+        if ($month > date('Y-m')) {
+            throw new AccountingException('لا يمكن إعداد مسير رواتب لشهر مستقبلي.');
+        }
+        if (!self::configured($tenantId)) {
+            throw new AccountingException('نسب الضمان الاجتماعي غير مضبوطة. أدخل نسبة الموظف ونسبة المنشأة المعتمدة من المحاسب القانوني أولاً.');
+        }
+
+        $s = self::settings($tenantId);
+        $employees = DB::table('employees')->where('tenant_id', $tenantId)->where('status', 'active')->orderBy('id')->get();
+        if ($employees->isEmpty()) {
+            throw new AccountingException('لا يوجد موظفون نشطون في كشف الرواتب.');
+        }
+
+        $lines = [];
+        $t = ['gross' => 0, 'ssc_employee' => 0, 'ssc_employer' => 0, 'income_tax' => 0, 'other_deductions' => 0, 'net' => 0];
+        foreach ($employees as $e) {
+            $basic = Money::toFils($e->basic_salary);
+            $allow = Money::toFils($e->allowances ?? 0);
+            $other = Money::toFils($e->deductions ?? 0);
+            $gross = $basic + $allow;
+
+            // data-corruption guard: the stored net can never exceed gross pay
+            if (Money::toFils($e->net_salary ?? 0) > $gross) {
+                throw new AccountingException("بيانات الموظف {$e->emp_code} ({$e->name}) غير صحيحة: الصافي المسجل أكبر من الإجمالي.");
+            }
+
+            $base = $s['ssc_ceiling'] > 0 ? min($basic, Money::toFils($s['ssc_ceiling'])) : $basic;
+            $sscEe = (int) round($base * ((float) $s['ssc_employee_rate']) / 100);
+            $sscEr = (int) round($base * ((float) $s['ssc_employer_rate']) / 100);
+            $tax = $this->incomeTax(max(0, $gross - $sscEe - Money::toFils($s['income_tax_monthly_exemption'])), $s['income_tax_brackets']);
+            $net = $gross - $sscEe - $tax - $other;
+
+            if ($net < 0) {
+                throw new AccountingException("صافي راتب الموظف {$e->emp_code} ({$e->name}) سالب: الاقتطاعات تتجاوز الإجمالي.");
+            }
+
+            $lines[] = [
+                'employee_id' => (int) $e->id, 'emp_code' => $e->emp_code, 'name' => $e->name,
+                'basic' => Money::fromFils($basic), 'allowances' => Money::fromFils($allow),
+                'ssc_employee' => Money::fromFils($sscEe), 'ssc_employer' => Money::fromFils($sscEr),
+                'income_tax' => Money::fromFils($tax), 'other_deductions' => Money::fromFils($other),
+                'net' => Money::fromFils($net),
+                '_f' => ['gross' => $gross, 'ee' => $sscEe, 'er' => $sscEr, 'tax' => $tax, 'other' => $other, 'net' => $net],
+            ];
+            $t['gross'] += $gross; $t['ssc_employee'] += $sscEe; $t['ssc_employer'] += $sscEr;
+            $t['income_tax'] += $tax; $t['other_deductions'] += $other; $t['net'] += $net;
+        }
+
+        return ['month' => $month, 'lines' => $lines, 'totals' => $t, 'totals_display' => array_map(fn ($v) => Money::fromFils($v), $t)];
+    }
+
+    /** @return int payroll_runs.id */
+    public function post(int $tenantId, string $date): int
+    {
+        $month = date('Y-m', strtotime($date));
+
+        return DB::transaction(function () use ($tenantId, $date, $month) {
+            PeriodGuard::assertOpen($date, $tenantId);
+            if (DB::table('payroll_runs')->where('tenant_id', $tenantId)->where('month', $month)->lockForUpdate()->exists()) {
+                throw new AccountingException("تم ترحيل مسير رواتب شهر {$month} مسبقاً. للتصحيح اعكس القيد ثم أعد الإعداد.");
+            }
+
+            $p = $this->preview($tenantId, $month);
+            $t = $p['totals'];
+
+            $credits = [
+                ['role' => 'salaries_payable', 'credit' => Money::fromFils($t['net']), 'description' => "صافي رواتب {$month}"],
+                ['role' => 'ssc_payable', 'credit' => Money::fromFils($t['ssc_employee'] + $t['ssc_employer']), 'description' => "الضمان الاجتماعي (موظف + منشأة) {$month}"],
+            ];
+            if ($t['income_tax'] > 0) {
+                $credits[] = ['role' => 'income_tax_payable', 'credit' => Money::fromFils($t['income_tax']), 'description' => "ضريبة دخل رواتب {$month}"];
+            }
+            if ($t['other_deductions'] > 0) {
+                $credits[] = ['role' => 'other_deductions_payable', 'credit' => Money::fromFils($t['other_deductions']), 'description' => "استقطاعات موظفين أخرى {$month}"];
+            }
+            $lines = array_merge([
+                ['role' => 'salaries_expense', 'debit' => Money::fromFils($t['gross'] + $t['ssc_employer']), 'description' => "رواتب {$month} + حصة المنشأة من الضمان"],
+            ], array_values(array_filter($credits, fn ($l) => $l['credit'] > 0)));
+
+            $jeId = $this->journals->post($tenantId, $date, "مسير رواتب شهر {$month}", $lines,
+                ['source_type' => 'payroll', 'posting_key' => "payroll:{$tenantId}:{$month}"]);
+
+            $runId = DB::table('payroll_runs')->insertGetId([
+                'tenant_id' => $tenantId, 'month' => $month, 'status' => 'posted',
+                'employees_count' => count($p['lines']),
+                'gross' => Money::fromFils($t['gross']), 'employee_ssc' => Money::fromFils($t['ssc_employee']),
+                'employer_ssc' => Money::fromFils($t['ssc_employer']), 'income_tax' => Money::fromFils($t['income_tax']),
+                'other_deductions' => Money::fromFils($t['other_deductions']), 'net' => Money::fromFils($t['net']),
+                'journal_entry_id' => $jeId, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            foreach ($p['lines'] as $l) {
+                unset($l['_f']);
+                DB::table('payroll_run_lines')->insert($l + ['payroll_run_id' => $runId, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            AuditService::log('payroll.posted', 'payroll_run', $runId, null,
+                ['month' => $month, 'totals' => $p['totals_display'], 'journal_entry_id' => $jeId], null, $tenantId);
+
+            return $runId;
+        });
+    }
+
+    /** Progressive monthly slabs, fils in / fils out. */
+    private function incomeTax(int $taxableFils, array $brackets): int
+    {
+        if ($taxableFils <= 0 || !$brackets) {
+            return 0;
+        }
+        $tax = 0.0;
+        $prev = 0;
+        foreach ($brackets as $b) {
+            $upto = isset($b['upto']) && $b['upto'] !== null && $b['upto'] !== '' ? Money::toFils((float) $b['upto']) : PHP_INT_MAX;
+            $slice = min($taxableFils, $upto) - $prev;
+            if ($slice > 0) {
+                $tax += $slice * ((float) ($b['rate'] ?? 0)) / 100;
+            }
+            $prev = $upto;
+            if ($taxableFils <= $upto) {
+                break;
+            }
+        }
+
+        return (int) round($tax);
+    }
+}
