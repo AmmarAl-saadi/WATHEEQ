@@ -60,6 +60,24 @@ class AdminController extends Controller
 
     public function storePermissions(Request $request)
     {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? (int) $tenant->id : 1;
+
+        if ($request->filled('role_id') && \Illuminate\Support\Facades\Schema::hasTable('role_permissions')) {
+            $roleId = (int) $request->input('role_id');
+            $roleExists = DB::table('roles')->where('id', $roleId)->where('tenant_id', $tenantId)->exists();
+            if ($roleExists) {
+                DB::table('role_permissions')->where('role_id', $roleId)->delete();
+                $permIds = array_map('intval', (array) $request->input('permissions', []));
+                foreach ($permIds as $pid) {
+                    DB::table('role_permissions')->insertOrIgnore([
+                        'role_id' => $roleId,
+                        'permission_id' => $pid,
+                    ]);
+                }
+            }
+        }
+
         return redirect()->route('erp.admin.permissions')->with('success', 'تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!');
     }
 
