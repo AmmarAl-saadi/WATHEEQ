@@ -9,10 +9,10 @@ class GoldenCasesTest extends TestCase
 {
     public function test_gc01_sale_of_1000_jod_plus_16_percent_tax_balances(): void
     {
-        $net = Money::fromDecimal('1000.000');
+        $net = Money::toFils('1000.000');
         $tax = (int) round($net * 0.16);
         $ar = $net + $tax;
-        $cogs = Money::fromDecimal('600.000');
+        $cogs = Money::toFils('600.000');
 
         $totalDebits = $ar + $cogs;
         $totalCredits = $net + $tax + $cogs;
