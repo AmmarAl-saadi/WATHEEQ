@@ -428,6 +428,21 @@
                 <a href="{{ route('erp.projects') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.projects*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="المشاريع والعطاءات والربحية">
                     المشاريع
                 </a>
+                <a href="{{ route('erp.crm.index') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.crm*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="إدارة علاقات العملاء">
+                    CRM
+                </a>
+                <a href="{{ route('erp.field_service') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.field_service*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="الخدمة الميدانية والصيانة">
+                    الصيانة الميدانية
+                </a>
+                <a href="{{ route('erp.landed_costs') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.landed_costs*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="التكاليف الاستيرادية">
+                    الاستيراد
+                </a>
+                <a href="{{ route('erp.reports.cheques') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.cheques') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="تقرير الشيكات">
+                    تقرير الشيكات
+                </a>
+                <a href="{{ route('erp.reports.stock_ledger') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.stock_ledger') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="دفتر حركة المخزون">
+                    دفتر المخزون
+                </a>
             </div>
         </div>
     </nav>
