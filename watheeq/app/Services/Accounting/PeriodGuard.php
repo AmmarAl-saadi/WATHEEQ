@@ -33,5 +33,17 @@ class PeriodGuard
         if ($fy->status !== 'open') {
             throw new PeriodClosedException("الفترة المالية ({$fy->title}) مقفلة، ولا يمكن الترحيل بتاريخ {$date}.");
         }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('fiscal_periods')) {
+            $fp = DB::table('fiscal_periods')
+                ->where('tenant_id', $tenantId)
+                ->whereDate('start_date', '<=', $date)
+                ->whereDate('end_date', '>=', $date)
+                ->orderByDesc('id')
+                ->first();
+            if ($fp && $fp->status !== 'open') {
+                throw new PeriodClosedException("الفترة المحاسبية ({$fp->name}) مقفلة، ولا يمكن الترحيل بتاريخ {$date}.");
+            }
+        }
     }
 }

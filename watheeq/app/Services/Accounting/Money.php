@@ -24,4 +24,9 @@ final class Money
     {
         return $fils / 1000;
     }
+
+    public static function format(float|int|string|null $v, int $dp = self::DECIMALS): string
+    {
+        return number_format(self::round($v, $dp), $dp, '.', ',');
+    }
 }
