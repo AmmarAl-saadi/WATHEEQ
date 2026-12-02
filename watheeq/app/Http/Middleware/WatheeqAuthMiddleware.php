@@ -86,12 +86,12 @@ class WatheeqAuthMiddleware
 
             foreach ($moduleRouteMap as $pattern => $moduleKey) {
                 if ($request->is($pattern)) {
-                    // Check if module is allowed for this user
+                    // Check if module is allowed for this user (deny by default)
                     if (!in_array($moduleKey, $userModules) && !in_array($moduleKey, ['definitions', 'invoicing'])) {
-                        // Cashier restricted from financial reports, hr, settings
                         if ($currentUser->role === 'cashier' && in_array($moduleKey, ['reports', 'hr', 'taxes', 'jofotara'])) {
                             return redirect()->route('erp.pos')->with('error', 'ليس لديك صلاحية للوصول إلى هذه الشاشة المالية.');
                         }
+                        abort(403, 'ليس لديك صلاحية للوصول إلى هذا القسم.');
                     }
                 }
             }

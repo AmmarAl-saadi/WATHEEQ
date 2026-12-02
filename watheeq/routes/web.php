@@ -6,7 +6,7 @@ use App\Http\Controllers\AuthController;
 
 // Authentication & Initial Setup Wizard
 Route::get('/setup', [AuthController::class, 'showSetup'])->name('setup');
-Route::post('/setup', [AuthController::class, 'saveSetup'])->name('setup.save');
+Route::post('/setup', [AuthController::class, 'saveSetup'])->middleware('throttle:5,1')->name('setup.save');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
 Route::get('/login/mfa', [AuthController::class, 'showMfa'])->name('login.mfa');

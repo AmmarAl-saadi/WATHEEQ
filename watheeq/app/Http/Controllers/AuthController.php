@@ -47,7 +47,7 @@ class AuthController extends Controller
             'admin_name' => 'required|string|max:100',
             'admin_username' => 'required|string|max:50|alpha_dash|unique:users,username',
             'admin_email' => 'required|email|max:100|unique:users,email',
-            'admin_password' => 'required|string|min:6|confirmed',
+            'admin_password' => 'required|string|min:12|confirmed',
             'currency' => 'nullable|string|max:10'
         ], [
             'company_name.required' => 'يرجى إدخال اسم المنشأة أو الشركة.',
