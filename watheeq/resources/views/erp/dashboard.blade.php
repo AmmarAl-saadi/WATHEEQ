@@ -76,7 +76,7 @@
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-amber-700">مجموع المصروفات العمومية والتشغيلية</span>
-                    <span class="font-mono">12,500.00 {{ $tenant->currency }}</span>
+                    <span class="font-mono">{{ number_format($totalExpenses ?? 0, 3) }} {{ $tenant->currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-amber-400 h-3.5 rounded-full" style="width: 35%"></div>
