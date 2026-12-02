@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\JoFotaraService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,17 +20,47 @@ class ProcessJoFotaraOutbox extends Command
 
         $items = DB::table('jofotara_outbox')
             ->whereIn('status', ['pending', 'retry_scheduled'])
+            ->where(function ($q) {
+                $q->whereNull('next_retry_at')->orWhere('next_retry_at', '<=', now());
+            })
             ->orderBy('id')
             ->limit((int) $this->option('limit'))
             ->get();
 
+        $service = app(JoFotaraService::class);
+
         foreach ($items as $item) {
-            DB::table('jofotara_outbox')
-                ->where('id', $item->id)
-                ->update([
-                    'attempts' => ($item->attempts ?? 0) + 1,
-                    'updated_at' => now(),
-                ]);
+            $attempts = ((int) ($item->attempts ?? 0)) + 1;
+            DB::table('jofotara_outbox')->where('id', $item->id)->update([
+                'status' => 'sending',
+                'attempts' => $attempts,
+                'updated_at' => now(),
+            ]);
+
+            try {
+                $result = $service->submitInvoice((int) $item->invoice_id);
+                $jStatus = strtoupper((string) ($result['status'] ?? ''));
+
+                if (in_array($jStatus, ['SUBMITTED', 'SIMULATED', 'ACCEPTED'], true)) {
+                    $status = 'accepted';
+                    $nextRetry = null;
+                } elseif (in_array($jStatus, ['CONNECTION_FAILED', 'TIMEOUT', 'UNCERTAIN'], true)) {
+                    $status = $attempts >= 5 ? 'dead' : 'retry_scheduled';
+                    $nextRetry = $status === 'retry_scheduled' ? now()->addMinutes(2 ** $attempts) : null;
+                } else {
+                    $status = 'rejected';
+                    $nextRetry = null;
+                }
+            } catch (\Throwable $e) {
+                $status = $attempts >= 5 ? 'dead' : 'retry_scheduled';
+                $nextRetry = $status === 'retry_scheduled' ? now()->addMinutes(2 ** $attempts) : null;
+            }
+
+            DB::table('jofotara_outbox')->where('id', $item->id)->update([
+                'status' => $status,
+                'next_retry_at' => $nextRetry,
+                'updated_at' => now(),
+            ]);
         }
 
         $this->info('Processed ' . $items->count() . ' outbox items.');
