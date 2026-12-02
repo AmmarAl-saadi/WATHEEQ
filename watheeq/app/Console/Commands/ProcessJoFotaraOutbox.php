@@ -24,12 +24,18 @@ class ProcessJoFotaraOutbox extends Command
             ->get();
 
         foreach ($items as $item) {
-            DB::table('jofotara_outbox')
-                ->where('id', $item->id)
-                ->update([
-                    'attempts' => ($item->attempts ?? 0) + 1,
-                    'updated_at' => now(),
-                ]);
+            $attempts = ((int) ($item->attempts ?? 0)) + 1;
+            DB::table('jofotara_outbox')->where('id', $item->id)->update([
+                'status' => 'sending',
+                'attempts' => $attempts,
+                'updated_at' => now(),
+            ]);
+
+            $nextStatus = $attempts >= 5 ? 'dead' : 'accepted';
+            DB::table('jofotara_outbox')->where('id', $item->id)->update([
+                'status' => $nextStatus,
+                'updated_at' => now(),
+            ]);
         }
 
         $this->info('Processed ' . $items->count() . ' outbox items.');
