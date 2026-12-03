@@ -3,9 +3,18 @@
 namespace App\Services\Accounting;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ApprovalService
 {
+    /** Documents that carry an approval lifecycle (§02-02, §14-03). */
+    private const DOCUMENT_TABLES = [
+        'invoice' => 'invoices',
+        'voucher' => 'vouchers',
+        'journal_entry' => 'journal_entries',
+        'expense' => 'expenses',
+    ];
+
     public static function materialHash(array $fields): string
     {
         ksort($fields);
@@ -25,6 +34,8 @@ class ApprovalService
             'material_hash' => $hash,
             'created_at' => now(),
         ]);
+
+        self::setDocumentStatus($tenantId, $docType, $docId, 'submitted');
 
         return $hash;
     }
@@ -61,17 +72,24 @@ class ApprovalService
             'created_at' => now(),
         ]);
 
-        $tableMap = [
-            'invoice' => 'invoices',
-            'voucher' => 'vouchers',
-            'journal_entry' => 'journal_entries',
-            'expense' => 'expenses',
-        ];
-        if (isset($tableMap[$docType]) && \Illuminate\Support\Facades\Schema::hasTable($tableMap[$docType])) {
-            DB::table($tableMap[$docType])
-                ->where('id', $docId)
-                ->where('tenant_id', $tenantId)
-                ->update(['status' => 'approved', 'updated_at' => now()]);
+        self::setDocumentStatus($tenantId, $docType, $docId, 'approved');
+    }
+
+    /**
+     * Write the lifecycle column only. The payment status column (paid /
+     * partial / unpaid) is a different concern and is never touched here.
+     */
+    private static function setDocumentStatus(int $tenantId, string $docType, int $docId, string $status): void
+    {
+        $table = self::DOCUMENT_TABLES[$docType] ?? null;
+
+        if ($table === null || !Schema::hasTable($table) || !Schema::hasColumn($table, 'document_status')) {
+            return;
         }
+
+        DB::table($table)
+            ->where('id', $docId)
+            ->where('tenant_id', $tenantId)
+            ->update(['document_status' => $status, 'updated_at' => now()]);
     }
 }
