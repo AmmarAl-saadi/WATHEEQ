@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\CorrelationIdMiddleware;
 use App\Http\Middleware\GzipAndPerformanceMiddleware;
+use App\Http\Middleware\SetLocaleMiddleware;
 use App\Http\Middleware\WatheeqAuthMiddleware;
 use App\Services\Accounting\AccountingException;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(GzipAndPerformanceMiddleware::class);
         $middleware->web(append: [
             CorrelationIdMiddleware::class,
+            SetLocaleMiddleware::class,
             WatheeqAuthMiddleware::class,
         ]);
     })
