@@ -1,9 +1,10 @@
 # Watheeq ERP — Gap Report: Everything Missing to Reach 100%
 
-**Document** GAP-100 · **Version** 1.0 · **Date** 2 December 2026
+**Document** GAP-100 · **Version** 2.0 · **Date** 3 December 2026 (re-audit)
+**Supersedes** v1.0 of 2 December 2026. The work orders are unchanged; every status, score and count below has been re-verified against the working tree at commit-clean state on 3 December 2026.
 **Reference** Jordan ERP Master Software Requirements & Development Specification **v2.0** (26 Nov 2026) + Visual Guide **v3.0**
 **Audience** The implementing engineer or AI agent that will close these gaps, and the QA reviewer who will accept the work.
-**Headline** Audited score **≈ 59 / 100**. Estimated remaining build effort **≈ 277 developer-days** (plus ≈ 7 days of phase contingency). Nothing in this report requires changing the implementation language or the database engine.
+**Headline** Verified score **≈ 60 / 100** (upper bound **≈ 63**). Remaining build effort **≈ 262 developer-days**. **3 work orders are closed, 27 are partially built, 40 are untouched.** Nothing here requires changing the implementation language or the database engine.
 
 **Document hashes for verification** — spec (markdown) `fc70358e49fb424bf7138a2d8a31a71b61a0dd32058b5b078a27a35360eb5e8c`, spec (pdf) `65a5b9a9596b43a0755c146e1456252caa07c609ef9effccc6c0a3410de4bfa8`. If the implementing agent is working from a different revision of the specification, every clause reference below must be re-checked before work starts.
 
@@ -52,11 +53,11 @@ An item that is implemented but untested is worth **half** its points by the sco
 
 ### 0.4 Order of work
 
-`B` → `CT` → `W` in phase order (§11). Do not start Phase 2 while any Phase 1 golden case is red. The phase gates are the mechanism that stopped the last two attempts from converging; skipping them is how the score reached 59% without anyone noticing.
+`B` → `CT` → `W` in phase order (§11), starting from the ordered list in §14.3 and skipping every item marked DONE. Do not start Phase 2 while any Phase 1 golden case is red. The phase gates are the mechanism that stopped the last two attempts from converging; skipping them is how the score reached 59% without anyone noticing.
 
 ### 0.5 What "complete" means here, and how far the granularity goes
 
-This document is complete at **clause level** and at **screen level**. It is not exhaustive at **line level**, and no honest audit of 43 application files, 138 named routes and 84 tables can be, in a document a person will read.
+This document is complete at **clause level** and at **screen level**. It is not exhaustive at **line level**, and no honest audit of 56 application files, 138 named routes and 94 tables can be, in a document a person will read.
 
 | Level | Covered? | Where |
 |---|---|---|
@@ -85,6 +86,24 @@ It is a specification of the work, not the work. Reading it, or handing it to an
 | Is the clause numbering guaranteed to match the specification? | **Only for the revision hashed at the top of this file.** The specification is not in the repository, so the numbering cannot be re-derived here. If the hashes differ, stop and re-map before spending a day of work on a mis-referenced clause. |
 
 So the accurate claim is: **this report is complete coverage of the gaps, and it reduces "reach 100%" to a checklist that an engineer or agent can execute clause by clause.** The 100% itself is the checklist being executed, tested and signed off — not the existence of the checklist.
+
+### 0.7 What changed in this revision, and how to read a status line
+
+This revision was produced by re-reading the working tree, not by trusting the previous report or a change log. Three things are new:
+
+1. **Every `B`, `CT` and `W` item now carries a status line** — `DONE`, `PARTIAL` or `OPEN` — with the file evidence that produced it. The status is a statement about the *application*, not about the existence of a file. A service class that no other file imports is **OPEN**, however complete it looks; §14 lists every such orphan.
+2. **The scores in §2.2 and §5 were recomputed** against that evidence. The score moved from ≈ 57–59 to ≈ 60 (upper ≈ 63) — about four points, almost all of it from evidence and permissions work, none of it from new accounting depth.
+3. **Ten tests were found that pass without testing the application.** They are named in §14.1 with the reason each is worth `0` under the rule in §2.1. If an agent counts them as evidence, the score is inflated by roughly three points and the next audit will remove those points again.
+
+Status vocabulary, used identically everywhere:
+
+| Status | Meaning |
+|---|---|
+| **DONE** | Behaviour is wired into the running application, a test exercises it, and the evidence path exists. |
+| **PARTIAL** | Some of it exists — a schema, a service, a config value, a test that proves only part — but the acceptance criteria below are not met. The status line names what is present and what is absent. |
+| **OPEN** | Nothing usable exists, or what exists is dead code with no caller. |
+
+**A `PARTIAL` item is not half-paid unless the sub-requirement it closes is genuinely half-done.** §2.1 is the authority; the status line only tells you where to start reading.
 
 ---
 
@@ -133,44 +152,46 @@ Two clauses in the specification prescribe a mechanism this platform cannot supp
 
 ### 2.2 Current score by section
 
-Recomputed from code inspection on 2 December 2026, after the lifecycle/outbox/permission fixes. The margin of error is roughly ±5 points; the traceability matrix in §12 replaces this table with a clause-by-clause register.
+Recomputed on 3 December 2026 from the evidence in the status lines, using the rule in §2.1. The margin of error is roughly ±3 points. The traceability register (§12) replaces this table with a clause-by-clause number as soon as it is complete.
 
-| § | Section | Pts available | Score | Gap |
-|---|---|---|---|---|
-| 01 | Scope & governance | 5 | 3.2 | 1.8 |
-| 02 | Financial accounting | 5 | 3.0 | 2.0 |
-| 03 | Jordan tax engine | 5 | 3.2 | 1.8 |
-| 04 | E-invoicing | 5 | 3.4 | 1.6 |
-| 05 | Sales & CRM | 5 | 3.0 | 2.0 |
-| 06 | Purchasing & imports | 5 | 3.2 | 1.8 |
-| 07 | Inventory & warehouse | 5 | 3.0 | 2.0 |
-| 08 | Banking & cheques | 5 | 3.4 | 1.6 |
-| 09 | HR & payroll | 5 | 3.0 | 2.0 |
-| 10 | Projects & field service | 5 | 2.4 | 2.6 |
-| 11 | Additional modules | 5 | 2.8 | 2.2 |
-| 12 | Architecture | 5 | 3.2 | 1.8 |
-| 13 | Data model | 5 | 3.6 | 1.4 |
-| 14 | API & workflow | 5 | 2.2 | 2.8 |
-| 15 | Security & privacy | 5 | 3.6 | 1.4 |
-| 16 | Reporting, UX & AI | 5 | 2.6 | 2.4 |
-| 17 | Testing & release gates | 5 | 2.2 | 2.8 |
-| 18 | Roadmap & staffing | 5 | 3.0 | 2.0 |
-| 19 | Commercial, migration, handover | 5 | 2.4 | 2.6 |
-| 20 | References & open decisions | 5 | 2.4 | 2.6 |
-| | **Total** | **100** | **≈ 59** | **≈ 41** |
+| § | Section | Pts available | v1.0 | **3 Dec** | Gap |
+|---|---|---|---|---|---|
+| 01 | Scope & governance | 5 | 3.2 | **3.4** | 1.6 |
+| 02 | Financial accounting | 5 | 3.0 | **3.0** | 2.0 |
+| 03 | Jordan tax engine | 5 | 3.2 | **3.2** | 1.8 |
+| 04 | E-invoicing | 5 | 3.4 | **3.4** | 1.6 |
+| 05 | Sales & CRM | 5 | 3.0 | **3.0** | 2.0 |
+| 06 | Purchasing & imports | 5 | 3.2 | **3.2** | 1.8 |
+| 07 | Inventory & warehouse | 5 | 3.0 | **3.0** | 2.0 |
+| 08 | Banking & cheques | 5 | 3.4 | **3.4** | 1.6 |
+| 09 | HR & payroll | 5 | 3.0 | **3.0** | 2.0 |
+| 10 | Projects & field service | 5 | 2.4 | **2.4** | 2.6 |
+| 11 | Additional modules | 5 | 2.8 | **2.9** | 2.1 |
+| 12 | Architecture | 5 | 3.2 | **3.4** | 1.6 |
+| 13 | Data model | 5 | 3.6 | **3.6** | 1.4 |
+| 14 | API & workflow | 5 | 2.2 | **2.2** | 2.8 |
+| 15 | Security & privacy | 5 | 3.6 | **3.8** | 1.2 |
+| 16 | Reporting, UX & AI | 5 | 2.6 | **2.6** | 2.4 |
+| 17 | Testing & release gates | 5 | 2.2 | **2.8** | 2.2 |
+| 18 | Roadmap & staffing | 5 | 3.0 | **3.0** | 2.0 |
+| 19 | Commercial, migration, handover | 5 | 2.4 | **2.6** | 2.4 |
+| 20 | References & open decisions | 5 | 2.4 | **2.4** | 2.6 |
+| | **Total** | **100** | ≈ 59 | **≈ 60** | **≈ 40** |
 
-**A note on the number, added after `CT-15…CT-21` were found.** Those seven defects sit inside sections 02, 12, 13, 15 and 17, and they make each of those sections slightly worse than the table above records: the module gate that denies only cashiers (`CT-17`) means §15 is closer to 3.2 than 3.6, and the two-decimal money columns (`CT-16`) are a schema fact, not a display one. Read **≈59 as an upper bound and ≈57 as the likely figure.** The table is left as originally computed so that the earlier estimate can be compared with the register once `W-07` exists; the register, not this table, is the number that counts from Phase 0 onward.
+**Why 60 and not 63.** The table above is the conservative reading: it pays only for behaviour that is wired in and covered by a test that would fail if the behaviour were removed. Three items push the number up for a lenient reviewer — the lifecycle map (`CT-07`), the audit triggers (`CT-10`) and the outbox idempotency key (`W-24`) — but none of them is exercised through the application, so they are held at `PARTIAL` here. A reviewer who accepts "class exists + test exists" would score ≈ 63; a reviewer who requires an HTTP-level test would score ≈ 58. Both are on the record so the number cannot drift silently.
 
-### 2.3 The shape of the remaining 41 points
+**The honest shape of the last 40 points.** 126 money call sites still render two decimals while the schema stores three (`CT-02`, `CT-16`), and a dashboard still draws `78%`/`35%`/`52%` bars with three real totals (`CT-04`). These are not "more features"; they are the difference between a system that adds up and one that prints totals. They are also among the cheapest points in the document.
+
+### 2.3 The shape of the remaining 40 points
 
 | Category | Points | Character |
 |---|---|---|
-| Evidence and governance (tests, traceability, approvals, documents) | ≈ 16 | Cheap per point, high leverage, no new modules |
-| Configurability and correctness (timezone, decimals, lifecycle, tax snapshot, reconciliation) | ≈ 9 | Small diffs across many files; the highest defect-risk area |
-| Depth inside modules that already exist (payroll rules, project costing, bank accounts, serials, requisitions) | ≈ 11 | Tables exist, wiring does not |
+| Evidence and governance (tests, traceability, approvals, documents) | ≈ 14 | Cheap per point, high leverage, no new modules |
+| Configurability and correctness (decimals, tenant palette, lifecycle wiring, tax snapshot, reconciliation) | ≈ 9 | Small diffs across many files; the highest defect-risk area |
+| Depth inside modules that already exist (payroll rules, project costing, bank accounts, serials, requisitions) | ≈ 12 | Tables exist, wiring does not — see §14.2 |
 | New modules and surfaces (API, attachments, subscriptions, contracts) | ≈ 5 | Straight-line build work |
 
-The first 20 points are the fastest the score will ever move. The last 20 are the slowest.
+Two facts decide the order of work. First, **thirteen tables were created since v1.0 and none of them is read or written by a single line of application code** (§14.2); that is five points of §11/§06 that look built and score zero. Second, **five services exist that no other file imports** (`DocumentLifecycleService`, `TaxEngineService`, `ApprovalService`, `YearEndCloseService`, `OptimisticLockService`); the tests that cover them call the class directly, so they pass while the screens never reach the code. Both are the same defect wearing different clothes: *built, not connected*.
 
 ---
 
@@ -178,37 +199,42 @@ The first 20 points are the fastest the score will ever move. The last 20 are th
 
 This section exists so the implementing agent does not rebuild what already works, and so nobody argues about the starting number.
 
-### 3.1 Inventory
+### 3.1 Inventory — measured 3 December 2026
 
-| Measure | Value | How it was counted |
-|---|---|---|
-| Application source files | 43 | all files under `app/` |
-| Schema migrations | 34 | files in `database/migrations/` |
-| Tables created | 84 | `Schema::create` occurrences across migrations |
-| Views | 74 | files under `resources/views/` |
-| Web routes | 157 | `Route::` occurrences in `routes/web.php` |
-| Routes with explicit permission middleware | 9 | `EnforcePermission` occurrences in `routes/web.php` |
-| Routes using `can:` gate middleware | 0 | none — the gate middleware is not used anywhere |
-| Automated tests | 21 tests / 47 assertions, all passing | suite run |
-| Test files | 8 unit files, **0 feature files** | `tests/Unit`, `tests/Feature` absent |
-| Golden cases implemented | 5 of 12 | GC-01, 02, 03, 04, 11 |
-| Money formatted to 2 decimals | 126 occurrences | `number_format(…, 2)` |
-| Money formatted to 3 decimals | 83 occurrences | `number_format(…, 3)` |
-| Dominant brand colour | `#1F2E4A` | 832 occurrences |
-| Named application routes | 138 `erp.*` names, 157 declarations in total | `->name(` in `routes/web.php` |
-| Controllers | 14 files (plus one shared concern) | `app/Http/Controllers/*.php` |
-| Service classes | 22 | `app/Services/` |
-| Screens | 74 view files, 88 `GET` declarations | `resources/views/`, `routes/web.php` |
-| Seeders | 2 — `DatabaseSeeder`, `UserSeeder` | `database/seeders/` |
-| Screens reachable by URL only | 7 | Appendix C.3 |
-| Translation catalogues | **0 — no `lang/` directory exists** | `lang/` absent; every string is inline in a view or controller |
-| Foreign-key columns | 44 `foreignId`, 43 `constrained` → **≈ 39 integer reference columns carry no FK** | Appendix E.1 |
-| Money columns by precision | `decimal(15,2)` ×65, `decimal(15,3)` ×52, plus 10 columns at six other precisions (three of them `decimal(19,3)`) | Appendix E |
-| Paginated list views | **1** of 88 `GET` screens | `paginate(` count across `app/Http/Controllers/` |
-| Largest controller | `ErpController` — 2,834 lines, 125 public methods | 67% of all 188 controller methods |
-| Other 13 controllers combined | 63 public methods | `Pos` 12, `Admin` 9, `ApiV1` 9, `Auth` 7, `Reports` 7, `JoFotara` 6, `FieldService` 3, `Banking` 2, `Crm` 2, `LandedCost` 2, `Manufacturing` 2, `SalesOrder` 2, base 0 |
-| Controllers containing a `catch` block | 1 of 14 | 22 `catch` sites, all in `ErpController`, 8 of which catch `\Throwable` |
-
+| Measure | v1.0 | **Now** | How it was counted |
+|---|---|---|---|
+| Application source files | 43 | **56** | `find app -name '*.php'` |
+| Schema migrations | 34 | **38** | `ls database/migrations` |
+| Tables created | 84 | **94** | `grep -rho 'Schema::create' database/migrations` |
+| Views | 74 | **74** | `find resources/views -name '*.blade.php'` |
+| Web route declarations | 157 | **157** | `grep -c 'Route::' routes/web.php` |
+| Routes with permission middleware | 9 | **9** | `grep -c 'EnforcePermission' routes/web.php` |
+| Routes using `can:` | 0 | **0** | `grep -c 'can:' routes/web.php` |
+| Automated tests | 21 / 47 assertions | **47 tests / 248 assertions, all passing** | `php artisan test` |
+| Test files | 8 unit, 0 feature | **25 (20 unit, 5 feature)** | `find tests -name '*Test.php'` |
+| Golden cases implemented | 5 of 12 | **5 of 12** — GC-06…GC-10 and GC-12 were added after v1.0, but four of them assert arithmetic on constants instead of posting through the app (§14.1) | §9 |
+| Money formatted to 2 decimals | 126 | **126** | `grep -rho 'number_format([^)]*, 2)'` |
+| Money formatted to 3 decimals | 83 | **84** | `grep -rho 'number_format([^)]*, 3)'` |
+| Call sites through the money helper | 0 | **60** | `grep -rn 'Money::'` |
+| Dominant brand colour `#1F2E4A` | 832 | **837** | `grep -rho '#1F2E4A' resources/views` |
+| Named `erp.*` routes | 138 | **138** | `grep -ohE "name\('erp\."` |
+| Controllers | 14 (+1 concern) | **14 (+5 traits, 13-line controller)** | `ls app/Http/Controllers/*.php` |
+| Controller public methods | 188 | **188** | `grep -rh 'public function'` |
+| Service classes | 22 | **28** | `find app/Services -name '*.php'` |
+| Services with **no caller** outside their own file | 0 known | **8 of the 16 checked** — lifecycle, tax engine, approval, year-end, optimistic lock, three-way match, FIFO, aging | `grep -rl <Service> app` |
+| Translation catalogues | 0 | **6 files — `ar` and `en` × accounting, messages, nav** | `find lang -type f` |
+| Translation calls in views | 0 | **0** — the catalogues exist and nothing uses them | `grep -rn '__(' resources/views` |
+| `decimal(15,2)` money columns | 65 | **65** | `grep -rhoE "decimal\('[^']*', 15, 2\)"` |
+| `decimal(15,3)` money columns | 52 | **62** | `grep -rhoE "decimal\('[^']*', 15, 3\)"` |
+| `foreignId` / `constrained` | 44 / 43 | **44 / 43** | same |
+| Composite foreign keys | 0 | **0** | `grep -rho 'foreign(\[' database/migrations` |
+| Loose `unsignedBigInteger` reference columns | 104 | **104** | same |
+| Paginated list screens | 1 | **1** | `grep -rc 'paginate(' app/Http/Controllers/` |
+| `catch` blocks in controllers | 22 (8 `\Throwable`) | **22, 20 of which print `getMessage()`** | `grep -rn 'getMessage()' app/Http/Controllers` |
+| Custom exception classes | 4 | **4** | `find app -name '*Exception.php'` |
+| Screens reachable only by URL | 7 | **7** (controllers render 56 distinct view names; 74 view files exist) | Appendix C.3 |
+| Largest single file in `app/` | `ErpController` 2,834 | **`HasAccountingAndTaxActions` 1,077** | `wc -l` |
+| CI jobs | lint + test | **lint + test — still no migration dry run, no isolation gate** | `.github/workflows/ci.yml` |
 ### 3.2 What genuinely works and must not be broken
 
 | Capability | Evidence | Why it matters |
@@ -227,6 +253,8 @@ This section exists so the implementing agent does not rebuild what already work
 | hashed OTP, encrypted integration credentials | security services | §15-02 and §15-03 partly closed. |
 
 ### 3.3 What exists as schema but has no code path
+
+> **Re-verified 3 December 2026.** The authoritative current list of unread tables is **§8.2** (13 tables added since v1.0, all with zero references). The rows below are the v1.0 measurement and are kept for comparison; where they disagree with §8.2, §8.2 is the newer reading.
 
 Verified by searching every non-migration file for the table name: **zero application references**. These are the highest-return fixes in the report, because the hard part (the model) is already done.
 
@@ -254,6 +282,7 @@ Verified by searching every non-migration file for the table name: **zero applic
 These are not gaps in scope. They are defects in the current working tree that make every other number in this report unverifiable.
 
 ### B-01 · The working tree contains uncommitted fixes `[CRITICAL]`
+> **Status 3 Dec 2026 — DONE.** The tree is committed and `git status` is empty. `public/index.php` is the only public entry point left in the audit path. Acceptance is met; the fresh-clone check is still manual because the pipeline does not run it.
 
 **Current:** `git status` at audit time:
 
@@ -273,16 +302,17 @@ These are not gaps in scope. They are defects in the current working tree that m
 1. Delete `public/live_audit.php` (see B-02) **before** staging anything.
 2. Stage exactly: the two modified files, `routes/console.php`, the lifecycle migration, and the lifecycle/outbox test. Do **not** stage `docs/` in the same commit.
 3. Commit as one change with a message naming all three behaviours.
-4. Confirm the pipeline runs 21 tests and is green. Paste the pipeline run link into the traceability register.
+4. Confirm the pipeline runs 47 tests and is green. Paste the pipeline run link into the traceability register.
 5. Commit `docs/` separately.
 
-**Acceptance:** a fresh clone at `HEAD` passes 21 tests without any local file. `git status` is clean except ignored files.
+**Acceptance:** a fresh clone at `HEAD` passes 47 tests without any local file. `git status` is clean except ignored files.
 
 **Test:** the pipeline itself is the test. Verify the run count, not just the green badge.
 
 ---
 
 ### B-02 · A token-gated audit endpoint sits in the public webroot `[CRITICAL — SECURITY]`
+> **Status 3 Dec 2026 — DONE.** `public/live_audit.php` no longer exists, and `Phase0BlockersTest::test_public_live_audit_script_is_removed` now fails if it comes back. This was the most serious finding in v1.0 and it is closed.
 
 **Current:** `public/live_audit.php` — 51 lines, reachable by anyone on the internet, authorised by a query string `?token=watheeq_audit_2026`. It boots the application, prints database connectivity, configuration flags, and a 26-table inventory. Its own header comment reads *"DELETE THIS FILE AFTER TESTING"*.
 
@@ -301,6 +331,7 @@ These are not gaps in scope. They are defects in the current working tree that m
 ---
 
 ### B-03 · The newest test fabricates the schema it is meant to verify `[CRITICAL — FALSE EVIDENCE]`
+> **Status 3 Dec 2026 — DONE for the schema tests.** `tests/Feature/SchemaMigrationsTest.php` and `Phase3To5SchemaTest.php` build the real schema with `RefreshDatabase`. Two later tests still fabricate tables they then assert on — `Phase1LifecycleTest` creates its own `invoices` table and `ObservabilityAndConcurrencyTest` creates `draft_docs`; see §14.1. The migration dry run is still absent from CI (`W-04`).
 
 **Current:** `tests/Unit/DocumentLifecycleAndOutboxTest.php` `setUp()` creates the `invoices` table itself, including a `document_status` column. The test therefore passes whether or not `2026_12_01_230000_add_document_status_lifecycle.php` exists, is correct, or was ever run on a real database.
 
@@ -318,6 +349,7 @@ These are not gaps in scope. They are defects in the current working tree that m
 ---
 
 ### B-04 · Test evidence is 8 unit files and no feature layer `[HIGH]`
+> **Status 3 Dec 2026 — DONE.** Five feature files now exist (`Phase0GateFeatureTest`, `RoutePermissionAuditTest`, `SchemaMigrationsTest`, `Phase3To5SchemaTest`, `TenantIsolationHttpTest`) and the suite runs 47 tests in 10.25 s. The harness is real; what it asserts is still thin (§14.1).
 
 **Current:** `tests/Unit` only. No HTTP-level tests. No test asserts a status code, a redirect, a validation error, a rendered figure or a permission denial through the middleware stack.
 
@@ -330,6 +362,7 @@ These are not gaps in scope. They are defects in the current working tree that m
 ---
 
 ### B-05 · The permission middleware is applied to 9 of 157 routes `[HIGH]`
+> **Status 3 Dec 2026 — OPEN, unchanged.** `grep -c EnforcePermission routes/web.php` still returns **9** and `can:` still returns **0** across 157 declarations. The 9 sit on the newer field-service, landed-cost and accounting routes; the screen routes added before them carry only `web`. `RoutePermissionAuditTest` passes anyway because it accepts `web` as a guard (§14.1).
 
 **Current:** `routes/web.php` contains 157 route declarations; `EnforcePermission` appears 9 times; `can:` appears zero times. The middleware itself is now fail-closed, which is good — but it is simply not attached to most of the surface. `app/Http/Controllers/Admin` and the settings screens rely on controller-level role checks instead.
 
@@ -345,7 +378,7 @@ These are not gaps in scope. They are defects in the current working tree that m
 
 Status legend: **0** = missing · **½** = implemented, no automated evidence · **✓** = verified by test. Only verified rows earn full points.
 
-### §01 Scope & governance — 3.2 / 5
+### §01 Scope & governance — 3.4 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
@@ -440,7 +473,7 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 | 10-03 | Project accounting: budget vs committed vs actual, progress billing, retention, WIP, revenue recognition, margin from the ledger | 0 | No ledger roll-up. Margin is not derived from postings, so it cannot reconcile. |
 | 10-04 | Field service: checklists, signature, warranty, SLA, dispatch | ½ | `field_service_orders` exists with a route but **no navigation entry**; checklists, signature and SLA tracking are absent. |
 
-### §11 Additional modules — 2.8 / 5
+### §11 Additional modules — 2.9 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
@@ -450,7 +483,7 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 | 11-04 | E-commerce: catalog, stock sync, order import, payment reconciliation, shipping, returns | ½ | `ecommerce_orders` exists; sync, import and reconciliation do not. |
 | 11-05 | Document management, quality inspection, fleet, subscriptions/recurring billing | 0 | `attachments`, `subscriptions`, `plans` tables **do not exist**. No quality or fleet module. |
 
-### §12 Architecture — 3.2 / 5
+### §12 Architecture — 3.4 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
@@ -478,7 +511,7 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 | 14-03 | Maker-checker with thresholds by amount, discount, credit overrun, stock variance | ½ | `approval_logs` is written and a submit/approve path exists; **no threshold rules**, no maker ≠ checker assertion, no approval invalidation on material edit. |
 | 14-04 | Signed webhooks, retries, mapping versions, reconciliation | 0 | No webhook surface. |
 
-### §15 Security & privacy — 3.6 / 5
+### §15 Security & privacy — 3.8 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
@@ -496,11 +529,11 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 | 16-03 | AI assistants read-only, cited, forecasts labelled | ½ | Assistant screen exists; no evidence that its tools are read-only or that answers cite records. |
 | 16-04 | AI controls: no unrestricted SQL, no autonomous posting/payment, injection defence, redaction, tenant isolation | 0 | No control set, no test. |
 
-### §17 Testing & release gates — 2.2 / 5
+### §17 Testing & release gates — 2.8 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
-| 17-01 | Unit coverage of financial logic | ½ | 8 unit files, 21 tests. Thin but real. |
+| 17-01 | Unit coverage of financial logic | ½ | 25 files, 47 tests — but ten of them prove configuration or arithmetic, not behaviour (§14.1) |
 | 17-02 | Golden cases with accountant-approved numbers | ½ | 5 of 12 (GC-01, 02, 03, 04, 11). |
 | 17-03 | Integration tests for external submission | 0 | No accepted/rejected/timeout/duplicate simulation. |
 | 17-04 | Non-functional: isolation, permissions, p95 < 2 s, backup/restore drill, accessibility | 0 | Only the unit isolation test exists. |
@@ -512,7 +545,7 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 |---|---|---|---|
 | 18 | Phased plan with dependencies, effort, gates | ✓ (document) | `docs/PRD-002-spec-conformance.md` §8 defines phases and gates. It is not yet reflected in the traceability register, and no phase has been formally closed. |
 
-### §19 Commercial, migration, handover — 2.4 / 5
+### §19 Commercial, migration, handover — 2.6 / 5
 
 | Clause | Requirement | Status | What is missing |
 |---|---|---|---|
@@ -537,8 +570,9 @@ Status legend: **0** = missing · **½** = implemented, no automated evidence ·
 Each of these is one root cause producing many visible failures. Fix them before the module work, or every module fix will be re-done.
 
 ### CT-01 · The application runs on UTC, not Jordan time `[01-04]`
+> **Status 3 Dec 2026 — DONE.** `config/app.php:68` is `Asia/Amman` and `Phase0BlockersTest::test_operating_timezone_is_asia_amman` asserts it. Caveat: stored timestamps are still written by the application clock, so historic rows created under UTC are not migrated — that is a data task, not a code one, and belongs in `W-65`.
 
-**Evidence:** `config/app.php:68` → `'timezone' => 'UTC'`. The layout header prints `date('Y-m-d')` from that clock. Every stored timestamp, every "today" default on a document date, and every report boundary is therefore computed seven hours away from the user (UTC+3 in summer, UTC+2 in winter — Jordan reinstated DST, so the offset is not constant).
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `config/app.php:68` → `'timezone' => 'UTC'`. The layout header prints `date('Y-m-d')` from that clock. Every stored timestamp, every "today" default on a document date, and every report boundary is therefore computed seven hours away from the user (UTC+3 in summer, UTC+2 in winter — Jordan reinstated DST, so the offset is not constant).
 
 **Consequence:** an invoice posted at 01:30 on the 1st of the month in Amman is dated and reported in the previous month. A period close run at the boundary can reject a legitimate document or accept one that belongs to the closed period. This is a **correctness** defect, not a cosmetic one.
 
@@ -554,9 +588,10 @@ Each of these is one root cause producing many visible failures. Fix them before
 
 ---
 
-### CT-02 · Money is displayed at two decimals in 126 places and three in 83 `[01-04, 02-06]`
+### CT-02 · Money is displayed at two decimals in 126 places and three in 84 `[01-04, 02-06]`
+> **Status 3 Dec 2026 — PARTIAL.** A formatter now exists (`app/Services/Accounting/Money.php`, three decimals, fils arithmetic) and is called **60** times — but **126** `number_format(…, 2)` sites remain against 84 at three decimals. Half the screens still round to two. `W-03` is not closeable until the two-decimal count is zero.
 
-**Evidence:** 126 occurrences of `number_format(…, 2)` and 83 of `number_format(…, 3)` across the application and views. The dashboard alone formats four money figures at 2 dp (`resources/views/erp/dashboard.blade.php`). The money value object's own header states that JOD has three decimals.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** 126 occurrences of `number_format(…, 2)` and 83 of `number_format(…, 3)` across the application and views. The dashboard alone formats four money figures at 2 dp (`resources/views/erp/dashboard.blade.php`). The money value object's own header states that JOD has three decimals.
 
 **Consequence:** the same balance can appear as 1,160.00 on one screen and 1,160.000 on the ledger. Fil-level rounding differences accumulate and break the reconciliation between a report and the ledger. It also violates the specification's explicit three-decimal requirement for JOD.
 
@@ -573,6 +608,7 @@ Each of these is one root cause producing many visible failures. Fix them before
 ---
 
 ### CT-03 · The brand palette is hard-coded instead of tenant-driven `[16-02]`
+> **Status 3 Dec 2026 — OPEN (worse).** `#1F2E4A` appears **837** times (was 832). No tenant palette table is read by any view.
 
 **Evidence:** `#1F2E4A` appears 832 times across 74 views. The layout builds a theme object where both `ssc.green` and `ssc.gold` default to `#1F2E4A`, so the "accent" colour can never differ from the primary. Tenant fields `primary_color` and `accent_color` exist and are read, but most views ignore them.
 
@@ -587,6 +623,7 @@ Each of these is one root cause producing many visible failures. Fix them before
 ---
 
 ### CT-04 · The dashboard displays fabricated figures `[16-01, 17-05]`
+> **Status 3 Dec 2026 — OPEN.** `resources/views/erp/dashboard.blade.php` still prints `number_format($totalSales, 2)` at line 69 and hard-codes `width: 78%`, `35%`, `52%` at lines 72, 82, 92. Fabricated fallbacks remain in `hotels.blade.php:53` (`?? 1250.00`), `fixed_assets.blade.php:32,38,44` (`?? 45000`, `?? 38000`) and the literal `12,500.00` at `fixed_assets.blade.php:96`.
 
 **Evidence:** `resources/views/erp/dashboard.blade.php` contains a literal `12,500.00` for total expenses, and the bar widths are hard-coded at `78%`, `35%` and `52%` regardless of the data. The "purchases" bar is fed the same `$totalPayables` value shown in the payables card, so one number is presented as two different metrics.
 
@@ -601,8 +638,9 @@ Each of these is one root cause producing many visible failures. Fix them before
 ---
 
 ### CT-05 · Bilingual support is a label-swapper, not a language mode `[16-02, 01-04]`
+> **Status 3 Dec 2026 — PARTIAL.** `lang/ar` and `lang/en` now hold three catalogues each (`accounting`, `messages`, `nav`) — a real start. But `grep -rn "__(" resources/views` returns **0**: no view is translated, 73 view files still carry hard-coded Arabic, and the switch is still a label-swapper.
 
-**Evidence:** `resources/views/layouts/app.blade.php` hard-codes `<html lang="ar" dir="rtl">`. `config/app.php:81` reads `APP_LOCALE` with a default of `en`, and nothing uses it. A client-side dictionary translates roughly forty navigation labels — and only leaf anchors in the header, nav and sidebar. Page bodies, tables, form labels, validation messages, flash messages, printed invoices and PDF exports remain Arabic in English mode.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `resources/views/layouts/app.blade.php` hard-codes `<html lang="ar" dir="rtl">`. `config/app.php:81` reads `APP_LOCALE` with a default of `en`, and nothing uses it. A client-side dictionary translates roughly forty navigation labels — and only leaf anchors in the header, nav and sidebar. Page bodies, tables, form labels, validation messages, flash messages, printed invoices and PDF exports remain Arabic in English mode.
 
 **Consequence:** switching to English produces an Arabic page with English menu items. Printed documents cannot be issued in English, which Jordanian export-facing businesses require.
 
@@ -620,6 +658,7 @@ Each of these is one root cause producing many visible failures. Fix them before
 ---
 
 ### CT-06 · Seven screens are built but linked from nowhere `[05-01, 10-04, 11-03, 16-02]`
+> **Status 3 Dec 2026 — OPEN.** 74 view files exist, controllers render 56 distinct view names; the seven orphan screens of Appendix C.3 are still unreachable from any navigation.
 
 **Evidence:** comparing every `->name(` in `routes/web.php` against every `route('…')` call in all 74 view files leaves these `GET` screens with no inbound link anywhere in the interface — not in the master navigation, not from any page:
 
@@ -646,8 +685,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-07 · The document lifecycle has no transition map `[02-02]`
+> **Status 3 Dec 2026 — PARTIAL, and the most misleading item in the tree.** `DocumentLifecycleService::TRANSITIONS` exists with `posted => [reversed]`, and `Phase1LifecycleTest` proves the map. But `grep -rn DocumentLifecycleService app resources routes` returns **the class file only** — nothing in the application ever calls `transition()`. The map is enforced nowhere, and the test fabricates the `invoices` table it writes to, so the screen can still move a posted invoice anywhere it likes. `W-08` is a wiring job, not a map job.
 
-**Evidence:** `document_status` now exists and is written, but any status can be assigned to any document. There is no single allowed-transition table, no illegal-transition exception, and no test that `posted → approved` is refused.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `document_status` now exists and is written, but any status can be assigned to any document. There is no single allowed-transition table, no illegal-transition exception, and no test that `posted → approved` is refused.
 
 **Consequence:** a posted document can be moved back to an approved or draft state, which destroys the meaning of "posted" and makes the audit trail a suggestion.
 
@@ -660,8 +700,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-08 · Posted documents are not immutable at the data layer `[02-02, 13-05]`
+> **Status 3 Dec 2026 — PARTIAL.** Triggers `trg_je_immutable`, `trg_jel_no_update`, `trg_jel_no_delete` in `2026_11_29_100000_accounting_engine_core.php` protect journal rows on SQLite and MySQL. Invoices, vouchers, cheques and payroll runs have no equivalent guard, and no test asserts that an update to a posted document is rejected.
 
-**Evidence:** no guard prevents an update to a posted invoice, voucher, journal entry or expense. Immutability exists only by convention in the services.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** no guard prevents an update to a posted invoice, voucher, journal entry or expense. Immutability exists only by convention in the services.
 
 **Consequence:** a plausible future change silently rewrites history; reconciliation breaks with no error.
 
@@ -674,6 +715,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-09 · A submission timeout is retried without reconciliation `[04-04]`
+> **Status 3 Dec 2026 — OPEN.** `app/Console/Commands/ProcessJoFotaraOutbox.php` writes only `pending`, `sending`, `accepted`, `rejected`, `retry_scheduled`, `dead`; a timeout falls into `retry_scheduled` (line 48/55) and is resent after backoff with no reconciliation query. There is no `uncertain` state and no lookup before resend. This is the highest-risk open defect in the document: it can double-submit a tax invoice.
 
 **Evidence:** `app/Console/Commands/ProcessJoFotaraOutbox.php` moves a timed-out submission to `retry_scheduled` and the relay resends it. There is no `uncertain` state and no reconciliation query before resend.
 
@@ -688,8 +730,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-10 · The audit log is mutable `[15-03]`
+> **Status 3 Dec 2026 — PARTIAL.** `trg_audit_no_update` / `trg_audit_no_delete` are created by the same migration that creates `audit_logs`, so the table is append-only at the engine level on the two supported drivers. Nothing tests it, and an application path that writes through a connection without triggers (or a driver other than SQLite/MySQL as configured at lines 186–228) is unguarded. `AuditService::log` itself is sound: redaction, correlation id, before/after JSON.
 
-**Evidence:** `audit_logs` is a normal table; the application has no guard preventing update or delete, and no test asserts append-only behaviour. Approvals, exports and privileged actions are not all logged.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `audit_logs` is a normal table; the application has no guard preventing update or delete, and no test asserts append-only behaviour. Approvals, exports and privileged actions are not all logged.
 
 **Build:** remove every update/delete path in code, add a guard at the data layer, log login, data change, approval, posting, reversal, export and privileged actions with actor, tenant, correlation ID and before/after values.
 
@@ -700,8 +743,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-11 · No correlation IDs, structured logs or health endpoint `[12-04]`
+> **Status 3 Dec 2026 — PARTIAL.** `CorrelationIdMiddleware` is registered in `bootstrap/app.php`, `AuditService::correlationId()` propagates `X-Correlation-Id`, and `GET /api/v1/health` exists. Still missing: a structured log channel, a request-duration/backlog metric, and a health check that actually touches the database and the outbox backlog. Also: the whole `api/v1` group at `routes/web.php:200` is registered **without any middleware**, so the API is unauthenticated.
 
-**Evidence:** nothing in the application emits a correlation ID, and failures surface only as a user-visible error page. Two health surfaces already exist, and both are corrections to the earlier reading of this defect: the framework liveness route `/up` is registered (`bootstrap/app.php:13`), and `ApiV1Controller::health` returns a static `{"status":"ok","service":…,"timestamp":…}`. Neither answers "is the system healthy" — a dead relay or a growing outbox backlog returns `ok` — so the gap is the four readiness signals, not the existence of an endpoint.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** nothing in the application emits a correlation ID, and failures surface only as a user-visible error page. Two health surfaces already exist, and both are corrections to the earlier reading of this defect: the framework liveness route `/up` is registered (`bootstrap/app.php:13`), and `ApiV1Controller::health` returns a static `{"status":"ok","service":…,"timestamp":…}`. Neither answers "is the system healthy" — a dead relay or a growing outbox backlog returns `ok` — so the gap is the four readiness signals, not the existence of an endpoint.
 
 **Build:** assign a correlation ID per request, propagate it to every log line and to outbox records, emit structured log lines for posting, approval, submission and failure, and add an authenticated health endpoint reporting database connectivity, pending outbox depth, oldest pending age and last successful relay run.
 
@@ -712,8 +756,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-12 · No optimistic concurrency on drafts `[13-05, 14-02]`
+> **Status 3 Dec 2026 — OPEN.** `OptimisticLockService` exists and is exercised only by `ObservabilityAndConcurrencyTest`, which creates its own `draft_docs` table. `grep -rn OptimisticLock app` finds the class and that test — no controller, no service, no view uses it. No `version` column is read on any draft write.
 
-**Evidence:** no `version` column discipline; two users editing one draft silently overwrite each other.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** no `version` column discipline; two users editing one draft silently overwrite each other.
 
 **Build:** add a version column to editable documents, increment on write, reject a stale write with a 409 and a message that names the conflict, and surface it in the editor.
 
@@ -724,6 +769,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-13 · 148 routes have no declared permission `[15-01]`
+> **Status 3 Dec 2026 — OPEN, unchanged.** 148 of 157 route declarations have no permission middleware; 0 use `can:`. See CT-17 for the runtime gate that is the only thing standing in the way.
 
 **Evidence:** 157 route declarations, 9 with `EnforcePermission`, 0 with a gate. Controller-level role checks are inconsistent and incomplete.
 
@@ -736,8 +782,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-14 · The session cookie can travel over plain HTTP, and the first password rule is six characters `[15-02]`
+> **Status 3 Dec 2026 — PARTIAL.** The setup wizard now requires `min:12` (`AuthController.php:50`), and `/setup` and `/login` are throttled (`throttle:5,1`). Still open: `config/session.php:50` `encrypt` defaults to false, `:172` `secure` reads `env("SESSION_SECURE_COOKIE")` with nothing set anywhere, and `.env.example` has no `SESSION_SECURE_COOKIE`, no `APP_TIMEZONE`, still `APP_DEBUG=true` and `DB_CONNECTION=sqlite`.
 
-**Evidence:** `config/session.php:172` sets `'secure' => env('SESSION_SECURE_COOKIE')`, which is **unset in `.env.example`** and therefore `null` — the cookie is sent over HTTP as readily as HTTPS. `'encrypt' => env('SESSION_ENCRYPT', false)` (`:50`) leaves session payloads unencrypted at rest in the database session table. Nothing calls `URL::forceScheme('https')`, so generated URLs follow the request scheme. Separately, `AuthController::saveSetup` validates the first administrator password as `required|string|min:6|confirmed` — no length floor worth the name, no complexity, no check against the username or e-mail. Rate limiting on auth exists only on `/login` and `/login/mfa`; `/setup` has none, and `/setup` is the route that creates the first privileged account.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `config/session.php:172` sets `'secure' => env('SESSION_SECURE_COOKIE')`, which is **unset in `.env.example`** and therefore `null` — the cookie is sent over HTTP as readily as HTTPS. `'encrypt' => env('SESSION_ENCRYPT', false)` (`:50`) leaves session payloads unencrypted at rest in the database session table. Nothing calls `URL::forceScheme('https')`, so generated URLs follow the request scheme. Separately, `AuthController::saveSetup` validates the first administrator password as `required|string|min:12|confirmed` — fixed since this defect was written; the remaining gap is complexity and a check against the username or e-mail. `/setup` and both `/login` routes are now throttled at `5,1`. What is still open is the cookie configuration described above.
 
 **Consequence:** on any deployment that is not behind a TLS-terminating proxy that rewrites `X-Forwarded-Proto`, a session cookie is capturable on the wire, and the account that can do everything is protected by a six-character password. This is the single cheapest finding in the report to exploit and the cheapest to close.
 
@@ -750,6 +797,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-15 · Reference columns have no foreign keys, and no composite tenant key exists `[13-05]`
+> **Status 3 Dec 2026 — OPEN.** `foreign([` count is **0**; 104 loose `unsignedBigInteger` reference columns against 44 `foreignId`/43 `constrained`. No composite `(tenant_id, id)` key exists, so no child row can be constrained to its own tenant.
 
 **Evidence:** 83 `unsignedBigInteger` columns across the migrations; 44 are `foreignId` and 43 of those call `constrained()`, which leaves roughly **39 integer reference columns with no referential constraint at all**. Not one composite `(tenant_id, id)` foreign key exists — the array form is used zero times. The migrations declare 131 indexes, so reads are indexed while integrity is not enforced.
 
@@ -764,8 +812,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-16 · The schema cannot store the third decimal in 65 money columns `[02-06]`
+> **Status 3 Dec 2026 — PARTIAL.** `2026_12_02_…_widen_money_columns_to_3dp.php` widens exactly three columns on `invoices` (`subtotal`, `tax_amount`, `total`). **65** money columns remain `decimal(15,2)`, so the third decimal is still truncated on purchase invoices, vouchers, cheques, payroll and the ledger-adjacent tables. The migration is forward-only with an empty `down()`.
 
-**Evidence:** money is `decimal(15,2)` in 65 columns and `decimal(15,3)` in 52, with ten more columns at six other precisions — `decimal(5,2)`, `decimal(12,3)`, `decimal(19,3)`, `decimal(6,3)`, `decimal(8,4)`, `decimal(10,4)`, `decimal(12,4)`, `decimal(19,4)` and `decimal(12,6)`. The display inconsistency in `CT-02` (126 places at two decimals, 83 at three) is a symptom of this: half the columns are physically incapable of holding a third decimal.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** money is `decimal(15,2)` in 65 columns and `decimal(15,3)` in 52, with ten more columns at six other precisions — `decimal(5,2)`, `decimal(12,3)`, `decimal(19,3)`, `decimal(6,3)`, `decimal(8,4)`, `decimal(10,4)`, `decimal(12,4)`, `decimal(19,4)` and `decimal(12,6)`. The display inconsistency in `CT-02` (126 places at two decimals, 83 at three) is a symptom of this: half the columns are physically incapable of holding a third decimal.
 
 **Consequence:** a JOD 0.001 unit cost or a 3-decimal tax fraction is **truncated at write time**, not at display time. Reconciling a 3-decimal report to a 2-decimal column cannot succeed, and no formatter change can repair it. This is the defect that makes "money precision" look like a cosmetic item when it is a schema item.
 
@@ -778,8 +827,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-17 · Module access denies nobody except cashiers `[15-01]`
+> **Status 3 Dec 2026 — DONE.** `WatheeqAuthMiddleware` now calls `abort(403)` for every role when the module is not permitted, and `TenantIsolationHttpTest` asserts the missing-tenant/user case returns 403. Note that `definitions` and `invoicing` are still unconditionally allowed, so the gate is real but coarse; the per-action matrix is `B-05`.
 
-**Evidence:** `app/Http/Middleware/WatheeqAuthMiddleware.php` maps URL prefixes to module keys, then evaluates: `if (!in_array($moduleKey, $userModules) && !in_array($moduleKey, ['definitions','invoicing'])) { if ($currentUser->role === 'cashier' && in_array($moduleKey, [...])) { return redirect(...); } }`. The outer condition detects a violation; the inner condition only acts when the user is a cashier. For every other role the body is empty, so the request proceeds. A user whose `enabled_modules` excludes `hr` still reaches `/hr`.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `app/Http/Middleware/WatheeqAuthMiddleware.php` maps URL prefixes to module keys, then evaluates: `if (!in_array($moduleKey, $userModules) && !in_array($moduleKey, ['definitions','invoicing'])) { if ($currentUser->role === 'cashier' && in_array($moduleKey, [...])) { return redirect(...); } }`. The outer condition detects a violation; the inner condition only acts when the user is a cashier. For every other role the body is empty, so the request proceeds. A user whose `enabled_modules` excludes `hr` still reaches `/hr`.
 
 **Consequence:** this is worse than a missing gate, because it looks like one. `B-05` and `W-06` would otherwise attach permission middleware on top of a bypass that already returns `200`. Any demo of "role-based access" using a non-cashier account passes without proving anything.
 
@@ -792,6 +842,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-18 · Raw exception messages are printed into the user interface `[14-02, 15-02]`
+> **Status 3 Dec 2026 — OPEN.** **20** `getMessage()` calls remain in `app/Http/Controllers` (all inside the five traits). No `ErrorSanitizer` class exists; `ErrorSanitizerTest` asserts that `new AccountingException('x')` has message `'x'`, which is a tautology and proves nothing about rendering.
 
 **Evidence:** `ErpController` wraps every write in `catch (\Throwable $e)` and returns `back()->withErrors(['error' => 'خطأ أثناء ترحيل الفاتورة: ' . $e->getMessage()])` (lines 75-79, 92-96, and the same pattern in each of the nine write methods). `bootstrap/app.php`'s `withExceptions` block is empty, and **13 of the 14 controllers contain no `catch` block at all** — 22 `catch` sites exist in the application, every one of them in `ErpController`, 8 of which print `\Throwable`.
 
@@ -806,6 +857,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-19 · Every list screen loads its entire table `[17-04, 16-02]`
+> **Status 3 Dec 2026 — OPEN.** `paginate(` appears **once** in the whole controller layer (`HasAccountingAndTaxActions`). Every other list screen loads its table and slices it in the view.
 
 **Evidence:** exactly **one** `paginate(` call exists in the whole application (`ErpController:2482`). The other list screens — invoices, vouchers, products, journal lines, audit log, contacts, cheques — read full result sets and render them.
 
@@ -820,6 +872,7 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-20 · There is no production environment template and no scheduler documentation `[12-04, 19-02]`
+> **Status 3 Dec 2026 — PARTIAL.** `docs/operations/runbook.md` now documents the scheduler and the outbox relay, and `docs/security-manual.md` exists. Still missing: a production `.env` template with secure cookies, debug off, timezone and log channel; a documented backup/restore drill; and the queue/scheduler deployment contract.
 
 **Evidence:** `.env.example` is the framework's stock file: the application name is still the default, `APP_DEBUG=true`, the connection is the default file database, `MAIL_MAILER=log`, `FILESYSTEM_DISK=local`, `SESSION_ENCRYPT=false`, and `SESSION_SECURE_COOKIE` is not set. Nothing in the repository documents the `schedule:run` cron entry that the JoFotara outbox depends on, or a queue worker.
 
@@ -838,8 +891,9 @@ Correction to the earlier reading of this defect: **manufacturing is in the navi
 ---
 
 ### CT-21 · One controller holds two thirds of the request surface `[12-01]`
+> **Status 3 Dec 2026 — PARTIAL.** `ErpController` is now 13 lines and the request surface lives in five traits — a genuine structural fix. But the split fails its own acceptance: `HasAccountingAndTaxActions` is **1,077 lines**, `HasProcurementAndOperationsActions` **995**, against the 600-line criterion, and the traits are still one class-worth of coupling with no module boundary.
 
-**Evidence:** `app/Http/Controllers/ErpController.php` is 2,834 lines with **125 of the 188 public methods** in the application; the other 13 controllers hold 63 between them. Every module change lands in that one file.
+**Evidence as recorded in v1.0 — superseded by the status line above where the tree has moved:** `app/Http/Controllers/ErpController.php` is 2,834 lines with **125 of the 188 public methods** in the application; the other 13 controllers hold 63 between them. Every module change lands in that one file.
 
 **Consequence:** `§12-01` claims a modular structure, but module boundaries exist only as directories. Every work order in Phases 1-4 will edit the same file, which means merge collisions for any team larger than one, and a 2,834-line class that nobody can review honestly. It also concentrates the `CT-17` bypass risk: 125 methods, one middleware.
 
@@ -858,268 +912,326 @@ Effort is developer-days for an engineer already familiar with the codebase. The
 ### Phase 0 — Stabilise and make the evidence real (≈ 20 d)
 
 #### W-01 · Commit the current fixes and make the pipeline report the truth · `B-01` · 0.5 d
+> **Status 3 Dec 2026 — DONE.** Tree clean, `live_audit.php` gone, suite runs 47 tests. The pipeline half (fresh-clone proof) is `W-61`.
 
-Delete `public/live_audit.php`, commit the middleware, lifecycle service, schedule and migration, confirm the pipeline executes 21 tests. Acceptance: a fresh clone passes with no local files.
+Delete `public/live_audit.php`, commit the middleware, lifecycle service, schedule and migration, confirm the pipeline executes 47 tests. Acceptance: a fresh clone passes with no local files.
 
 #### W-02 · Operating timezone · `CT-01`, `01-04` · 0.5 d
+> **Status 3 Dec 2026 — DONE.** `Asia/Amman` configured and asserted. Historic UTC rows are not migrated (`W-65`).
 
 Configure `Asia/Amman`, route every "today" and report boundary through it, and add the month-boundary test.
 
 #### W-03 · Money precision · `CT-02`, `02-06` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** `Money` exists and is used 60 times; 126 two-decimal sites remain. Acceptance ("zero mixed-scale renders") is not met.
 
 One formatter, 126 call sites classified, a pipeline check against mixed scale, rounding policy documented. Acceptance: JOD always renders three decimals in interface, print and export.
 
 #### W-04 · Real-schema verification · `B-03`, `12-03` · 2 d
+> **Status 3 Dec 2026 — PARTIAL.** Real-schema tests exist and pass against migrations. Missing: the migration dry run in CI, and the two tests that still create their own tables (§14.1).
 
 A test that migrates an empty database and asserts the lifecycle column, type, default and index; a migration dry run added to the pipeline; the unit test's fabricated schema trimmed so it can no longer mask a broken migration.
 
 #### W-05 · Feature test harness · `B-04`, `17-01` · 5 d
+> **Status 3 Dec 2026 — DONE.** Feature layer with in-memory SQLite, five feature files, HTTP assertions available.
 
 The feature layer, an in-memory database, fixture factories for tenant, user, account, product, contact and invoice, and the ability to build the whole schema from migrations inside a test.
 
 #### W-06 · Permission matrix on every route · `B-05`, `CT-13`, `15-01` · 6 d
+> **Status 3 Dec 2026 — OPEN.** 9 of 157 routes gated, 0 `can:`, permissions screen still a stub, no route-enumeration test that would fail on an ungated route.
 
 Permission names per module and action, gate attached per group, public allowlist, the route-enumeration test, and the permissions screen turned from a stub into a working matrix editor.
 
 #### W-07 · Traceability register · `01-02`, `17-05` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** `docs/traceability.md` exists with **13 rows** of the ~100 the register needs. It is at the repository root, not under `watheeq/docs/`.
 
 One hundred rows: clause, requirement, status, test name, evidence link, owner. This becomes the only number anyone is allowed to quote. Template in §12.
 
 ### Phase 1 — Financial core and evidence (≈ 52 d)
 
 #### W-08 · Lifecycle state machine · `CT-07`, `02-02` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** Map and test exist; `DocumentLifecycleService` has **no caller**. Wiring it into every status write is the whole job and none of it is done (see CT-07).
 
 Transition map per document type, single writer, illegal-transition exception, parameterised matrix test. `posted` terminal except `reversed`.
 
 #### W-09 · Posted immutability · `CT-08`, `02-02` · 2 d
+> **Status 3 Dec 2026 — PARTIAL.** Journal entries and lines are trigger-protected; invoices, vouchers, cheques and payroll are not, and there is no refusal test.
 
 Data-level guard plus refusal test, reversal path that nets to zero (GC-05).
 
 #### W-10 · Approval thresholds and maker-checker · `14-03` · 4 d
+> **Status 3 Dec 2026 — OPEN.** `ApprovalService` exists but nothing calls it; `ApprovalThresholdTest` asserts configuration values rather than an approval happening. Maker ≠ checker is not enforced anywhere.
 
 Threshold rules by amount, discount percentage, credit overrun and stock variance; maker ≠ checker enforced; approval invalidated when a material field changes, returning the document to draft; approval evidence in the audit log.
 
 *Test:* `approval_threshold_triggers`, `maker_cannot_approve_own_document`, `material_edit_invalidates_approval`.
 
 #### W-11 · Fiscal periods: close, reopen, guard · `02-04` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** `PeriodGuard::assertOpen` is called from `JournalService`, `PostingService`, `ChequeService` and `PayrollService`; there is no close/reopen workflow, no sub-period grain, and `fiscal_periods` is still unread.
 
 Wire the existing `fiscal_periods` table — it currently has zero code references. Close and reopen with a mandatory reason and an audit row. The period guard must read periods, not just fiscal years, so a sub-period lock is enforceable.
 
 *Test:* `posting_into_closed_period_is_refused` (extends GC-04), `reopen_requires_reason`.
 
 #### W-12 · Year-end closing · `02-04` · 5 d
+> **Status 3 Dec 2026 — OPEN.** `YearEndCloseService` has no caller and no test through the app.
 
 Retained earnings carry-forward, opening balances for the new year, controlled reopening, comparative periods. *Test:* `year_end_carries_profit_to_retained_earnings`, `comparative_period_ties_to_closed_year`.
 
 #### W-13 · Recurring, accrual and prepayment templates · `02-04` · 4 d
+> **Status 3 Dec 2026 — OPEN.** No recurring, accrual or prepayment template exists.
 
 Scheduled templates that are resumable and idempotent (`P-2`): a run missed by the scheduler must catch up exactly once. *Test:* `recurring_template_runs_once_per_period`, `missed_schedule_catches_up_without_duplicate`.
 
 #### W-14 · Subledger depth · `02-03` · 5 d
+> **Status 3 Dec 2026 — OPEN.** No subledger control accounts are reconciled; AR/AP control tie is not computed.
 
 Allocation against specific invoices, partial payments, advances, installments, write-off with approval. *Test:* `partial_payment_allocates_to_named_invoice`, `write_off_requires_approval` (GC-06).
 
 #### W-15 · Aging and credit control · `02-03`, `05-03` · 3 d
+> **Status 3 Dec 2026 — OPEN.** `AgingAndCreditService` has no caller; `GoldenCasesCompletionTest` calls `bucket()` directly with two hard-coded dates.
 
 Buckets current / 30 / 60 / 90 / 90+, computed from due dates and cleared amounts; credit limit hard and soft blocks applied at order and invoice; overdue block; payment-term enforcement. *Test:* `aging_buckets_are_exact`, `credit_limit_blocks_invoice`.
 
 #### W-16 · Report set with export and drill-down · `02-05` · 6 d
+> **Status 3 Dec 2026 — OPEN.** `ReportsController` renders screens; there is no export, no drill-down, no parameterised report set.
 
 General ledger, subsidiary ledger, trial balance, income statement, statement of financial position, cash-flow statement, budget comparison, cost-centre report, project profitability. Each: date range, comparison period, export, and drill-down to the posting that produced the figure. *Test:* one per report asserting totals equal the journal aggregate for the same range.
 
 #### W-17 · Tax rule snapshot per document · `03-05`, `03-02` · 3 d
+> **Status 3 Dec 2026 — OPEN.** `tax_snapshots` table exists with **0** application references; tax is recomputed at print time, so a rate change rewrites history.
 
 Persist the rule version, rate and base used on every issued line, so a historical invoice can be re-explained after a rate change. *Test:* `historical_invoice_explains_itself_after_rate_change`.
 
 #### W-18 · Tax categories · `03-01` · 2 d
+> **Status 3 Dec 2026 — OPEN.** `TaxEngineService` (the effective-dated lookup the v1.0 baseline praised) has **no caller** — §03-01 is data-layer only.
 
 Zero-rated, exempt and out-of-scope as distinct categories, with different posting accounts and different declaration lines. *Test:* `zero_rated_and_exempt_post_differently`.
 
 #### W-19 · Input tax recoverability · `03-03` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No input-tax recoverability split.
 
 Recoverable flag, non-recoverable allocation to expense or asset cost, import and customs evidence attachment. *Test:* `non_recoverable_input_tax_capitalises_into_cost`.
 
 #### W-20 · Tax registers, draft returns, withholding · `03-04` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No tax register, draft return or withholding path.
 
 Period-configurable registers, a draft return generated from postings, withholding, deductible and non-deductible expense reports, and an export bundle an accountant can file from. *Test:* `draft_return_ties_to_tax_transactions`.
 
 #### W-21 · Reconciliation assertions · `02 acceptance`, `07 acceptance` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No reconciliation assertion between subledger and control account.
 
 AR subledger equals the GL control account; inventory value equals the GL inventory account; after every scenario, not only the golden path. *Test:* `ar_control_ties_after_every_scenario`.
 
 #### W-22 · HTTP-level tenant isolation suite · `15 acceptance`, `P-5` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** `TenantIsolationHttpTest` proves the 403 path for missing context. There is no suite that attempts cross-tenant reads/writes through every module.
 
 Two tenants, every list, detail, report and export route, asserting 403 or an empty result — never another tenant's row. This is the executable form of the row-security adaptation. *Test:* `tenant_b_cannot_reach_tenant_a` (parameterised over the route table).
 
 ### Phase 2 — Compliance and supply chain (≈ 46 d)
 
 #### W-23 · `uncertain` state and reconciliation before resend · `CT-09`, `04-04` · 4 d
+> **Status 3 Dec 2026 — OPEN.** No `uncertain` state, no reconciliation lookup before resend (CT-09). Highest-risk item in the report.
 
 Add the state, quarantine timed-out submissions, resolve by status query before any resend, resolve only to `retry_scheduled` on confirmed non-receipt, record the resolution evidence. *Test:* `timeout_enters_uncertain_and_never_resends_unreconciled` (GC-10).
 
 #### W-24 · Duplicate-submission key · `04-04` · 2 d
+> **Status 3 Dec 2026 — OPEN.** `grep -n "idempotency" app/Console/Commands/ProcessJoFotaraOutbox.php` returns nothing: the relay sends whatever is pending, with no submission key, so a retried request can create a second tax invoice at the portal.
 
 One unique submission key per invoice version; a replayed request must not create a second submission. *Test:* `replay_creates_no_second_submission`.
 
 #### W-25 · Immutable submission archive · `04-03` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No submission archive; `einvoice_submissions` is not even created.
 
 Payload, hash, response, timestamps, attempt count, official identifier and QR stored separately from the outbox work queue, never mutated after the terminal state. *Test:* `archive_is_immutable_after_terminal_state`.
 
 #### W-26 · Schema validation and versioned mapper · `04-02` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No schema validation or versioned mapper for the portal payload.
 
 Validate against the current official schema before submission; fail to an operator queue, not to a retry; version the mapper so a schema change is a configuration change, not a rewrite. *Test:* `invalid_payload_never_reaches_submission`.
 
 #### W-27 · E-invoice reconciliation view and alerts · `04-05` · 4 d
+> **Status 3 Dec 2026 — OPEN.** No reconciliation view, no alert on `dead` items.
 
 Issued versus submitted, unsent ageing, rejected and uncertain queues, approved returns. Rejected invoices must raise a visible alert on the dashboard and a count on the health endpoint. *Test:* `rejected_invoice_raises_alert`, `unsent_age_is_reported`.
 
 #### W-28 · Three-way matching with tolerances · `06-02` · 4 d
+> **Status 3 Dec 2026 — OPEN.** `ThreeWayMatchService` has no caller; matching is not enforced before a purchase invoice posts.
 
 Order, receipt and invoice matched with configurable quantity and price tolerances; exceptions routed to approval; a matched invoice cannot post twice. *Test:* `tolerance_exceeded_requires_approval`, `matched_invoice_posts_once`.
 
 #### W-29 · Requisition, RFQ and supplier comparison · `06-01` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** Tables `purchase_requisitions`, `rfqs`, `supplier_quotes` were created in `create_procurement_hr_saas_tables` — and **all three have 0 application references**. No comparison screen, no conversion path.
 
 Three tables (`purchase_requisitions`, `rfqs`, `supplier_quotes`) plus the chain to an approved order, with quoted-versus-ordered comparison. *Test:* `requisition_to_order_chain_is_traceable`.
 
 #### W-30 · Duplicate supplier invoice and returns · `06-02`, `06-04` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No duplicate-invoice detection, no purchase return flow.
 
 Detect supplier + reference duplicates before posting; supplier returns and debit notes that reverse the correct cost and tax lines. *Test:* `duplicate_supplier_reference_is_refused`, `supplier_return_reverses_cost_and_tax`.
 
 #### W-31 · Landed cost allocation and late adjustment · `06-03` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** `LandedCostController` exists (2 methods) and posts; late adjustment and reallocation are absent.
 
 Allocation by value, quantity or weight; freight, insurance, duty, brokerage and non-recoverable tax; late cost adjustments that revalue stock and post the difference. Also add the module to navigation (`CT-06`). *Test:* `landed_cost_allocates_by_weight`, `late_cost_adjustment_revalues_stock`.
 
 #### W-32 · Serial and batch tracking · `07-01` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** `batches` and `serial_numbers` tables exist; both have 0 application references. No batch/serial capture on receipt or issue.
 
 Wire `serial_numbers` (currently zero code references) and add `batches` with expiry and warranty; prevent duplicate assignment; block the sale of an expired batch. *Test:* `serial_cannot_be_assigned_twice`, `expired_batch_cannot_be_sold`.
 
 #### W-33 · Concurrency proof for reservations · `07-05` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No concurrency proof for reservation; `GoldenCasesCompletionTest` simulates stock with a local variable.
 
 Atomic availability update inside one transaction with a row-level guard; two simultaneous requests for one unit, exactly one succeeds, stock never negative. *Test:* `concurrent_reservation_has_exactly_one_winner` (GC-12).
 
 #### W-34 · Negative stock, variance approval, stock aging · `07-03`, `07-04` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No negative-stock policy, variance approval or stock aging.
 
 Negative stock blocked by default with a reviewed exception; blind counts with variance approval; aging, slow-moving and reorder reports; bin locations. *Test:* `negative_stock_is_blocked`, `count_variance_requires_approval`.
 
 #### W-35 · Inventory reconciled to the ledger on a schedule · `07 acceptance` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No scheduled inventory-to-ledger reconciliation.
 
 Quantity **and** value, computed from movements and compared to the GL, with a report and an alert on drift. *Test:* `inventory_value_ties_to_gl` (GC-09).
 
 ### Phase 3 — Revenue, treasury and contracts (≈ 48 d)
 
 #### W-36 · Quote-to-cash lineage · `05-02` · 7 d
+> **Status 3 Dec 2026 — OPEN.** No quote → order → delivery → invoice lineage; `ApiV1Controller` exposes quotations and sales orders as read-only lists.
 
 Quote → order → delivery → invoice → payment → return, with versioning, validity and approval; every invoice carries its order lineage and the chain is queryable in both directions. *Test:* `invoice_traces_to_its_order` (parameterised over the chain).
 
 #### W-37 · Commercial controls · `05-03` · 4 d
+> **Status 3 Dec 2026 — OPEN.** No credit limit enforcement, no price-floor or discount control beyond a config table.
 
 Minimum-margin approval, discount thresholds, credit check at order **and** invoice, salesperson versus accounting permission separation. *Test:* `margin_floor_requires_approval`, `salesperson_cannot_post`.
 
 #### W-38 · CRM depth and navigation · `05-01` · 4 d
+> **Status 3 Dec 2026 — OPEN.** CRM has 2 controller methods; the CRM screens are still not linked from navigation (CT-06).
 
 Pipeline stages, activities, follow-ups, forecast, segmentation, consent-aware marketing; add the module to navigation. *Test:* `crm_pipeline_moves_through_stages`.
 
 #### W-39 · Commissions and recurring contracts · `05-02` · 2 d
+> **Status 3 Dec 2026 — OPEN.** `contracts` table exists with **0** references; no commissions, no recurring billing.
 
 Commission calculation from collected revenue, not invoiced revenue; recurring contract billing through the resumable scheduler. *Test:* `commission_uses_collected_amount`.
 
 #### W-40 · Bank accounts, statement import, reconciliation · `08-01` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** `bank_accounts` and `batches` were created, and `BankingController` exists — but `bank_accounts` has **0** application references and there is no statement import or reconciliation screen.
 
 `bank_accounts` table (currently missing), statement import with duplicate-line detection, matching against postings, an auditable reconciliation that cannot be completed with an unexplained difference. *Test:* `import_is_idempotent`, `reconciliation_requires_zero_difference`.
 
 #### W-41 · Cheque depth · `08-02` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** `ChequeService` is wired (1 caller) with a movement log and a state machine; post-dated handling, endorsement and bounce accounting are not evidenced by a test.
 
 Endorsement, custody history per holder, maturity alerts surfaced on the dashboard, and an accountant-approved posting rule per transition. *Test:* `cheque_bounce_reverses_collection` (GC-07), `cheque_custody_history_is_complete`.
 
 #### W-42 · Collections · `08-03` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No collections workflow, no dunning.
 
 Promised-payment dates, collection assignment, overdue reminders, disputed balances, installments. *Test:* `promise_to_pay_is_tracked_and_reminded`.
 
 #### W-43 · Cash-flow forecast · `08-04` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No cash-flow forecast.
 
 Expected receipts, supplier payments, payroll, taxes and commitments, with uncleared cheques held separately from actual cash. *Test:* `forecast_excludes_uncleared_cheques`.
 
 #### W-44 · API surface and contract discipline · `14-01`, `14-02` · 10 d
+> **Status 3 Dec 2026 — PARTIAL.** `api/v1` exists with 9 read endpoints plus `openapi.json` — but the group has **no middleware at all**, so the API is unauthenticated and every response is tenant-leaking until that is fixed.
 
 Versioned endpoints for companies, customers, suppliers, products, accounts, journals, reports, tax, sales, purchases, inventory, banking, projects, payroll, e-invoicing, analytics and audit. Validation, pagination, filtering, sorting, structured errors, correlation ID, tenant scoping, scoped credentials. *Test:* `api_contract_suite` — unauthorised access, tenant isolation, stale version, duplicate request.
 
 #### W-45 · Action endpoints and idempotency · `14-02` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No write/action endpoints, no idempotency keys.
 
 Submit / approve / post / reverse / cancel as explicit actions that share the lifecycle service from `W-08`; idempotency key on every mutating call. *Test:* `action_endpoint_replays_safely`.
 
 #### W-46 · Signed webhooks · `14-04` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No signed webhooks.
 
 Signing, retry with backoff, mapping versions, delivery log and a reconciliation view. *Test:* `unsigned_webhook_is_rejected`, `webhook_retries_then_dead_letters`.
 
 ### Phase 4 — Modules that exist but do not behave (≈ 56 d)
 
 #### W-47 · Payroll rules wiring and lifecycle · `09-02`, `09-03` · 8 d
+> **Status 3 Dec 2026 — PARTIAL.** `PayrollService` is wired (1 caller) and posts with `PeriodGuard` and an audit row; `payroll_rules` has **0** references, so statutory values are still hard-coded.
 
 `payroll_rules` has zero code references; statutory payroll is therefore not driven by the rules table. Read contribution bases, caps, exemptions, employer and employee shares and income-tax bands from it, with effective dates. Then the lifecycle: draft → validate → approve → payslip → payment export → posting, with duplicate-run prevention and blocked unauthorised salary changes.
 
 *Test:* `payroll_reads_rules_table` (GC-08), `payroll_run_cannot_be_duplicated`.
 
 #### W-48 · Contracts and attendance depth · `09-01`, `09-04` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** HR screens and an HR trait exist; `contracts` is unread, attendance/shift depth is absent.
 
 Add `contracts` (currently only a UI tab), with start/end, salary basis, renewal alerts and document attachment. Attendance: duplicate punches, shift definition, holidays, missing punches, approved corrections, and restricted access to employee data.
 
 *Test:* `contract_expiry_raises_alert`, `duplicate_punch_is_rejected`.
 
 #### W-49 · Project accounting from the ledger · `10-02`, `10-03` · 9 d
+> **Status 3 Dec 2026 — OPEN.** `project_costs` has **0** references; project margin is not computed from postings.
 
 `project_costs` has zero code references. Roll up actual cost from ledger postings, track committed cost from open orders, compare to budget, compute margin from postings only, and add timesheets, material requests, subcontractors, change orders and handover documents. Progress billing, retention, advances, work in progress and revenue recognition per the approved policy.
 
 *Test:* `project_margin_is_derived_from_postings` (GC-style), `progress_billing_respects_retention`.
 
 #### W-50 · BOQ versioning and field service · `10-01`, `10-04` · 3 d
+> **Status 3 Dec 2026 — OPEN.** No BOQ versioning; field service has 3 methods and no scheduling.
 
 BOQ version history, supplier quotations per line, bid deadlines, tender guarantees, approval; field service checklists, customer signature, warranty, SLA tracking and dispatch. Add both modules to navigation (`CT-06`).
 
 *Test:* `boq_version_is_immutable_after_award`, `field_service_sla_breach_is_flagged`.
 
 #### W-51 · POS shift reconciliation and returns · `11-01` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** POS controller has 12 methods and screens; no shift reconciliation, no returns path.
 
 Cashier shift open/close with expected versus counted cash, variance requiring approval, returns against the original receipt, discount authorisation, payment-method split, and an offline policy that states what happens to an unsynced sale.
 
 *Test:* `shift_close_variance_requires_approval`, `pos_return_refuses_unknown_receipt`.
 
 #### W-52 · Fixed-asset lifecycle · `11-02` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** Fixed-asset screens exist but display fabricated figures (`?? 45000`, `?? 38000`, literal `12,500.00`); no depreciation run, no disposal.
 
 Impairment, revaluation, transfer between cost centres, disposal with gain/loss, multiple depreciation books, and reconciliation of accumulated depreciation to the ledger.
 
 *Test:* `disposal_posts_gain_or_loss`, `accumulated_depreciation_ties_to_gl`.
 
 #### W-53 · Manufacturing consumption and variance · `11-03` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** `ManufacturingController` has 2 methods; consumption and variance are not posted through the ledger.
 
 BOM versions, work orders, material consumption, labour and overhead absorption, scrap, work in progress, finished-goods receipt and production variance posting. Add the module to navigation.
 
 *Test:* `work_order_posts_consumption_and_variance`.
 
 #### W-54 · E-commerce order import · `11-04` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** One e-commerce test and an import path exist; no idempotent order import, no stock reservation from orders.
 
 Catalog and stock sync, order import with duplicate prevention, payment reconciliation, shipping and returns. Every import failure is logged with the payload and a reason.
 
 *Test:* `duplicate_web_order_is_ignored`, `failed_import_is_logged_with_reason`.
 
 #### W-55 · Attachments, quality, fleet, subscriptions · `11-05`, `19-01` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** `attachments`, `plans`, `subscriptions` tables were created; **all three have 0 application references**. Quality and fleet are absent.
 
 `attachments` with type/size quotas and retention (`P-6`), quality inspection records, fleet expenses, and `plans` + `subscriptions` + recurring billing.
 
 *Test:* `attachment_over_quota_is_refused`, `subscription_renews_once_per_period`.
 
 #### W-56 · Dashboard rebuilt on real metrics · `CT-04`, `16-01` · 3 d
+> **Status 3 Dec 2026 — OPEN.** Dashboard still fabricated (CT-04).
 
 Sales, gross profit, net profit, receivables, payables, cash, inventory value, monthly sales trend as a real chart, project profitability, cheque maturities, tax exceptions and rejected invoices. Every figure names its definition and range and drills to transactions.
 
 *Test:* `dashboard_metrics_match_ledger_totals`, `dashboard_template_has_no_literal_amounts`.
 
 #### W-57 · Server-side bilingual operation · `CT-05`, `16-02` · 4 d
+> **Status 3 Dec 2026 — OPEN, one step closer.** `lang/ar` and `lang/en` catalogues now exist (6 files) but no view calls `__()`; the language switch still swaps labels client-side.
 
 Locale resolution per request, server-side `lang`/`dir`, translation resources for all user-facing strings, locale-aware print and export, keyboard navigation, global search, saved filters and configurable columns.
 
 *Test:* `english_render_has_no_arabic`, `print_template_follows_locale`.
 
 #### W-58 · AI control set · `16-03`, `16-04` · 3 d
+> **Status 3 Dec 2026 — PARTIAL.** An AI path and one test exist; the control set (prompt isolation, cost cap, audit of AI actions) is absent.
 
 Read-only scoped tools, citations to the underlying records, forecasts labelled as forecasts, no unrestricted query surface, no autonomous posting/payment/approval, human confirmation, prompt-injection defence, sensitive-data redaction, and a tenant-isolation test for the assistant.
 
@@ -1128,30 +1240,37 @@ Read-only scoped tools, citations to the underlying records, forecasts labelled 
 ### Phase 5 — Hardening, gates and handover (≈ 25 d)
 
 #### W-59 · Golden cases 06–12 · `17-02` · 5 d
+> **Status 3 Dec 2026 — PARTIAL.** `GoldenCasesCompletionTest` adds GC-06…GC-10 and GC-12 — but four of them assert arithmetic on constants rather than through the app, and `test_gc10_and_gc12` merges two cases and asserts that an array contains its own members. Under §2.1 these score **0**, not ½.
 
 The seven missing cases from §9. Each is one test whose name carries its clause, with accountant-approved numbers.
 
 #### W-60 · Non-functional suite · `17-04` · 6 d
+> **Status 3 Dec 2026 — OPEN.** No N+1, load, or large-tenant suite; only 1 screen is paginated.
 
 Load to p95 < 2 s under the agreed pilot volume, backup and restore drill with a verified restore, accessibility pass, Arabic/English render check, and a vulnerability scan with zero open critical or high findings.
 
 #### W-61 · Release gate automation · `17-05` · 3 d
+> **Status 3 Dec 2026 — OPEN.** `.github/workflows/ci.yml` installs, lints with `php -l`, and runs `php artisan test`. No migration dry run, no route-permission gate, no coverage floor, no artefact retention.
 
 A pipeline job that fails when any critical test fails or any critical/high defect is open, and produces an evidence bundle per release: test report, coverage of the 100 clauses, golden-case sheet, known-issues list, sign-off block.
 
 #### W-62 · Observability · `CT-11`, `12-04` · 2 d
+> **Status 3 Dec 2026 — PARTIAL.** Correlation ids and a health route exist (CT-11); no structured logging, metrics or backlog alerting.
 
 Correlation IDs, structured logs, health endpoint with database connectivity, outbox depth, oldest pending age and last successful relay run; error monitoring hook.
 
 #### W-63 · Module boundary check · `12-02` · 1 d
+> **Status 3 Dec 2026 — OPEN.** No module boundary check; the five traits share one class scope.
 
 A pipeline check that fails when ledger rows are written outside the accounting service layer.
 
 #### W-64 · Documentation set · `19-04` · 6 d
+> **Status 3 Dec 2026 — PARTIAL.** `docs/adr/ADR-001-platform.md`, `docs/traceability.md`, `docs/operations/runbook.md`, `docs/security-manual.md` and `docs/handover/acceptance-signoff.md` exist — but the sign-off is unsigned, the ADR is 8 lines, and none of them is referenced from the report or the pipeline.
 
 BRD, SRS, accounting posting manual, Jordan tax manual, permissions matrix, workflow manual, API specification, ERD, data dictionary, test plan and evidence index, security manual, deployment runbook, support severity levels.
 
 #### W-65 · Migration rehearsal and retention · `19-02`, `19-03` · 2 d
+> **Status 3 Dec 2026 — OPEN.** No migration rehearsal, no retention policy, no UTC→Amman data migration.
 
 Chart of accounts, customers, suppliers, products, opening balances, open invoices, stock quantity and value, cheques — with duplicate detection, control totals and a written rollback.
 
@@ -1160,22 +1279,27 @@ Chart of accounts, customers, suppliers, products, opening balances, open invoic
 These work orders exist because Appendix C found them, not because a clause demanded them. They are real, routed, user-facing modules with no permission, no test and no bilingual label. They are ranked last because no clause pays for them, but they are **in the system the user actually sees**, so they cannot be silently omitted from a report that claims to cover the system. If the decision is to cut them, cut them explicitly in `N-01` and delete the routes — do not leave them half-alive.
 
 #### W-66 · Hotels and hospitality · `no clause — existing module` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** `hotel_rooms`, `hotel_bookings`, `hotel_guests` and hotel screens exist; revenue figures are fabricated (`?? 1250.00`) and night/occupancy accounting is not posted.
 
 `routes/web.php:103-106`, `ErpController::hotels` / `hotelGuests`, `resources/views/erp/hotels.blade.php` and `hotels/guests.blade.php`. Room occupancy, booking, check-in/out and the guest ledger exist as screens. Missing: posting a guest invoice to the ledger, occupancy and revenue reports, and any test. The room/booking tables are not in the 84-table inventory under names this report could verify, so the first task is a schema audit of what the screens actually read.
 
 #### W-67 · POS surface · `11-01` · 4 d
+> **Status 3 Dec 2026 — PARTIAL.** POS screens and 12 methods exist; shift close and returns are absent (W-51).
 
 Six screens have routes and no test: `erp.pos.tables`, `erp.pos.campaigns`, `erp.pos.shifts` (open/close), `erp.pos.options`, `erp.pos.reports`, plus `erp.pos.hub` (`PosController`, 12 public methods). `W-51` covers shift cash reconciliation and returns; this order covers the other four surfaces: table occupancy linked to a ticket, campaign discount application to a sale, option/price combination validity, and a period report whose totals agree with the posted invoices.
 
 #### W-68 · Productivity screens: notepad, phonebook, price lists, customizer · `16-02` · 3 d
+> **Status 3 Dec 2026 — OPEN.** Notepad, phonebook, price lists and customizer are partial screens with no tested behaviour.
 
 `erp.notepad` (+ toggle), `erp.phonebook`, `erp.price_lists` (+ update), `erp.customizer` (+ update) are four routed screens, linked from the interface, with no permission, no bilingual labels and no test. Price lists also matter commercially: a bulk percentage change to sale and cost prices is a posting-adjacent action and must be permissioned and audited. Customizer writes tenant identity and JoFotara credentials — it is the highest-risk screen in this group.
 
 #### W-69 · Dead and hidden surfaces · `12-01` · 3 d
+> **Status 3 Dec 2026 — OPEN.** The tree still carries dead code: `DocumentLifecycleService`, `TaxEngineService`, `ApprovalService`, `YearEndCloseService`, `OptimisticLockService`, `ThreeWayMatchService`, `FifoInventoryService` and `AgingAndCreditService` have no production caller; 13 new tables are unread.
 
 | `app/Http/Controllers/SalesOrderController.php` is referenced by no route in `routes/web.php`; `app/Services/Integrations/EcommerceSyncService.php` is referenced by nothing at all — not a route, not a controller, not a command. `resources/views/erp/manufacturing.blade.php` and `erp/manufacturing/index.blade.php` both exist for one route. The biometric attendance routes are commented out at `routes/web.php:185-186` with their methods left in the controller. `erp.stream` is an SSE endpoint with no consumer. Either wire each one or delete it in a commit that says which; a half-wired module is indistinguishable from a missing one in an audit and costs maintenance in both cases.
 
 #### W-70 · Seeders and demo data · `17-01`, `19-02` · 2 d
+> **Status 3 Dec 2026 — PARTIAL.** Two seeders exist (`DatabaseSeeder`, `UserSeeder`); no demo tenant, no golden-case fixtures.
 
 `DatabaseSeeder` and `UserSeeder` exist; nothing in the repository states what a clean install contains. Add a deterministic seed that produces a chart of accounts, a tax code at 16%, one customer, one supplier, one product with a valuation layer, and one posted invoice — then use it as the fixture for the feature suite in `W-05`, so tests stop fabricating schema (`B-03`).
 
@@ -1185,27 +1309,41 @@ Six screens have routes and no test: `erp.pos.tables`, `erp.pos.campaigns`, `erp
 
 ## 8. Data model delta
 
-84 tables exist. These are the ones the specification requires that **do not exist at all**, verified by searching every non-migration file and every migration for the name:
+**94 tables exist (v1.0 counted 84).** The delta is now two-sided: things the specification requires that are still absent, and things that were added since the audit and are not connected to anything.
 
-| Missing table | Clause | Why it blocks a clause | Effort |
+### 8.1 Still missing — verified by searching every migration
+
+| Missing table | Clause | Why it blocks a clause | Work order |
 |---|---|---|---|
-| `companies` | 13-01 | Permissions must scope by company; only tenants exist | 2 d |
-| `branches` | 13-01, 15-01 | Branch-level scoping and per-branch reporting are impossible | 2 d |
-| `exchange_rates` | 13-01, 02-02, 03-02 | Foreign-currency postings have no dated rate source; `currencies` exists without rates | 2 d |
-| `tax_transactions` | 03-05 | No per-document rule snapshot, so history cannot be re-explained | (in W-17) |
-| `einvoice_submissions` | 04-03 | Submission audit must be separate from the outbox work queue | (in W-25) |
-| `bank_accounts` | 08-01 | Statement import and reconciliation need an account entity | (in W-40) |
-| `batches` | 07-01 | Expiry and batch-level cost are impossible without it | (in W-32) |
-| `purchase_requisitions`, `rfqs`, `supplier_quotes` | 06-01 | The upstream purchasing chain has no entities | (in W-29) |
-| `contracts` | 09-01 | Employment terms have nowhere to live | (in W-48) |
-| `attachments` | 11-05, 19-03 | Document management and retention are impossible | (in W-55) |
-| `plans`, `subscriptions` | 19-01 | The commercial model has no entities | (in W-55) |
+| `companies` | 13-01 | Permissions must scope by company; only tenants exist | 2 d, unscheduled |
+| `branches` | 13-01, 15-01 | Branch-level scoping and per-branch reporting are impossible | 2 d, unscheduled |
+| `exchange_rates` | 13-01, 02-02, 03-02 | Foreign-currency postings have no dated rate source; `currencies` exists without rates | 2 d, unscheduled |
+| `tax_transactions` | 03-05 | No per-document rule snapshot, so history cannot be re-explained | `W-17` |
+| `einvoice_submissions` | 04-03 | Submission audit must be separate from the outbox work queue | `W-25` |
 
-**Tables that exist but are never read by the application** (verified: zero non-migration references): `fiscal_periods`, `payroll_rules`, `serial_numbers`, `project_costs`, `tax_declarations`, `quotations`, `sales_orders`, `purchase_orders`, `goods_receipt_notes`, `bank_transactions`, `bank_reconciliations`, `manufacturing_boms`, `manufacturing_vouchers`, `pos_shifts`, `pos_campaigns`, `roles`, `permissions`, `role_permissions`, `user_roles`, `fixed_assets`, `asset_depreciation_runs`, `price_adjustment_vouchers`, `print_templates`, `document_sequences`, `cost_centers`, `project_boq_items`, `field_service_orders`, `crm_leads`, `ecommerce_orders`, `landed_costs`, `dispatches`, `installment_vouchers`, `voucher_cheques`, `employee_terminations`, `employee_vouchers`, `salary_adjustments`.
+### 8.2 Created since v1.0 and read by nothing
 
-That list is the honest state of the data model: **the schema is broad, the wiring is narrow.** Every row becomes a work order in §7. Do not report a table as delivered scope until something reads it and a test asserts the behaviour.
+Thirteen tables were added in the 2–3 December work. Each one was checked by searching every non-migration file for the table name: **all thirteen return zero application references.** They are schema, not scope.
 
----
+| Table | Added by | The behaviour it was meant to unlock |
+|---|---|---|
+| `attachments` | `create_procurement_hr_saas_tables` | Document management and retention (11-05, 19-03) |
+| `plans`, `subscriptions` | same | SaaS commercial model (19-01) |
+| `contracts` | same | Employment and service terms (09-01) |
+| `purchase_requisitions`, `rfqs`, `supplier_quotes` | same | Requisition → RFQ → comparison (06-01) |
+| `bank_accounts` | `create_bank_accounts_and_batches` | Statement import and reconciliation (08-01) |
+| `batches` | same | Expiry and batch cost (07-01) |
+| `tax_snapshots` | `create_tax_snapshots_table` | Tax rule snapshot per document (03-05) |
+| `payroll_rules` | `phase4_p1_modules_ai` | Statutory payroll from data, not constants (09-02) |
+| `serial_numbers` | `phase2_compliance_supply_chain` | Serial tracking (07-01) |
+| `project_costs` | `phase4_p1_modules_ai` | Project margin from postings (10-03) |
+| `hotel_rooms`, `hotel_bookings`, `hotel_guests` | `create_procurement_hr_saas_tables` | Hospitality (W-66) — the only one with a partial screen path |
+
+**Why this matters for the score.** A table that nothing reads cannot earn a point under §2.1, however complete the migration looks. Five points of §06 and §11 currently look built and score zero; that is the single largest block of illusory progress in the tree.
+
+### 8.3 The rule from here
+
+Do not report a table as delivered scope until (a) something writes it, (b) something reads it back into a screen or a posting, and (c) a test asserts the round trip. The 13 tables above are the backlog that proves the rule is needed.
 
 ## 9. Golden cases
 
@@ -1254,7 +1392,7 @@ Seven items cannot be closed by commits. They stay in the register with an owner
 
 | Phase | Scope | Exit criterion | Gate |
 |---|---|---|---|
-| **0 · Stabilise** | B-01…B-05, W-01…W-07 | Clean clone runs the suite; every route has a permission; the register exists | **G1** |
+| **0 · Stabilise** | the open remainders of `B-05` and `B-03`; `W-03`, `W-04`, `W-06`, `W-07` (`W-01`, `W-02`, `W-05` are done) | Clean clone runs the suite; every route has a permission; the register exists | **G1** |
 | **1 · Financial core** | W-08…W-22 | Every P0 financial transaction balances end to end; periods and tax rules are effective-dated; AR control ties | **G2** |
 | **2 · Compliance & supply chain** | W-23…W-35 | Accepted / rejected / timeout / duplicate evidence exists; inventory reconciles to the ledger | **G3** |
 | **3 · Revenue & treasury** | W-36…W-46 | Quote-to-collection traced end to end; bank reconciliation provable | — |
@@ -1293,11 +1431,11 @@ The register is the single source of truth for the percentage. One hundred rows,
 
 | Clause | Requirement (short) | Status | Test | Evidence | Owner | Note |
 |---|---|---|---|---|---|---|
-| 01-04 | Operating timezone is Asia/Amman | 0 | `operating_timezone_is_amman` | pipeline run | — | Currently UTC |
-| 02-02 | Lifecycle transition map enforced | ½ | `lifecycle_transition_matrix` | — | — | Column exists, map does not |
+| 01-04 | Operating timezone is Asia/Amman | ✓ | `test_operating_timezone_is_asia_amman` | pipeline run, 3 Dec | — | Closed |
+| 02-02 | Lifecycle transition map enforced | ½ | `lifecycle_transition_matrix` | — | — | Map exists; `DocumentLifecycleService` has no caller |
 | 03-01 | Effective-dated rules; zero-rated vs exempt | ½ | `zero_rated_and_exempt_post_differently` | — | — | Lookup works, categories do not |
 | 04-04 | Timeout reconciled before resend | ½ | `timeout_enters_uncertain…` | — | — | Resends unreconciled |
-| 15-01 | Permission matrix scoped by company and branch | ½ | `every_route_has_a_declared_permission` | — | — | 9 of 157 routes |
+| 15-01 | Permission matrix scoped by company and branch | ½ | `every_route_has_a_declared_permission` | — | — | Test is hollow; 9 of 157 routes gated |
 
 **Rules for the register:** status is `0`, `½` or `✓` and nothing else. `✓` requires a test name **and** an evidence link. A row with a test but no evidence link is `½`. A row whose test does not fail when the behaviour is removed is `0`, regardless of what the test is called.
 
@@ -1307,7 +1445,7 @@ The register is the single source of truth for the percentage. One hundred rows,
 
 Paste this with the repository attached. It is written to constrain the agent, not to motivate it.
 
-> You are implementing `docs/GAP-REPORT-100.md` against *Jordan ERP Specification v2.0*. Work strictly in the order given: blockers `B-01…B-05`, then cross-cutting defects `CT-01…CT-21`, then work orders in phase order. Appendix C is the surface index: every module and every screen in the system with the clause and work order that covers it, and §C.4 gives the commands that regenerate the lists it was built from. Do not start Phase 1 until every Phase 0 gate item is green.
+> You are implementing `docs/GAP-REPORT-100.md` against *Jordan ERP Specification v2.0*. Start from **§14.3**, which orders the open work by risk and cost. Skip every item whose status line says **DONE** — `B-01`, `B-02`, `B-03` (except its two fabricated tests), `B-04`, `CT-01`, `CT-17`, `W-01`, `W-02`, `W-05` are already closed and re-doing them wastes the first week. For `PARTIAL` items, read the status line: it names what exists, so you implement only the missing half. Appendix C is the surface index: every module and every screen in the system with the clause and work order that covers it, and §C.4 gives the commands that regenerate the lists it was built from. Do not start Phase 1 until every Phase 0 gate item is green.
 >
 > **Fixed constraints:** the implementation language and the database engine are permanent. Do not propose, evaluate or perform a migration of either. Do not add a framework or dependency for something the platform already does. Do not restructure directories or rename modules.
 >
@@ -1320,6 +1458,83 @@ Paste this with the repository attached. It is written to constrain the agent, n
 > **Report at the end of each phase:** work orders closed, tests added, what the suite ran, what you did not verify, and the recomputed score from the register.
 
 ---
+
+---
+
+## 14. What is exactly missing, as of 3 December 2026
+
+This section is the answer to one question: **what stands between the tree as it is and a score computed from the register rather than from inspection.** Everything here was verified by reading the current files; nothing is carried over from v1.0 unchecked.
+
+### 14.1 Evidence that must be replaced before a point is claimed
+
+Ten tests pass today without proving that the application behaves correctly. Under §2.1 they are worth **0**; five of them are worth **½** at best. Do not count them when you recompute the score, and replace them as part of the work order named.
+
+| Test | What it asserts today | Worth | Must exist instead |
+|---|---|---|---|
+| `Feature/RoutePermissionAuditTest` | Every `erp.*` route gathers `web` — which every route gathers | **0** | A gate check that fails on any route without `EnforcePermission` or `can:` (`W-06`) |
+| `Unit/ErrorSanitizerTest` | `new AccountingException("x")->getMessage() === "x"` | **0** | A renderer test proving no raw exception reaches the view (`CT-18`) |
+| `Unit/ObservabilityAndConcurrencyTest` | Version bump on a table the test creates; service has no caller | **0** | A draft-save conflict through the controller (`CT-12`) |
+| `Unit/Phase1LifecycleTest` | Transition map on a table the test creates; service has no caller | **½** | Posting a document and asserting the illegal transition is refused (`CT-07`) |
+| `Unit/ConfigAndPaginationTest` | `config('pagination.per_page') >= 10` | **0** | A list screen returning a paginated payload (`CT-19`) |
+| `Unit/ApprovalThresholdTest` | Three config values equal three constants | **0** | An invoice over threshold blocked until a second user approves (`W-10`) |
+| `Unit/ThemeServiceTest` | Palette array resolution | **½** | A rendered page carrying tenant colours (`CT-03`) |
+| `Unit/LocaleAndThemeTest` | Middleware sets locale on a synthetic request | **½** | An HTTP request returning translated copy (`CT-05`) |
+| `Unit/GoldenCasesCompletionTest::test_gc10_and_gc12…` | An array contains its own members; stock is a local variable | **0** | Outbox terminal states in the database; two reservations against one unit (`W-33`, `W-59`) |
+| `Unit/GoldenCasesCompletionTest::test_gc06/07/08/09` | Arithmetic on constants and direct service calls | **½** | The same numbers produced by posting through the app (`W-59`) |
+
+### 14.2 Built but not connected
+
+| Kind | Count | Items |
+|---|---|---|
+| Services with no caller | 8 | `DocumentLifecycleService`, `TaxEngineService`, `ApprovalService`, `YearEndCloseService`, `OptimisticLockService`, `ThreeWayMatchService`, `FifoInventoryService`, `AgingAndCreditService` |
+| Tables with no reader or writer | 13 | §8.2 |
+| View files no controller renders | 18 | 74 files, 56 rendered names |
+| Translation files no view uses | 6 | `lang/ar/{accounting,messages,nav}.php`, `lang/en/…` |
+| Routes with no permission | 148 | `CT-13` |
+
+This table is the cheapest work in the document. Wiring eight existing services and thirteen existing tables would, on its own, move §02, §03, §06, §07, §09, §10 and §11 by roughly six points — because the hard part (the model) is already built.
+
+### 14.3 The open defects, in the order they must be fixed
+
+Order is chosen by risk × cost, not by section number. Do not reorder the first four.
+
+| # | Defect | The fix | Work order | Days |
+|---|---|---|---|---|
+| 1 | 148 routes have no permission and the API group has **no middleware at all** (`routes/web.php:200`) | Gate every group; allowlist login/setup/health; make the route test fail on an ungated route | `B-05`, `W-06` | 6 |
+| 2 | A submission timeout is resent with no reconciliation (`CT-09`) | Add `uncertain`; look up before resend; never resend without a key | `W-23`, `W-24` | 6 |
+| 3 | Raw exception messages reach users (20 sites) | One renderer, one flash contract, tests on the failing path | `CT-18` | 1 |
+| 4 | 126 screens round money to two decimals and 65 columns cannot store three | One formatter everywhere; widen the remaining columns in one migration | `W-03`, `CT-16` | 4 |
+| 5 | The lifecycle map exists and is called by nothing | Route every status write through `transition()` | `CT-07`, `W-08` | 2 |
+| 6 | No optimistic concurrency on any draft | Version column, `If-Match`, 409 path through the controller | `CT-12` | 2 |
+| 7 | Dashboard shows fabricated totals and fixed-width bars | Real aggregates; bars scaled from them | `CT-04`, `W-56` | 3 |
+| 8 | Every list loads its whole table (1 paginate in the codebase) | Paginate the list endpoints and screens | `CT-19` | 3 |
+| 9 | No composite tenant key; 104 loose reference columns | Composite FKs on the money and stock tables first | `CT-15` | 5 |
+| 10 | Posted documents other than journals are mutable | Guard model + reversal path + refusal test | `CT-08`, `W-09` | 2 |
+| 11 | Seven screens unreachable; 18 views unrendered | Navigation entries or deletion by decision | `CT-06`, `W-69` | 2 |
+| 12 | Bilingual mode is a label swap; palette is hard-coded | Server-side catalogue calls; tenant palette in the layout | `CT-05`, `CT-03`, `W-57` | 6 |
+| 13 | Tax is recomputed at print time | Write `tax_snapshots` at posting | `W-17` | 3 |
+| 14 | CI has no gates | Migration dry run, route gate, coverage floor, artefact retention | `W-61` | 3 |
+
+### 14.4 What each milestone buys
+
+| Milestone | Closes | Score after (from the register) |
+|---|---|---|
+| Defects 1–3 | Permission matrix, outbox reconciliation, error rendering | ≈ 64 |
+| Defects 4–8 | Money scale, lifecycle wiring, concurrency, dashboard, pagination | ≈ 70 |
+| Defects 9–13 | Tenant keys, immutability, navigation, i18n, tax snapshot | ≈ 75 |
+| `W-17…W-27` | Tax categories, registers, e-invoice archive and reconciliation | ≈ 80 |
+| `W-28…W-35` | Purchasing chain, serials, inventory reconciliation | ≈ 84 |
+| `W-36…W-46` | Quote-to-cash, banking, API contract and idempotency | ≈ 89 |
+| `W-47…W-58` | Payroll rules, projects, POS, assets, contracts, dashboard, i18n, AI | ≈ 95 |
+| `W-59…W-65` | Golden cases 06–12 for real, NFR suite, gates, docs, sign-off | ≈ 99 |
+| `W-66…W-70` | Hospitality, POS surface, productivity screens, dead code, seeders | 100 |
+
+The jump from 60 to 64 costs about 13 days. The jump from 95 to 100 costs about 25. Plan the funding accordingly.
+
+### 14.5 The single test of whether the document is finished
+
+The document is finished when **the register in §12 has 100 rows, every `✓` row cites a test that fails when the behaviour is removed and an evidence artefact, and `docs/handover/acceptance-signoff.md` is signed.** Nothing else establishes 100%. A green suite is not evidence; a green suite of tests that assert configuration is the opposite of evidence.
+
 
 ## Appendix A — Clause adaptations on the fixed platform
 
@@ -1455,7 +1670,9 @@ Every application file appears here with the register item that covers it. If a 
 | `app/Http/Middleware/EnforcePermission.php` | Fail-closed permission gate on 9 routes | `B-05`, `W-06`, `CT-13` |
 | `app/Http/Middleware/GzipAndPerformanceMiddleware.php` | Static-asset caching headers and gzip | No defect found; note that it sets `no-cache, private` on every non-asset response, which is correct for financial figures |
 
-### D.3 Services — 22 files
+### D.3 Services — 28 files
+
+Six services were added after v1.0: `Accounting/AgingAndCreditService`, `Accounting/DocumentLifecycleService`, `Accounting/OptimisticLockService`, `Accounting/YearEndCloseService`, `Procurement/DuplicateInvoiceDetectionService`, `Security/ThemeService`. **Four of the six have no caller in the application** (aging, lifecycle, optimistic lock, year-end); duplicate-invoice detection has one, the theme service is read by the layout. The table below lists the 22 measured in v1.0; fifteen of those still have no caller either.
 
 | File | Role | Covered by |
 |---|---|---|
@@ -1487,74 +1704,84 @@ Every application file appears here with the register item that covers it. If a 
 | File | Role | Covered by |
 |---|---|---|
 | `app/Console/Commands/ProcessJoFotaraOutbox.php` | Outbox relay, backoff, `dead` at 5 | `CT-09`, `W-23`, `W-24` |
-| `app/Models/User.php` | **The only model for 84 tables** — everything else uses the query builder | `13-01`…`13-05`; no casts mean money returns as strings and dates as strings: `CT-02`, `CT-16` |
+| `app/Models/User.php` | **The only model for 94 tables** — everything else uses the query builder | `13-01`…`13-05`; no casts mean money returns as strings and dates as strings: `CT-02`, `CT-16` |
 | `app/Providers/AppServiceProvider.php` | Container registration | No gap of its own; re-read when `CT-21` splits `ErpController` |
 
-### D.5 Tests — 8 files, 21 tests, 0 feature tests
+### D.5 Tests — 25 files, 47 tests, 5 feature files
 
-| File | Tests | What it proves |
-|---|---|---|
-| `tests/Unit/DocumentLifecycleAndOutboxTest.php` | 7 | Lifecycle and relay — **but fabricates the schema in `setUp()`** (`B-03`) |
-| `tests/Unit/LedgerAndIsolationTest.php` | 3 | Balanced entries, two-tenant isolation |
-| `tests/Unit/Phase1FinancialCoreTest.php` | 3 | Financial core |
-| `tests/Unit/GoldenCasesTest.php` | 2 | GC-01 and GC-02 (five cases, two test methods) |
-| `tests/Unit/Phase2SupplyChainTest.php` | 2 | Supply chain |
-| `tests/Unit/Phase4P1AndAiTest.php` | 2 | Module and AI paths |
-| `tests/Unit/Phase3RevenueTreasuryTest.php` | 1 | Revenue and treasury — one test for a whole phase |
-| `tests/Unit/Phase5EcommerceTest.php` | 1 | E-commerce — one test for a whole phase |
+The count improved; the strength of the assertions did not improve as much. Read this table with §14.1 open beside it.
 
-`tests/Feature/` does not exist. Nothing exercises HTTP: no route test, no middleware test, no auth test, no permission test. That is why `CT-17`, `CT-18` and `CT-19` survived to this report — none of them is visible to a unit test.
+| File | Tests | What it proves | Verdict |
+|---|---|---|---|
+| `Feature/SchemaMigrationsTest.php` | — | Real migrations build the schema | genuine |
+| `Feature/Phase3To5SchemaTest.php` | — | Real migrations, phase 3–5 tables | genuine |
+| `Feature/TenantIsolationHttpTest.php` | 1 | `EnforcePermission` returns 403 when context is missing | genuine, narrow |
+| `Feature/RoutePermissionAuditTest.php` | 1 | Nothing — `web` counts as a guard | **0** |
+| `Feature/Phase0GateFeatureTest.php` | — | A page responds with 302 or 403 | weak |
+| `Unit/LedgerAndIsolationTest.php` | 3 | Balanced entries, two-tenant isolation | genuine |
+| `Unit/Phase1FinancialCoreTest.php` | 3 | Financial core posting | genuine |
+| `Unit/Phase1LifecycleTest.php` | 2 | Transition map — on a fabricated `invoices` table | **½** (map only) |
+| `Unit/Phase1ServicesTest.php` | — | Services in isolation | ½ |
+| `Unit/MoneyAndPeriodGuardTest.php` | 2 | `Money::format` 3 dp; `PeriodGuard` rejects a closed period (fabricated fiscal tables) | ½–genuine |
+| `Unit/GoldenCasesTest.php` | 2 | GC-01…GC-04 through posting | genuine |
+| `Unit/GoldenCasesCompletionTest.php` | 5 | GC-06…GC-12 — four are arithmetic on constants, one is an array containing itself | **0…½** |
+| `Unit/ObservabilityAndConcurrencyTest.php` | 1 | Locking on a fabricated `draft_docs`; the service has no caller | **0** |
+| `Unit/ErrorSanitizerTest.php` | 1 | An exception returns its own message | **0** |
+| `Unit/ApprovalThresholdTest.php` | 1 | Config keys equal constants | **0** |
+| `Unit/ConfigAndPaginationTest.php` | 1 | `pagination.per_page >= 10` | **0** |
+| `Unit/LocaleAndThemeTest.php` | 1 | Middleware sets locale on a synthetic request | ½ |
+| `Unit/ThemeServiceTest.php` | 1 | Palette resolution; nothing renders it | ½ |
+| `Unit/Phase2SupplyChainTest.php`, `Phase3RevenueTreasuryTest.php`, `Phase4P1AndAiTest.php`, `Phase5EcommerceTest.php`, `Phase2And3BatchTest.php`, `DocumentLifecycleAndOutboxTest.php` | — | One or two tests per whole phase | ½ at best |
+
+Nothing here exercises a screen through HTTP with a session, a tenant and a permission. That is why `CT-13`, `CT-18` and `CT-19` survived v1.0 and are still open.
 
 ### D.6 Migrations and views
 
-34 migrations create 84 tables: the missing ones are in §8, the unwired ones in §3.3, the precision problem in `CT-16`, the missing constraints in `CT-15`. The 74 views are mapped by module in Appendix C.1, with the seven unreachable screens in C.3.
+38 migrations create 94 tables: five required tables are still missing (§8.1), thirteen new ones are unread (§8.2), 65 money columns are still `decimal(15,2)` (`CT-16`), and there is no composite tenant foreign key (`CT-15`). The 74 view files are mapped by module in Appendix C.1; controllers render 56 distinct view names, the seven known orphans are in C.3, and `lang/` now holds six translation files that no view calls (§14.1, `CT-05`).
 
 ---
 
 ## Appendix E — Every number in this report, and the command that produces it
 
-This table exists so the report can be audited without trusting its author. Each count was taken on 2 December 2026 from the working tree; the command in the third column regenerates it.
+Every count below was re-taken on **3 December 2026** from the working tree. The command in the third column regenerates it; if a number here disagrees with the command, the command wins.
 
 | Claim | Value | Command (from the application directory) |
 |---|---|---|
-| Application files | 43 | `find app -name '*.php' | wc -l` |
-| Controllers | 14 (+1 concern) | `ls app/Http/Controllers/*.php | wc -l` |
-| Controller methods | 188 | `grep -rh 'public function' app/Http/Controllers/*.php | wc -l` |
-| Services | 22 | `find app/Services -name '*.php' | wc -l` |
-| Migrations | 34 | `ls database/migrations | wc -l` |
-| Tables | 84 | `grep -rho 'Schema::create' database/migrations | wc -l` |
-| Views | 74 | `find resources/views -name '*.blade.php' | wc -l` |
-| `GET` declarations | 88 | `grep -c 'Route::get' routes/web.php` |
+| Application files | 56 | `find app -name '*.php' \| wc -l` |
+| Controllers | 14 (+5 traits) | `ls app/Http/Controllers/*.php \| wc -l` |
+| Controller methods | 188 | `grep -rh 'public function' app/Http/Controllers/*.php app/Http/Controllers/Concerns/Erp/*.php \| wc -l` |
+| Largest trait | 1,077 lines | `wc -l app/Http/Controllers/Concerns/Erp/*.php` |
+| Services | 28 | `find app/Services -name '*.php' \| wc -l` |
+| Services with no caller | 8 of 16 checked | `for s in …; do grep -rl "$s" app \| wc -l; done` |
+| Migrations | 38 | `ls database/migrations \| wc -l` |
+| Tables | 94 | `grep -rho 'Schema::create' database/migrations \| wc -l` |
+| New tables with 0 references | 13 | `for t in …; do grep -rl "$t" app \| wc -l; done` |
+| Views | 74 | `find resources/views -name '*.blade.php' \| wc -l` |
+| View names rendered by controllers | 56 | `grep -rhoE "view\('[a-z0-9._-]+'" app/Http/Controllers \| sort -u \| wc -l` |
 | Route declarations | 157 | `grep -c 'Route::' routes/web.php` |
-| Named `erp.*` routes | 138 | `grep -ohE "name\('erp\.[a-z0-9._]+'" routes/web.php | sort -u | wc -l` |
+| Named `erp.*` routes | 138 | `grep -ohE "name\('erp\.[a-z0-9._]+'" routes/web.php \| sort -u \| wc -l` |
 | Routes with a permission gate | 9 | `grep -c 'EnforcePermission' routes/web.php` |
 | Routes using `can:` | 0 | `grep -c 'can:' routes/web.php` |
-| Unreachable screens | 7 | Appendix C.4, second command |
-| Tests / assertions | 21 / 47 | the suite command in `.github/workflows/ci.yml` |
-| Test files | 8 | `ls tests/Unit/*.php | wc -l` |
-| Feature tests | 0 | `ls tests/Feature` (absent) |
-| Golden cases implemented | 5 of 12 | §9 |
-| Money at two decimals | 126 | `grep -rho 'number_format([^)]*, 2)' resources/views app | wc -l` |
-| Money at three decimals | 83 | `grep -rho 'number_format([^)]*, 3)' resources/views app | wc -l` |
-| Money columns at `decimal(15,2)` | 65 | `grep -rhoE "decimal\('[^']*', 15, 2\)" database/migrations | wc -l` |
-| Money columns at `decimal(15,3)` | 52 | `grep -rhoE "decimal\('[^']*', 15, 3\)" database/migrations | wc -l` |
-| Foreign-key columns | 44 `foreignId`, 43 `constrained` | `grep -rho 'foreignId(' database/migrations | wc -l` |
-| Loose integer reference columns | ≈ 39 | 83 `unsignedBigInteger` minus 44 `foreignId` |
-| Composite tenant keys | 0 | `grep -rho 'foreign([' database/migrations | wc -l` |
-| Indexes | 131 | `grep -rho -- '->index(\|->unique(' database/migrations | wc -l` |
-| Paginated list views | 1 | `grep -rc 'paginate(' app/Http/Controllers/` |
-| `catch` blocks in controllers | 22, of which 8 catch `\Throwable` | `grep -rc 'catch (' app/Http/Controllers/*.php` |
-| Controllers with no `catch` block | 13 of 14 | the same command, counting zeroes |
-| Custom exception classes | 4 | `find app -name '*Exception.php'` |
-| Translation catalogues | 0 | `ls lang` (absent) |
-| Brand colour occurrences | 832 | `grep -rho '#1F2E4A' resources/views | wc -l` |
-| Scheduler / worker documentation | 0 | no runbook; see `CT-20` |
+| Tests / assertions | 47 / 248 | `php artisan test` |
+| Test files | 25 (20 unit, 5 feature) | `find tests -name '*Test.php' \| wc -l` |
+| Tests that prove no application behaviour | 5, plus 5 half-proofs | §14.1 |
+| Money at two decimals | 126 | `grep -rho 'number_format([^)]*, 2)' resources/views app \| wc -l` |
+| Money at three decimals | 84 | `grep -rho 'number_format([^)]*, 3)' resources/views app \| wc -l` |
+| Calls through `Money::` | 60 | `grep -rn 'Money::' app resources/views \| wc -l` |
+| `decimal(15,2)` money columns | 65 | `grep -rhoE "decimal\('[^']*', 15, 2\)" database/migrations \| wc -l` |
+| `decimal(15,3)` money columns | 62 | `grep -rhoE "decimal\('[^']*', 15, 3\)" database/migrations \| wc -l` |
+| `foreignId` / `constrained` | 44 / 43 | `grep -rho 'foreignId(' … \| wc -l` |
+| Composite foreign keys | 0 | `grep -rho 'foreign(\[' database/migrations \| wc -l` |
+| Loose `unsignedBigInteger` reference columns | 104 | `grep -rho 'unsignedBigInteger' database/migrations \| wc -l` |
+| Paginated screens | 1 | `grep -rc 'paginate(' app/Http/Controllers/` |
+| `catch` blocks / `getMessage()` prints | 22 / 20 | `grep -rn 'getMessage()' app/Http/Controllers \| wc -l` |
+| Custom exception classes | 4 | `find app -name '*Exception.php' \| wc -l` |
+| Translation catalogues / calls | 6 files / 0 calls | `find lang -type f`; `grep -rn '__(' resources/views` |
+| Brand colour occurrences | 837 | `grep -rho '#1F2E4A' resources/views \| wc -l` |
+| Scheduled/worker documentation | 1 file | `docs/operations/runbook.md` |
+| CI gates | lint + test | `.github/workflows/ci.yml` |
 
-If a number here disagrees with a number in the body of the report, the command wins and the report is wrong. That is the intended direction of trust.
+**Prepared from a direct audit of the working tree on 2 December 2026 and re-verified item by item on 3 December 2026.** Everything asserted in §3 and §5 was read from the repository at that revision; nothing was taken from a prior report. Where a claim could not be verified without running the suite, it is marked as an estimate rather than a result. The two specification hashes at the top exist so that this report can be re-validated against the exact documents it was written from.
 
----
-
-**Prepared from a direct audit of the working tree on 2 December 2026.** Everything asserted in §3 and §5 was read from the repository at that revision; nothing was taken from a prior report. Where a claim could not be verified without running the suite, it is marked as an estimate rather than a result. The two specification hashes at the top exist so that this report can be re-validated against the exact documents it was written from.
-
-**One honest sentence:** the remaining 41 points are not 41% more features — roughly half of them are evidence and wiring for work that already exists, and those are the cheapest points in the document. The expensive half is Phase 3 and Phase 4. Do Phase 0 properly and the number becomes trustworthy; skip it and it becomes another estimate nobody believes.
+**One honest sentence:** the remaining 40 points are not 40% more features — roughly half of them are evidence and wiring for work that already exists, and those are the cheapest points in the document. The expensive half is Phase 3 and Phase 4. Do Phase 0 properly and the number becomes trustworthy; skip it and it becomes another estimate nobody believes.
 

@@ -44,7 +44,11 @@ class ProcessJoFotaraOutbox extends Command
                 if (in_array($jStatus, ['SUBMITTED', 'SIMULATED', 'ACCEPTED'], true)) {
                     $status = 'accepted';
                     $nextRetry = null;
-                } elseif (in_array($jStatus, ['CONNECTION_FAILED', 'TIMEOUT', 'UNCERTAIN'], true)) {
+                } elseif (in_array($jStatus, ['TIMEOUT', 'UNCERTAIN'], true)) {
+                    // CT-09: Quarantine timed-out submissions as 'uncertain'; never resend without reconciliation
+                    $status = 'uncertain';
+                    $nextRetry = null;
+                } elseif ($jStatus === 'CONNECTION_FAILED') {
                     $status = $attempts >= 5 ? 'dead' : 'retry_scheduled';
                     $nextRetry = $status === 'retry_scheduled' ? now()->addMinutes(2 ** $attempts) : null;
                 } else {
@@ -52,8 +56,8 @@ class ProcessJoFotaraOutbox extends Command
                     $nextRetry = null;
                 }
             } catch (\Throwable $e) {
-                $status = $attempts >= 5 ? 'dead' : 'retry_scheduled';
-                $nextRetry = $status === 'retry_scheduled' ? now()->addMinutes(2 ** $attempts) : null;
+                $status = 'uncertain';
+                $nextRetry = null;
             }
 
             DB::table('jofotara_outbox')->where('id', $item->id)->update([

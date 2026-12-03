@@ -62,14 +62,20 @@
             </div>
         </div>
 
+        @php
+            $maxMetric = max(1, (float) $totalSales, (float) ($totalExpenses ?? 0), (float) $totalPayables);
+            $salesPct = round(((float) $totalSales / $maxMetric) * 100, 1);
+            $expensesPct = round(((float) ($totalExpenses ?? 0) / $maxMetric) * 100, 1);
+            $payablesPct = round(((float) $totalPayables / $maxMetric) * 100, 1);
+        @endphp
         <div class="space-y-4 pt-2">
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-blue-700">إجمالي المبيعات المكتملة</span>
-                    <span class="font-mono">{{ number_format($totalSales, 2) }} {{ $tenant->currency }}</span>
+                    <span class="font-mono">{{ number_format($totalSales, 3) }} {{ $tenant->currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
-                    <div class="bg-blue-500 h-3.5 rounded-full" style="width: 78%"></div>
+                    <div class="bg-blue-500 h-3.5 rounded-full" style="width: {{ $salesPct }}%"></div>
                 </div>
             </div>
 
@@ -79,17 +85,17 @@
                     <span class="font-mono">{{ number_format($totalExpenses ?? 0, 3) }} {{ $tenant->currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
-                    <div class="bg-amber-400 h-3.5 rounded-full" style="width: 35%"></div>
+                    <div class="bg-amber-400 h-3.5 rounded-full" style="width: {{ $expensesPct }}%"></div>
                 </div>
             </div>
 
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-purple-700">إجمالي المشتريات وتوريدات المخزون</span>
-                    <span class="font-mono">{{ number_format($totalPayables, 2) }} {{ $tenant->currency }}</span>
+                    <span class="font-mono">{{ number_format($totalPayables, 3) }} {{ $tenant->currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
-                    <div class="bg-purple-600 h-3.5 rounded-full" style="width: 52%"></div>
+                    <div class="bg-purple-600 h-3.5 rounded-full" style="width: {{ $payablesPct }}%"></div>
                 </div>
             </div>
         </div>
