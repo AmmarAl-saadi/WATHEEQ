@@ -9,15 +9,22 @@ use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
-use App\Services\Accounting\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingException;
+use App\Support\ErrorSanitizer;
 
 trait HasHospitalityAndContactsActions
 {
     public function contacts()
     {
         $tenant = $this->getTenant();
-        $contacts = DB::table('contacts')->orderBy('id', 'desc')->get();
-        return view('erp.contacts', compact('tenant', 'contacts'));
+        $contacts = DB::table('contacts')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
+            ->paginate(config('pagination.per_page'))->withQueryString();
+        // Totals are query aggregates so pagination cannot understate the balances.
+        $contactTotals = [
+            'customer' => (float) DB::table('contacts')->where('tenant_id', $tenant->id)->whereIn('type', ['customer', 'both'])->sum('balance'),
+            'supplier' => (float) DB::table('contacts')->where('tenant_id', $tenant->id)->whereIn('type', ['supplier', 'both'])->sum('balance'),
+        ];
+        return view('erp.contacts', compact('tenant', 'contacts', 'contactTotals'));
     }
 
     // Store Contact

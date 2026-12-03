@@ -9,7 +9,8 @@ use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
-use App\Services\Accounting\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingException;
+use App\Support\ErrorSanitizer;
 
 trait HasProcurementAndOperationsActions
 {
@@ -43,7 +44,7 @@ trait HasProcurementAndOperationsActions
         try {
             $cheques->create((int) $this->getTenant()->id, $validated);
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
         return redirect()->route("erp.cheques")->with("success", "تم إدراج الشيك في الحافظة وترحيل قيده المحاسبي بنجاح!");
@@ -63,7 +64,7 @@ trait HasProcurementAndOperationsActions
             $cheques->transition((int) $this->getTenant()->id, (int) $id, $validated['new_status'],
                 $validated['action_date'] ?? null, $validated['notes'] ?? null);
         } catch (AccountingException $e) {
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
         // ModelNotFoundException (other tenant / missing id) is rendered by Laravel as a 404.
 
@@ -100,9 +101,9 @@ trait HasProcurementAndOperationsActions
             $exp = DB::table('expenses')->where('id', $expenseId)->first();
             return redirect()->route("erp.expenses")->with("success", "تم قيد سند الصرف والمصروف المالي ({$exp->expense_no}) وترحيل القيد بنجاح!");
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['error' => 'خطأ أثناء تسجيل المصروف: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e, 'expense.store')]);
         }
     }
 
@@ -850,9 +851,9 @@ trait HasProcurementAndOperationsActions
             $run = $postingService->runDepreciation((int)$tenant->id, date('Y-m-d'));
             return redirect()->route('erp.assets.hub')->with('success', 'تم تشغيل محرك الإهلاك الآلي وترحيل القيد المحاسبي (' . $run['run_no'] . ') بقيمة ' . number_format($run['total'], 3) . ' د.أ بنجاح!');
         } catch (AccountingException $e) {
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'خطأ أثناء تشغيل محرك الإهلاك: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e, 'assets.depreciate')]);
         }
     }
 

@@ -22,8 +22,8 @@
 
     <!-- Summary Metrics -->
     @php
-        $totalCustomerDebt = $contacts->whereIn('type', ['customer', 'both'])->sum('balance');
-        $totalSupplierDebt = $contacts->whereIn('type', ['supplier', 'both'])->sum('balance');
+        $totalCustomerDebt = $contactTotals['customer'];
+        $totalSupplierDebt = $contactTotals['supplier'];
     @endphp
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -106,6 +106,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-4 py-3 border-t border-gray-100 no-print">{{ $contacts->links() }}</div>
     </div>
 </div>
 

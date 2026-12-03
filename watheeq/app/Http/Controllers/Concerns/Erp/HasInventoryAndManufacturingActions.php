@@ -9,15 +9,24 @@ use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
-use App\Services\Accounting\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingException;
+use App\Support\ErrorSanitizer;
 
 trait HasInventoryAndManufacturingActions
 {
     public function products()
     {
         $tenant = $this->getTenant();
-        $products = DB::table('products')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')->get();
-        return view('erp.products', compact('tenant', 'products'));
+        $products = DB::table('products')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
+            ->paginate(config('pagination.per_page'))->withQueryString();
+        // Summary cards are query aggregates, so they describe the whole warehouse.
+        $productStats = [
+            'count' => DB::table('products')->where('tenant_id', $tenant->id)->count(),
+            'cost_value' => (float) DB::table('products')->where('tenant_id', $tenant->id)->sum(DB::raw('cost_price * quantity')),
+            'sale_value' => (float) DB::table('products')->where('tenant_id', $tenant->id)->sum(DB::raw('sale_price * quantity')),
+            'low_stock' => DB::table('products')->where('tenant_id', $tenant->id)->whereColumn('quantity', '<=', 'min_quantity')->count(),
+        ];
+        return view('erp.products', compact('tenant', 'products', 'productStats'));
     }
 
     // Store Product

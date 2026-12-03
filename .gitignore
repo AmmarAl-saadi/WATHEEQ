@@ -49,3 +49,7 @@ watheeq/.phpunit.result.cache
 *.sw?
 Thumbs.db
 Desktop.ini
+
+# Versioned release templates (safe to publish: no secrets inside)
+!watheeq/.env.production.example
+!watheeq/database/sql/*.sql

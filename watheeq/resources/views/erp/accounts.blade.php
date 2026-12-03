@@ -27,7 +27,7 @@
         </button>
         <button type="button" onclick="switchAccountView('journal')" id="btnTabJournal" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition flex items-center gap-1">
             سندات القيد المحاسبية اليومية (Journal Entries)
-            <span class="px-1.5 py-0.2 bg-[#1F2E4A] text-white rounded-full text-[10px]">{{ count($journalEntries ?? []) }}</span>
+            <span class="px-1.5 py-0.2 bg-[#1F2E4A] text-white rounded-full text-[10px]">{{ $journalEntries->total() ?? 0 }}</span>
         </button>
     </div>
 
@@ -126,6 +126,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-4 py-3 border-t border-gray-100 no-print">{{ $journalEntries->links() }}</div>
     </div>
 </div>
 

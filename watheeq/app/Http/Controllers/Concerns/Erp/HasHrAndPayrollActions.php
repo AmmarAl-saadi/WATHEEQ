@@ -9,7 +9,8 @@ use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
-use App\Services\Accounting\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingException;
+use App\Support\ErrorSanitizer;
 
 trait HasHrAndPayrollActions
 {
@@ -56,7 +57,7 @@ trait HasHrAndPayrollActions
             try {
                 $preview = $payroll->preview($tid, $month);
             } catch (AccountingException $e) {
-                $previewError = $e->getMessage();
+                $previewError = ErrorSanitizer::message($e, 'payroll.preview', false);
             }
         }
         $runs = DB::table('payroll_runs')->where('tenant_id', $tid)->orderByDesc('month')->get();
@@ -102,7 +103,7 @@ trait HasHrAndPayrollActions
         try {
             $runId = $payroll->post((int) $this->getTenant()->id, $validated['payroll_date']);
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
         $run = DB::table('payroll_runs')->where('id', $runId)->first();
 

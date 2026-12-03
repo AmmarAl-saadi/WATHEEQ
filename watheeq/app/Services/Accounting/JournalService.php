@@ -68,6 +68,7 @@ class JournalService
                 'total_debit' => Money::fromFils($debitFils),
                 'total_credit' => Money::fromFils($creditFils),
                 'status' => 'posted',
+                'document_status' => 'posted',
                 'source_type' => $opts['source_type'] ?? null,
                 'source_id' => $opts['source_id'] ?? null,
                 'source_posting_key' => $key,
@@ -151,7 +152,7 @@ class JournalService
                 ]);
 
             DB::table('journal_entries')->where('id', $e->id)->update([
-                'status' => 'reversed', 'reversed_at' => now(), 'reversal_reason' => $reason, 'updated_at' => now(),
+                'status' => 'reversed', 'reversed_at' => now(), 'document_status' => 'reversed', 'reversal_reason' => $reason, 'updated_at' => now(),
             ]);
 
             AuditService::log('journal.reversed', 'journal_entry', (int) $e->id, ['status' => 'posted'],

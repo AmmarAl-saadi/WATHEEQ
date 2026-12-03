@@ -22,9 +22,9 @@
 
     <!-- Summary Metrics -->
     @php
-        $totalReceipts = $vouchers->where('type', 'receipt')->sum('amount');
-        $totalPayments = $vouchers->where('type', 'payment')->sum('amount');
-        $chequesCount = $vouchers->where('payment_type', 'cheque')->count();
+        $totalReceipts = $voucherTotals['receipts'];
+        $totalPayments = $voucherTotals['payments'];
+        $chequesCount = $voucherTotals['cheques'];
     @endphp
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -109,6 +109,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-4 py-3 border-t border-gray-100 no-print">{{ $vouchers->links() }}</div>
     </div>
 </div>
 

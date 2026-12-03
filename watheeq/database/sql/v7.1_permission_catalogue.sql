@@ -1,0 +1,73 @@
+-- Watheeq ERP v7.1 — permission catalogue (B-05 / CT-13)
+-- Idempotent: safe to run repeatedly in cPanel phpMyAdmin (MySQL 8).
+-- No schema change; seeds the rows EnforcePermission checks against.
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `permissions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `module` VARCHAR(60) NOT NULL,
+  `label` VARCHAR(150) DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `permissions_name_unique` (`name`),
+  KEY `permissions_module_index` (`module`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `permissions` (`name`, `module`, `created_at`, `updated_at`) VALUES
+  ('dashboard.view', 'dashboard', NOW(), NOW()),
+  ('definitions.view', 'definitions', NOW(), NOW()),
+  ('definitions.manage', 'definitions', NOW(), NOW()),
+  ('accounting.view', 'accounting', NOW(), NOW()),
+  ('accounting.create', 'accounting', NOW(), NOW()),
+  ('accounting.manage', 'accounting', NOW(), NOW()),
+  ('accounting.reverse', 'accounting', NOW(), NOW()),
+  ('invoicing.view', 'invoicing', NOW(), NOW()),
+  ('invoicing.create', 'invoicing', NOW(), NOW()),
+  ('invoicing.reverse', 'invoicing', NOW(), NOW()),
+  ('inventory.view', 'inventory', NOW(), NOW()),
+  ('inventory.manage', 'inventory', NOW(), NOW()),
+  ('contacts.view', 'contacts', NOW(), NOW()),
+  ('contacts.manage', 'contacts', NOW(), NOW()),
+  ('cheques.view', 'cheques', NOW(), NOW()),
+  ('cheques.manage', 'cheques', NOW(), NOW()),
+  ('expenses.view', 'expenses', NOW(), NOW()),
+  ('expenses.create', 'expenses', NOW(), NOW()),
+  ('assets.view', 'assets', NOW(), NOW()),
+  ('assets.manage', 'assets', NOW(), NOW()),
+  ('hr.view', 'hr', NOW(), NOW()),
+  ('hr.manage', 'hr', NOW(), NOW()),
+  ('hotels.view', 'hotels', NOW(), NOW()),
+  ('hotels.manage', 'hotels', NOW(), NOW()),
+  ('pos.view', 'pos', NOW(), NOW()),
+  ('pos.manage', 'pos', NOW(), NOW()),
+  ('reports.view', 'reports', NOW(), NOW()),
+  ('reports.export', 'reports', NOW(), NOW()),
+  ('utilities.view', 'utilities', NOW(), NOW()),
+  ('utilities.manage', 'utilities', NOW(), NOW()),
+  ('jofotara.view', 'jofotara', NOW(), NOW()),
+  ('jofotara.manage', 'jofotara', NOW(), NOW()),
+  ('jofotara.submit', 'jofotara', NOW(), NOW()),
+  ('taxes.view', 'taxes', NOW(), NOW()),
+  ('taxes.manage', 'taxes', NOW(), NOW()),
+  ('admin.view', 'admin', NOW(), NOW()),
+  ('admin.manage', 'admin', NOW(), NOW()),
+  ('settings.view', 'settings', NOW(), NOW()),
+  ('settings.manage', 'settings', NOW(), NOW()),
+  ('projects.view', 'projects', NOW(), NOW()),
+  ('projects.manage', 'projects', NOW(), NOW()),
+  ('purchasing.view', 'purchasing', NOW(), NOW()),
+  ('purchasing.create', 'purchasing', NOW(), NOW()),
+  ('banking.view', 'banking', NOW(), NOW()),
+  ('banking.manage', 'banking', NOW(), NOW()),
+  ('ai.view', 'ai', NOW(), NOW()),
+  ('crm.view', 'crm', NOW(), NOW()),
+  ('crm.create', 'crm', NOW(), NOW()),
+  ('manufacturing.view', 'manufacturing', NOW(), NOW()),
+  ('manufacturing.create', 'manufacturing', NOW(), NOW()),
+  ('field_service.view', 'field_service', NOW(), NOW()),
+  ('field_service.create', 'field_service', NOW(), NOW()),
+  ('field_service.update', 'field_service', NOW(), NOW())
+ON DUPLICATE KEY UPDATE `module` = VALUES(`module`), `updated_at` = NOW();

@@ -9,7 +9,8 @@ use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
-use App\Services\Accounting\Exceptions\AccountingException;
+use App\Services\Accounting\AccountingException;
+use App\Support\ErrorSanitizer;
 
 trait HasAccountingAndTaxActions
 {
@@ -36,7 +37,8 @@ trait HasAccountingAndTaxActions
     public function invoices()
     {
         $tenant = $this->getTenant();
-        $invoices = DB::table('invoices')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')->get();
+        $invoices = DB::table('invoices')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
+            ->paginate(config('pagination.per_page'))->withQueryString();
         $products = DB::table('products')->where('tenant_id', $tenant->id)->get();
         $contacts = DB::table('contacts')->where('tenant_id', $tenant->id)->get();
 
@@ -72,9 +74,9 @@ trait HasAccountingAndTaxActions
             $inv = DB::table('invoices')->where('id', $invoiceId)->first();
             return redirect()->route('erp.invoices')->with('success', "تم حفظ الفاتورة ({$inv->invoice_no}) وترحيل القيد المحاسبي وحركة المخزون بدقة!");
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['error' => 'خطأ أثناء ترحيل الفاتورة: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e, 'invoice.store')]);
         }
     }
 
@@ -90,9 +92,9 @@ trait HasAccountingAndTaxActions
             $postingService->reverseInvoice((int)$id, $validated['reason']);
             return redirect()->route('erp.invoices')->with('success', 'تم عكس الفاتورة والقيد المحاسبي وحركة المخزون بنجاح!');
         } catch (AccountingException $e) {
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'خطأ أثناء عكس الفاتورة: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e, 'invoice.reverse')]);
         }
     }
 
@@ -101,9 +103,16 @@ trait HasAccountingAndTaxActions
     public function vouchers()
     {
         $tenant = $this->getTenant();
-        $vouchers = DB::table('vouchers')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')->get();
+        $vouchers = DB::table('vouchers')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
+            ->paginate(config('pagination.per_page'))->withQueryString();
+        // Totals come from the query, not the page, so the summary stays true when paginated.
+        $voucherTotals = [
+            'receipts' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'receipt')->sum('amount'),
+            'payments' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'payment')->sum('amount'),
+            'cheques' => DB::table('vouchers')->where('tenant_id', $tenant->id)->where('payment_type', 'cheque')->count(),
+        ];
         $contacts = DB::table('contacts')->where('tenant_id', $tenant->id)->get();
-        return view('erp.vouchers', compact('tenant', 'vouchers', 'contacts'));
+        return view('erp.vouchers', compact('tenant', 'vouchers', 'contacts', 'voucherTotals'));
     }
 
     // Store Voucher
@@ -127,9 +136,9 @@ trait HasAccountingAndTaxActions
             $v = DB::table('vouchers')->where('id', $voucherId)->first();
             return redirect()->route('erp.vouchers')->with('success', "تم ترحيل السند ({$v->voucher_no}) وتحديث قيود اليومية بنجاح!");
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['error' => 'خطأ أثناء ترحيل السند: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e, 'voucher.store')]);
         }
     }
 
@@ -145,9 +154,9 @@ trait HasAccountingAndTaxActions
             $postingService->reverseVoucher((int)$id, $validated['reason']);
             return redirect()->route('erp.vouchers')->with('success', 'تم عكس السند والقيد المحاسبي بنجاح!');
         } catch (AccountingException $e) {
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'خطأ أثناء عكس السند: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e, 'voucher.reverse')]);
         }
     }
 
@@ -157,7 +166,8 @@ trait HasAccountingAndTaxActions
     {
         $tenant = $this->getTenant();
         $accounts = DB::table('accounts')->where('tenant_id', $tenant->id)->orderBy('code', 'asc')->get();
-        $journalEntries = DB::table('journal_entries')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')->get();
+        $journalEntries = DB::table('journal_entries')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
+            ->paginate(config('pagination.per_page'))->withQueryString();
         return view('erp.accounts', compact('tenant', 'accounts', 'journalEntries'));
     }
 
@@ -230,9 +240,9 @@ trait HasAccountingAndTaxActions
 
             return redirect()->route('erp.accounts')->with('success', 'تم ترحيل سند القيد وتحديث دليل الحسابات بنجاح!');
         } catch (AccountingException $e) {
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withInput()->withErrors(['error' => 'خطأ أثناء ترحيل القيد: ' . $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e, 'journal.store')]);
         }
     }
 
@@ -257,9 +267,9 @@ trait HasAccountingAndTaxActions
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             throw $e;
         } catch (AccountingException $e) {
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
-            return back()->withErrors(['error' => 'خطأ أثناء عكس القيد: ' . $e->getMessage()]);
+            return back()->withErrors(['error' => ErrorSanitizer::message($e, 'journal.reverse')]);
         }
     }
 

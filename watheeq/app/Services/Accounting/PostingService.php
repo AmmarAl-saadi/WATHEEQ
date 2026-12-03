@@ -54,6 +54,7 @@ class PostingService
                 'date' => $date,
                 'due_date' => date('Y-m-d', strtotime($date . ' +30 days')),
                 'status' => in_array($method, ['cash', 'card'], true) ? 'paid' : 'unpaid',
+                'document_status' => 'draft',
                 'payment_method' => $method,
                 'subtotal' => $calc['net'],
                 'tax_total' => $calc['tax'],
@@ -106,6 +107,8 @@ class PostingService
                 'source_type' => 'invoice', 'source_id' => $invoiceId, 'posting_key' => "invoice:{$invoiceId}",
             ]);
 
+            DocumentLifecycleService::markPosted($tenantId, 'invoices', $invoiceId);
+
             if ($method === 'credit') {
                 DB::table('contacts')->where('id', $contact->id)->increment('balance', $calc['grand']);
             }
@@ -157,9 +160,9 @@ class PostingService
 
             $reversalId = $this->journals->reverse((int) $entry->id, $reason, $today, true);
 
-            DB::table('invoices')->where('id', $invoiceId)->update([
-                'reversed_at' => now(), 'reversal_reason' => $reason, 'updated_at' => now(),
-            ]);
+            DocumentLifecycleService::update((int) $inv->tenant_id, 'invoices', $invoiceId, [
+                'reversed_at' => now(), 'reversal_reason' => $reason,
+            ], 'reversed');
             AuditService::log('invoice.reversed', 'invoice', $invoiceId, ['status' => $inv->status],
                 ['reversal_entry_id' => $reversalId], $reason, (int) $inv->tenant_id);
 
@@ -189,7 +192,7 @@ class PostingService
                 'payment_type' => $v['payment_type'], 'bank_name' => $v['bank_name'] ?? null,
                 'cheque_no' => $v['cheque_no'] ?? null, 'cheque_due_date' => $v['cheque_due_date'] ?? null,
                 'cheque_status' => $v['payment_type'] === 'cheque' ? 'under_collection' : null,
-                'statement' => $v['statement'], 'created_at' => now(), 'updated_at' => now(),
+                'statement' => $v['statement'], 'document_status' => 'draft', 'created_at' => now(), 'updated_at' => now(),
             ]);
 
             $settle = match ($v['payment_type']) {
@@ -206,6 +209,8 @@ class PostingService
             $this->journals->post($tenantId, $date, ($isReceipt ? 'سند قبض ' : 'سند صرف ') . "{$voucherNo} - {$v['contact_name']}", $lines, [
                 'source_type' => 'voucher', 'source_id' => $voucherId, 'posting_key' => "voucher:{$voucherId}",
             ]);
+
+            DocumentLifecycleService::markPosted($tenantId, 'vouchers', $voucherId);
 
             DB::table('contacts')->where('tenant_id', $tenantId)->where('name', $v['contact_name'])
                 ->decrement('balance', $amount);
@@ -239,7 +244,9 @@ class PostingService
             $reversalId = $this->journals->reverse((int) $entry->id, $reason, $today, true);
             DB::table('contacts')->where('tenant_id', $v->tenant_id)->where('name', $v->contact_name)
                 ->increment('balance', (float) $v->amount);
-            DB::table('vouchers')->where('id', $voucherId)->update(['reversed_at' => now(), 'reversal_reason' => $reason, 'updated_at' => now()]);
+            DocumentLifecycleService::update((int) $v->tenant_id, 'vouchers', $voucherId, [
+                'reversed_at' => now(), 'reversal_reason' => $reason,
+            ], 'reversed');
             AuditService::log('voucher.reversed', 'voucher', $voucherId, null, ['reversal_entry_id' => $reversalId], $reason, (int) $v->tenant_id);
 
             return $reversalId;
@@ -257,7 +264,7 @@ class PostingService
             PeriodGuard::assertOpen($v['date'], $tenantId);
             $no = $this->numbers->next($tenantId, 'expense', $v['date']);
             $id = DB::table('expenses')->insertGetId(array_merge($v, [
-                'tenant_id' => $tenantId, 'expense_no' => $no, 'amount' => $amount,
+                'tenant_id' => $tenantId, 'expense_no' => $no, 'amount' => $amount, 'document_status' => 'posted',
                 'created_at' => now(), 'updated_at' => now(),
             ]));
 

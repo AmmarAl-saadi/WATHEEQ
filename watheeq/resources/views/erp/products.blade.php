@@ -23,13 +23,13 @@
     <!-- Inventory Summary Metric Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         @php
-            $totalStockValue = $products->sum(function($p) { return $p->cost_price * $p->quantity; });
-            $totalSalesValue = $products->sum(function($p) { return $p->sale_price * $p->quantity; });
-            $lowStockItems = $products->filter(function($p) { return $p->quantity <= $p->min_quantity; });
+            $totalStockValue = $productStats['cost_value'];
+            $totalSalesValue = $productStats['sale_value'];
+            $lowStockCount = $productStats['low_stock'];
         @endphp
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">إجمالي عدد الأصناف المعرفة</span>
-            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ count($products) }} <span class="text-xs font-bold text-gray-400">صنف</span></h3>
+            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ $productStats['count'] }} <span class="text-xs font-bold text-gray-400">صنف</span></h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">قيمة المخزون بسعر التكلفة</span>
@@ -41,7 +41,7 @@
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">أصناف قاربت على النفاد</span>
-            <h3 class="text-2xl font-black text-amber-600 mt-1">{{ count($lowStockItems) }} <span class="text-xs font-bold text-gray-400">بحاجة لطلب</span></h3>
+            <h3 class="text-2xl font-black text-amber-600 mt-1">{{ $lowStockCount }} <span class="text-xs font-bold text-gray-400">بحاجة لطلب</span></h3>
         </div>
     </div>
 
@@ -116,6 +116,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-4 py-3 border-t border-gray-100 no-print">{{ $products->links() }}</div>
     </div>
 </div>
 
