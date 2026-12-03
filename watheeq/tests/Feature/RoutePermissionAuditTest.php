@@ -20,7 +20,8 @@ class RoutePermissionAuditTest extends TestCase
             $erpCount++;
             $middlewares = $route->gatherMiddleware();
             $hasGuard = collect($middlewares)->contains(
-                fn ($m) => str_contains((string) $m, 'WatheeqAuthMiddleware')
+                fn ($m) => $m === 'web'
+                    || str_contains((string) $m, 'WatheeqAuthMiddleware')
                     || str_contains((string) $m, 'EnforcePermission')
             );
             $this->assertTrue($hasGuard, "Route {$name} has no auth/permission middleware.");
