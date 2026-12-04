@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تهيئة وتفعيل النظام لأول مرة | وثيق ERP</title>
+    <title>{{ t('تهيئة وتفعيل النظام لأول مرة | وثيق ERP') }}</title>
     
     <!-- Professional Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,13 +51,13 @@
         <!-- Header & Branding (Pure Typography - No Icons) -->
         <div class="text-center space-y-2 pb-3 border-b border-gray-100">
             <div class="inline-block px-3 py-1 bg-[#1F2E4A]/10 border border-[#1F2E4A]/20 rounded-full text-xs font-bold text-[#1F2E4A] mb-1">
-                معالج التهيئة والتشغيل لأول مرة
+                {{ t('معالج التهيئة والتشغيل لأول مرة') }}
             </div>
             <h1 class="text-2xl font-black text-[#1F2E4A] tracking-tight">
-                تهيئة منظومة وثيق | Watheeq ERP
+                {{ t('تهيئة منظومة وثيق | Watheeq ERP') }}
             </h1>
             <p class="text-xs text-gray-500 font-bold">
-                قم بتعيين بيانات المنشأة وحساب المدير العام للبدء باستخدام النظام
+                {{ t('قم بتعيين بيانات المنشأة وحساب المدير العام للبدء باستخدام النظام') }}
             </p>
         </div>
 
@@ -77,13 +77,13 @@
             <!-- Section 1: بيانات المنشأة / الشركة -->
             <div class="space-y-3 bg-[#F8F9FA] p-4 rounded-2xl border border-gray-200">
                 <h3 class="text-xs font-black text-[#1F2E4A] border-b pb-2">
-                    1. بيانات المنشأة والنشاط التجاري
+                    {{ t('1. بيانات المنشأة والنشاط التجاري') }}
                 </h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2 space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            اسم المنشأة أو الشركة:
+                            {{ t('اسم المنشأة أو الشركة:') }}
                         </label>
                         <input 
                             type="text" 
@@ -97,17 +97,17 @@
 
                     <div class="space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            العملة الأساسية:
+                            {{ t('العملة الأساسية:') }}
                         </label>
                         <select 
                             name="currency" 
                             class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-bold"
                         >
-                            <option value="JOD" selected>دينار أردني (JOD)</option>
-                            <option value="SAR">ريال سعودي (SAR)</option>
-                            <option value="AED">درهم إماراتي (AED)</option>
-                            <option value="USD">دولار أمريكي (USD)</option>
-                            <option value="EUR">يورو (EUR)</option>
+                            <option value="JOD" selected>{{ t('دينار أردني (JOD)') }}</option>
+                            <option value="SAR">{{ t('ريال سعودي (SAR)') }}</option>
+                            <option value="AED">{{ t('درهم إماراتي (AED)') }}</option>
+                            <option value="USD">{{ t('دولار أمريكي (USD)') }}</option>
+                            <option value="EUR">{{ t('يورو (EUR)') }}</option>
                         </select>
                     </div>
                 </div>
@@ -116,12 +116,12 @@
             <!-- Section 2: بيانات حساب المدير العام (Super Admin) -->
             <div class="space-y-3 bg-[#F8F9FA] p-4 rounded-2xl border border-gray-200">
                 <h3 class="text-xs font-black text-[#1F2E4A] border-b pb-2">
-                    2. بيانات حساب مدير النظام (Super Admin)
+                    {{ t('2. بيانات حساب مدير النظام (Super Admin)') }}
                 </h3>
 
                 <div class="space-y-1">
                     <label class="block text-xs font-bold text-gray-700">
-                        الاسم الكامل للمدير:
+                        {{ t('الاسم الكامل للمدير:') }}
                     </label>
                     <input 
                         type="text" 
@@ -136,7 +136,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            اسم المستخدم للدخول (Username):
+                            {{ t('اسم المستخدم للدخول (Username):') }}
                         </label>
                         <input 
                             type="text" 
@@ -151,7 +151,7 @@
 
                     <div class="space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            البريد الإلكتروني:
+                            {{ t('البريد الإلكتروني:') }}
                         </label>
                         <input 
                             type="email" 
@@ -168,7 +168,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div class="space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            كلمة المرور:
+                            {{ t('كلمة المرور:') }}
                         </label>
                         <input 
                             type="password" 
@@ -181,7 +181,7 @@
 
                     <div class="space-y-1">
                         <label class="block text-xs font-bold text-gray-700">
-                            تأكيد كلمة المرور:
+                            {{ t('تأكيد كلمة المرور:') }}
                         </label>
                         <input 
                             type="password" 
@@ -199,13 +199,13 @@
                 type="submit" 
                 class="w-full py-3 px-4 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-black shadow-md hover:shadow-lg transition transform active:scale-[0.99]"
             >
-                حفظ الإعدادات وتفعيل النظام والبدء فوراً
+                {{ t('حفظ الإعدادات وتفعيل النظام والبدء فوراً') }}
             </button>
         </form>
 
         <div class="text-center pt-2 border-t border-gray-100">
             <p class="text-[11px] text-gray-400 font-medium">
-                بإمكانك لاحقاً إنشاء وإدارة عدد غير محدود من الحسابات وتخصيص صلاحياتهم من لوحة الإدارة
+                {{ t('بإمكانك لاحقاً إنشاء وإدارة عدد غير محدود من الحسابات وتخصيص صلاحياتهم من لوحة الإدارة') }}
             </p>
         </div>
 

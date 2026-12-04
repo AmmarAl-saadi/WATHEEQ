@@ -19,7 +19,7 @@
 </head>
 <body>
     <div class="card">
-        <h1>🔐 التحقق الثنائي (MFA)</h1>
+        <h1>{{ t('🔐 التحقق الثنائي (MFA)') }}</h1>
         <p>أدخل رمز التحقق المكون من 6 أرقام للمتابعة إلى منظومة {{ $tenant->system_name ?? 'وثيق' }}</p>
 
         @if(session('error'))
@@ -29,9 +29,9 @@
         <form method="POST" action="{{ route('login.mfa.verify') }}">
             @csrf
             <input type="text" name="otp" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="000000" required autofocus>
-            <button type="submit">تأكيد الدخول</button>
+            <button type="submit">{{ t('تأكيد الدخول') }}</button>
         </form>
-        <a href="{{ route('login') }}" class="back">← العودة لتسجيل الدخول</a>
+        <a href="{{ route('login') }}" class="back">{{ t('← العودة لتسجيل الدخول') }}</a>
     </div>
 </body>
 </html>

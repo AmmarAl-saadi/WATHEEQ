@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Support\Ui;
+use Illuminate\Console\Command;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * §16-02 — measure the bilingual sweep instead of guessing at it.
+ *
+ * Scans every Blade view and attribute value, lists the Arabic phrases that do
+ * not yet have an English entry, and writes them to storage/app/ui-missing.txt
+ * grouped by screen with occurrence counts. Exit code is 0 even when phrases
+ * are missing, so it can run as a report in cron.
+ */
+class UiExtract extends Command
+{
+    protected $signature = 'ui:extract {--view= : Limit to one view path or filename}';
+    protected $description = 'List Arabic interface phrases that still lack an English translation';
+
+    public function handle(): int
+    {
+        $only = $this->option('view');
+        $files = Finder::create()->files()->in(resource_path('views'))->name('*.blade.php');
+
+        $missingByPhrase = [];
+        $missingByFile = [];
+        $total = 0;
+
+        foreach ($files as $file) {
+            $path = str_replace('\\', '/', $file->getRelativePathname());
+            if ($only && !str_contains($path, (string) $only)) {
+                continue;
+            }
+
+            $contents = (string) file_get_contents($file->getPathname());
+            $phrases = $this->phrases($contents);
+            if ($phrases === []) {
+                continue;
+            }
+
+            $absent = [];
+            foreach ($phrases as $phrase) {
+                if (!Ui::has($phrase)) {
+                    $absent[] = $phrase;
+                    $missingByPhrase[$phrase] = ($missingByPhrase[$phrase] ?? 0) + 1;
+                }
+            }
+
+            $total += count($absent);
+            $missingByFile[$path] = count($absent);
+        }
+
+        arsort($missingByFile);
+        arsort($missingByPhrase);
+
+        $lines = ["Watheeq UI translation backlog — " . date('Y-m-d H:i')];
+        foreach ($missingByFile as $path => $count) {
+            if ($count > 0) {
+                $lines[] = sprintf('%4d  %s', $count, $path);
+            }
+        }
+        $lines[] = '';
+        $lines[] = 'Phrases (Arabic => English):
+
+        ';
+        foreach ($missingByPhrase as $phrase => $count) {
+            $lines[] = sprintf('%-3d %s', $count, $phrase);
+        }
+
+        $target = storage_path('app/ui-missing.txt');
+        @mkdir(dirname($target), 0775, true);
+        file_put_contents($target, implode("\n", $lines) . "\n");
+
+        $this->info("Translated phrases: " . count(Ui::english()));
+        $this->info("Missing occurrences: {$total} across " . count(array_filter($missingByFile)) . ' view(s)');
+        $this->line("Report written to storage/app/ui-missing.txt");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Arabic phrases in text nodes and user-visible attributes, trimmed and
+     * de-duplicated. Script blocks are skipped because translating a JS literal
+     * with an HTML-escaping helper would corrupt the string.
+     *
+     * @return array<int,string>
+     */
+    public function phrases(string $contents): array
+    {
+        $contents = preg_replace('#<script\b[^>]*>.*?</script>#is', '', $contents) ?? $contents;
+
+        $found = [];
+        if (preg_match_all('/>([^<>]+)</u', $contents, $m)) {
+            foreach ($m[1] as $text) {
+                $found[] = trim(html_entity_decode($text));
+            }
+        }
+        if (preg_match_all('/\b(?:title|placeholder|aria-label|alt)="([^"]*)"/u', $contents, $m)) {
+            foreach ($m[1] as $text) {
+                $found[] = trim($text);
+            }
+        }
+
+        $out = [];
+        foreach ($found as $text) {
+            if ($text === '' || !preg_match('/[\x{0600}-\x{06FF}]/u', $text)) {
+                continue;
+            }
+            if (str_contains($text, '{{') || str_contains($text, '@')) {
+                continue;
+            }
+            $out[$text] = $text;
+        }
+
+        return array_values($out);
+    }
+}
