@@ -962,15 +962,23 @@ trait HasAccountingAndTaxActions
     public function taxCenter(Request $request)
     {
         $tenant = $this->getTenant();
+        $tenantId = (int) $tenant->id;
         $taxRate = $tenant->tax_rate ?? 16;
         $period = $request->input('period', 'all');
 
-        $salesQuery = DB::table('invoices')->where('type', 'sale');
-        $purchasesQuery = DB::table('invoices')->where('type', 'purchase');
+        // Period is expressed by the DOCUMENT date, so a late-entered invoice lands in
+        // the month it belongs to. Windows: YYYY, YYYY-MM, or all records.
+        [$from, $to] = $this->taxPeriodWindow((string) $period);
 
-        if ($period !== 'all' && !empty($period)) {
-            $salesQuery->where('created_at', 'like', "$period%");
-            $purchasesQuery->where('created_at', 'like', "$period%");
+        $salesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'sale');
+        $purchasesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'purchase');
+
+        if ($period !== 'all' && $from !== null && $to !== null) {
+            $salesQuery->whereBetween('date', [$from, $to]);
+            $purchasesQuery->whereBetween('date', [$from, $to]);
+        } else {
+            $from = '1970-01-01';
+            $to = date('Y-m-d');
         }
 
         $salesInvoices = $salesQuery->orderByDesc('id')->get();
@@ -990,8 +998,10 @@ trait HasAccountingAndTaxActions
         // Net Sales Tax Due (Output Tax - Input Tax)
         $netTaxPayable = $outputTax - $inputTax;
 
-        // Withholding tax from salaries and services
-        $salaryTaxWithholding = 135.00; // Sample calculated withholding tax from HR
+        // Declaration is computed by the service (snapshots first, invoices as fallback),
+        // including withholding actually posted by payroll runs — never a placeholder.
+        $declaration = (new \App\Services\Accounting\TaxDeclarationService())->build($tenantId, (string) $from, (string) $to);
+        $salaryTaxWithholding = $declaration['salary_withholding'];
 
         // JoFotara live stats
         $jofotaraApprovedCount = $salesInvoices->where('jofotara_status', 'accepted')->count();
@@ -1013,8 +1023,22 @@ trait HasAccountingAndTaxActions
             'netTaxPayable',
             'salaryTaxWithholding',
             'jofotaraApprovedCount',
-            'jofotaraPendingCount'
+            'jofotaraPendingCount',
+            'declaration'
         ));
+    }
+
+    /** @return array{0:?string,1:?string} inclusive document-date window for a period token */
+    private function taxPeriodWindow(string $period): array
+    {
+        if (preg_match('/^\d{4}$/', $period)) {
+            return [$period . '-01-01', $period . '-12-31'];
+        }
+        if (preg_match('/^\d{4}-\d{2}$/', $period)) {
+            return [$period . '-01', date('Y-m-t', strtotime($period . '-01'))];
+        }
+
+        return [null, null];
     }
 
     /**
@@ -1030,7 +1054,8 @@ trait HasAccountingAndTaxActions
             'commercial_register' => 'nullable|string|max:50',
         ]);
 
-        DB::table('tenants')->where('id', 1)->update([
+        // Never write to tenant #1: the tax profile belongs to the active tenant.
+        DB::table('tenants')->where('id', (int) $this->getTenant()->id)->update([
             'tax_number' => $validated['tax_number'],
             'tax_rate' => $validated['tax_rate'],
             'tax_period' => $validated['tax_period'] ?? 'شهري (Monthly)',

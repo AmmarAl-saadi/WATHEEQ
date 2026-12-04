@@ -301,18 +301,61 @@
                 <p class="text-xs text-gray-500">الضريبة المقتطعة من المنبع لحساب دائرة ضريبة الدخل والمبيعات</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
-                    <span class="text-xs font-bold text-gray-600 block">1. ضريبة الدخل المستقطعة من رواتب الموظفين:</span>
+                    <span class="text-xs font-bold text-gray-600 block">1. ضريبة الدخل المستقطعة من الرواتب المرحّلة:</span>
                     <div class="text-xl font-black text-[#1F2E4A] font-mono">{{ number_format($salaryTaxWithholding, 3) }} {{ $tenant->currency ?? 'JOD' }}</div>
-                    <p class="text-[11px] text-gray-500">بموجب شرائح الإعفاءات الضريبية الشخصية والعائلية للموظفين في نظام HR.</p>
+                    <p class="text-[11px] text-gray-500">مجموع ضريبة الدخل المحتسبة في مسيرات الرواتب المعتمدة داخل الفترة (وليس رقماً تقديرياً).</p>
                 </div>
 
                 <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
-                    <span class="text-xs font-bold text-gray-600 block">2. استقطاع أتعاب الخدمات والمهن الحرة (5%):</span>
-                    <div class="text-xl font-black text-gray-800 font-mono">0.00 {{ $tenant->currency ?? 'JOD' }}</div>
-                    <p class="text-[11px] text-gray-500">استقطاع 5% من أتعاب المحامين، المحاسبين، الاستشاريين، والمهندسين غير المشمولين بالفاتورة الوطنية.</p>
+                    <span class="text-xs font-bold text-gray-600 block">2. صافي ضريبة المبيعات المستحقة للدائرة:</span>
+                    <div class="text-xl font-black {{ $declaration['net_vat'] < 0 ? 'text-emerald-700' : 'text-[#1F2E4A]' }} font-mono">{{ number_format($declaration['net_vat'], 3) }} {{ $tenant->currency ?? 'JOD' }}</div>
+                    <p class="text-[11px] text-gray-500">المخرجات {{ number_format($declaration['output_tax'], 3) }} − المدخلات {{ number_format($declaration['input_tax'], 3) }}{{ $declaration['refundable'] > 0 ? ' (رصيد قابل للاسترداد)' : '' }}.</p>
                 </div>
+
+                <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
+                    <span class="text-xs font-bold text-gray-600 block">3. إجمالي المستحق التوريد للدائرة عن الفترة:</span>
+                    <div class="text-xl font-black text-[#1F2E4A] font-mono">{{ number_format($declaration['total_due'], 3) }} {{ $tenant->currency ?? 'JOD' }}</div>
+                    <p class="text-[11px] text-gray-500">صافي ضريبة المبيعات + ضريبة الدخل المستقطعة.</p>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 overflow-hidden">
+                <div class="px-4 py-2 bg-gray-100 flex flex-wrap justify-between gap-2 text-[11px] font-bold text-gray-600">
+                    <span>مصدر أرقام الإقرار: {{ $declaration['sales']['source'] === 'snapshots' ? 'لقطات ضريبية مجمّدة عند الترحيل' : 'سجلات الفواتير (لم تُجمّد لقطات لهذه الفترة)' }}</span>
+                    <span>فترة الإقرار: {{ $declaration['from'] }} ← {{ $declaration['to'] }}</span>
+                    <span>فواتير البيع: {{ $declaration['sales']['documents'] }} · فواتير الشراء: {{ $declaration['purchases']['documents'] }}</span>
+                </div>
+                <table class="w-full text-xs text-right">
+                    <thead class="bg-gray-50 font-bold text-gray-600">
+                        <tr><th class="p-2">الشريحة</th><th>المبيعات الخاضعة</th><th>ضريبة المخرجات</th><th>المشتريات الخاضعة</th><th>ضريبة المدخلات</th></tr>
+                    </thead>
+                    <tbody class="divide-y font-mono">
+                        <tr>
+                            <td class="p-2">النسبة العامة (خاضعة)</td>
+                            <td>{{ number_format($declaration['sales']['taxable_base'], 3) }}</td>
+                            <td>{{ number_format($declaration['output_tax'], 3) }}</td>
+                            <td>{{ number_format($declaration['purchases']['taxable_base'], 3) }}</td>
+                            <td>{{ number_format($declaration['input_tax'], 3) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="p-2">معفاة / نسبة صفر</td>
+                            <td>{{ number_format($declaration['sales']['exempt_base'], 3) }}</td>
+                            <td>0.000</td>
+                            <td>{{ number_format($declaration['purchases']['exempt_base'], 3) }}</td>
+                            <td>0.000</td>
+                        </tr>
+                        @foreach($declaration['sales']['by_rate'] as $rate => $bucket)
+                            @if((float) $rate > 0)
+                                <tr class="text-gray-600">
+                                    <td class="p-2">شريحة {{ $rate }}% (من اللقطات) — وعاء {{ number_format($bucket['base'], 3) }} / ضريبة {{ number_format($bucket['tax'], 3) }}</td>
+                                    <td colspan="4" class="text-[11px]">تفصيل مساعد لإعداد إقرار ISTD حسب كل نسبة سارية.</td>
+                                </tr>
+                            @endif
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
