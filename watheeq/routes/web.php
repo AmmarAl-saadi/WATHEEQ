@@ -205,6 +205,12 @@ Route::get('/procurement/matching', [ErpController::class, 'threeWayMatching'])-
 Route::post('/procurement/po', [ErpController::class, 'storePo'])->middleware($can('purchasing.create'))->name('erp.procurement.po.store');
 Route::post('/procurement/grn', [ErpController::class, 'storeGrn'])->middleware($can('purchasing.create'))->name('erp.procurement.grn.store');
 
+    // §11-05 document attachments (private disk)
+    Route::get('/documents/attachments', [ErpController::class, 'attachments'])->middleware($can('accounting.view'))->name('erp.attachments');
+    Route::post('/documents/attachments', [ErpController::class, 'storeAttachment'])->middleware($can('accounting.create'))->name('erp.attachments.store');
+    Route::get('/documents/attachments/{id}/download', [ErpController::class, 'downloadAttachment'])->middleware($can('accounting.view'))->name('erp.attachments.download');
+    Route::post('/documents/attachments/{id}/delete', [ErpController::class, 'destroyAttachment'])->middleware($can('accounting.manage'))->name('erp.attachments.destroy');
+
     // §06-01 sourcing chain: requisition → RFQ → quote → award → PO
     Route::get('/procurement/chain', [ErpController::class, 'procurementChain'])->middleware($can('purchasing.view'))->name('erp.procurement.chain');
     Route::post('/procurement/requisition', [ErpController::class, 'storeRequisition'])->middleware($can('purchasing.create'))->name('erp.procurement.requisition.store');

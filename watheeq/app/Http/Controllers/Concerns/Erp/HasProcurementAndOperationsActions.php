@@ -988,6 +988,60 @@ trait HasProcurementAndOperationsActions
         return redirect()->route('erp.procurement.chain')->with('success', "تم إصدار أمر الشراء {$po->po_no} من العرض المرسّى.");
     }
 
+    // §11-05 — document attachments (private disk, streamed through an authorised route).
+
+    public function attachments(\App\Services\Documents\AttachmentService $attachments)
+    {
+        $tenant = $this->getTenant();
+
+        return view('erp.attachments', [
+            'tenant' => $tenant,
+            'attachments' => $attachments->listing((int) $tenant->id),
+            'types' => \App\Services\Documents\AttachmentService::ATTACHABLE,
+        ]);
+    }
+
+    public function storeAttachment(Request $request, \App\Services\Documents\AttachmentService $attachments)
+    {
+        $validated = $request->validate([
+            'attachable_type' => 'required|string|in:' . implode(',', array_keys(\App\Services\Documents\AttachmentService::ATTACHABLE)),
+            'attachable_id' => 'required|integer|min:1',
+            'file' => 'required|file|max:10240',
+        ]);
+
+        try {
+            $attachments->store(
+                (int) $this->getTenant()->id,
+                $validated['attachable_type'],
+                (int) $validated['attachable_id'],
+                $request->file('file'),
+                (int) session('active_user_id', $request->user()->id ?? 0)
+            );
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.attachments')->with('success', 'تم رفع المرفق وربطه بالمستند.');
+    }
+
+    public function downloadAttachment($id, \App\Services\Documents\AttachmentService $attachments)
+    {
+        $row = $attachments->find((int) $this->getTenant()->id, (int) $id);
+
+        return response()->download($attachments->absolutePath($row), $row->file_name);
+    }
+
+    public function destroyAttachment($id, \App\Services\Documents\AttachmentService $attachments)
+    {
+        try {
+            $attachments->delete((int) $this->getTenant()->id, (int) $id);
+        } catch (AccountingException $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.attachments')->with('success', 'تم حذف المرفق وملفه من التخزين.');
+    }
+
     // 3. Fixed Assets Hub & Auto-Depreciation Engine (Section 11)
 
     public function fixedAssetsHub()
