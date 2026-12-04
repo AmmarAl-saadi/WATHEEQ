@@ -219,6 +219,21 @@ Route::post('/procurement/grn', [ErpController::class, 'storeGrn'])->middleware(
     Route::post('/procurement/quote', [ErpController::class, 'storeSupplierQuote'])->middleware($can('purchasing.create'))->name('erp.procurement.quote.store');
     Route::post('/procurement/quote/{id}/award', [ErpController::class, 'awardSupplierQuote'])->middleware($can('purchasing.approve'))->name('erp.procurement.quote.award');
     Route::post('/procurement/quote/{id}/po', [ErpController::class, 'quoteToPurchaseOrder'])->middleware($can('purchasing.approve'))->name('erp.procurement.quote.po');
+
+    // v7.9 — §02-05 statements, §07-01 serial stock, §13-01 corporate/FX, §14-04 webhooks
+    Route::get('/reports/balance-sheet', [ErpController::class, 'balanceSheet'])->middleware($can('reports.view'))->name('erp.reports.balance_sheet');
+    Route::get('/reports/cash-flow', [ErpController::class, 'cashFlow'])->middleware($can('reports.view'))->name('erp.reports.cash_flow');
+    Route::get('/reports/income-statement', [ErpController::class, 'incomeStatement'])->middleware($can('reports.view'))->name('erp.reports.income_statement');
+    Route::get('/serials', [ErpController::class, 'serials'])->middleware($can('inventory.view'))->name('erp.serials');
+    Route::post('/serials', [ErpController::class, 'storeSerial'])->middleware($can('inventory.manage'))->name('erp.serials.store');
+    Route::get('/companies', [ErpController::class, 'companies'])->middleware($can('definitions.view'))->name('erp.companies');
+    Route::post('/companies', [ErpController::class, 'storeCompany'])->middleware($can('definitions.manage'))->name('erp.companies.store');
+    Route::post('/branches', [ErpController::class, 'storeBranch'])->middleware($can('definitions.manage'))->name('erp.branches.store');
+    Route::post('/exchange-rates', [ErpController::class, 'storeExchangeRate'])->middleware($can('definitions.manage'))->name('erp.exchange_rates.store');
+    Route::get('/webhooks', [ErpController::class, 'webhooks'])->middleware($can('settings.view'))->name('erp.webhooks');
+    Route::post('/webhooks', [ErpController::class, 'storeWebhook'])->middleware($can('settings.manage'))->name('erp.webhooks.store');
+    Route::post('/webhooks/{id}/test', [ErpController::class, 'testWebhook'])->whereNumber('id')->middleware($can('settings.manage'))->name('erp.webhooks.test');
+    Route::post('/webhooks/{id}/toggle', [ErpController::class, 'toggleWebhook'])->whereNumber('id')->middleware($can('settings.manage'))->name('erp.webhooks.toggle');
 Route::get('/banking/reconciliation', [\App\Http\Controllers\BankingController::class, 'reconciliation'])->middleware($can('banking.view'))->name('erp.banking.reconciliation');
 Route::post('/banking/reconciliation', [\App\Http\Controllers\BankingController::class, 'storeReconciliation'])->middleware($can('banking.manage'))->name('erp.banking.reconciliation.store');
 Route::get('/assets', [ErpController::class, 'fixedAssetsHub'])->middleware($can('assets.view'))->name('erp.assets.hub');

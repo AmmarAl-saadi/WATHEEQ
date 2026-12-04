@@ -10,4 +10,5 @@ class ErpController extends Controller
     use \App\Http\Controllers\Concerns\Erp\HasHrAndPayrollActions;
     use \App\Http\Controllers\Concerns\Erp\HasHospitalityAndContactsActions;
     use \App\Http\Controllers\Concerns\Erp\HasProcurementAndOperationsActions;
+    use \App\Http\Controllers\Concerns\Erp\HasEnterpriseGapActions;
 }

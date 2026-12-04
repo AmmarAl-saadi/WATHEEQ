@@ -2,6 +2,7 @@
 
 namespace App\Services\Accounting;
 
+use App\Services\Inventory\SerialNumberService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,6 +15,7 @@ class PostingService
         private JournalService $journals,
         private InventoryService $inventory,
         private DocumentNumberService $numbers,
+        private SerialNumberService $serials,
     ) {
     }
 
@@ -102,6 +104,13 @@ class PostingService
                     $this->inventory->receive($tenantId, (int) $ln['product']->id, $ln['qty'], $ln['net'] / $ln['qty'], 'purchase', 'invoice', $invoiceId, $date, $invoiceNo);
                     $inventoryNet += $ln['net'];
                 }
+
+                // §07-01: a serial-tracked item leaves and enters stock by serial, not by count.
+                if ($type === 'sale' && $this->serials->tracked($tenantId, (int) $ln['product']->id)) {
+                    $this->serials->issue($tenantId, (int) $ln['product']->id, $ln['qty'], 'invoice', $invoiceId, $ln['serials'] ?? null);
+                } elseif ($type === 'purchase' && !empty($ln['serials'])) {
+                    $this->serials->register($tenantId, (int) $ln['product']->id, $ln['serials'], 'invoice', $invoiceId);
+                }
             }
 
             $lines = $type === 'sale'
@@ -165,6 +174,9 @@ class PostingService
             if ($inv->payment_method === 'credit') {
                 DB::table('contacts')->where('id', $inv->contact_id)->decrement('balance', (float) $inv->grand_total);
             }
+
+            // §07-01: the very same serials go back on the shelf.
+            $this->serials->release((int) $inv->tenant_id, 'invoice', $invoiceId);
 
             $reversalId = $this->journals->reverse((int) $entry->id, $reason, $today, true);
 
@@ -417,6 +429,7 @@ class PostingService
                 'discount' => Money::fromFils($disc), 'net' => Money::fromFils($net),
                 'tax' => Money::fromFils($tax), 'total' => Money::fromFils($total),
                 'batch_no' => $r['it']['batch_no'] ?? null,
+                'serials' => $r['it']['serials'] ?? null,
                 'expiry_date' => !empty($r['it']['expiry_date']) ? $r['it']['expiry_date'] : null,
             ];
         }

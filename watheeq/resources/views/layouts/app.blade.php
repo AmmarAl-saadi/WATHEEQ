@@ -444,6 +444,21 @@
                 <a href="{{ route('erp.reports.stock_ledger') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.stock_ledger') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="دفتر حركة المخزون">
                     دفتر المخزون
                 </a>
+                <a href="{{ route('erp.reports.balance_sheet') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.balance_sheet') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="قائمة المركز المالي">
+                    الميزانية العمومية
+                </a>
+                <a href="{{ route('erp.reports.income_statement') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.income_statement') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="قائمة الدخل">
+                    قائمة الدخل
+                </a>
+                <a href="{{ route('erp.reports.cash_flow') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.cash_flow') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="قائمة التدفقات النقدية">
+                    التدفقات النقدية
+                </a>
+                <a href="{{ route('erp.serials') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.serials') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="متابعة الأرقام التسلسلية">
+                    الأرقام التسلسلية
+                </a>
+                <a href="{{ route('erp.companies') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.companies') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="الشركات والفروع وأسعار الصرف">
+                    الشركات والفروع
+                </a>
             </div>
         </div>
     </nav>
@@ -525,6 +540,7 @@
                     <a href="{{ route('erp.fiscal.index') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">الفترات المحاسبية وإقفال السنة</a>
                     <a href="{{ route('erp.settings.print_options') }}" class="block p-1.5 rounded hover:bg-amber-50 text-amber-800 transition">خيارات الطباعة</a>
                     <a href="{{ route('erp.settings.preferences') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">خصائص البرنامج</a>
+                    <a href="{{ route('erp.webhooks') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">الويبهوك الموقّع (Webhooks)</a>
                     @if(in_array('hotels', $userModules))
                         <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">إدارة الفنادق</a>
                     @endif
