@@ -22,6 +22,7 @@
 13. **`W-24` / §04-05 (v7.2)** — `JoFotaraService::fetchSubmissionStatus()` + `POST /jofotara/{id}/reconcile`; the hub lists `uncertain` / `dead` / `rejected` rows with a reconcile action. Resend only after a 404 confirmation.
 14. **§02-04 (v7.2)** — `/fiscal-calendar`: create/close/reopen periods and close the year; `PeriodGuard` now has a writer for the table it reads.
 15. **§14 (v7.2)** — `/api/v1` gains journals, tax-declarations, payroll-runs, projects, fiscal-periods, jofotara-submissions; uniform `meta` paging and `X-Correlation-Id`.
+16. **§16-01 (v7.3)** — executive dashboard rebuilt to the visual appendix: sales, gross profit, net profit, receivables, cash and inventory cards; six-month sales series; project profitability (contract/expected/gross/margin + completion, budget consumed, cash collected); action centre (upcoming cheques, low stock, rejected invoices). Figures live in `app/Services/Reporting/DashboardMetricsService.php`.
 
 ## 3. What You Need to Do Next (In Priority Order)
 1. **`CT-05` / §16-02 (bilingual depth):** navigation is translated; page bodies, tables, forms and printed documents are still Arabic-only and `dir` is hard-coded RTL in the layout. Do one view family at a time and add a test that `__()` keys exist in both catalogues.
@@ -33,7 +34,7 @@
 7. **Non-code items `N-01`…`N-07`:** legal matrix, accountant sign-off, independent security review, live ISTD acceptance, stakeholder sign-off — these need people, not commits.
 
 ## 4. Mandatory Delivery Steps After Making Changes
-1. `cd watheeq; php artisan test` — currently **82 passed / 482 assertions**.
+1. `cd watheeq; php artisan test` — currently **88 passed / 499 assertions**.
 2. `php artisan view:cache` then `php artisan view:clear` (catches Blade syntax errors).
 3. Commit and push to `main`.
 4. Build `watheeq_live_update_vX.Y.zip` from `watheeq/` **excluding** `.git`, `node_modules`, `tests`, `vendor`, `phpunit.xml`, `.phpunit.result.cache` and `.env*`.

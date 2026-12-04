@@ -14,23 +14,59 @@ use App\Support\ErrorSanitizer;
 
 trait HasAccountingAndTaxActions
 {
+    /**
+     * §16-01 — executive dashboard, built to the visual appendix: Sales, Gross
+     * profit, Net profit, Receivables, Cash, Inventory; monthly sales; project
+     * profitability; and an action centre (cheques, low stock, rejected
+     * invoices). Every figure is derived in DashboardMetricsService.
+     */
     public function dashboard()
     {
         $tenant = $this->getTenant();
-        
-        $totalSales = DB::table('invoices')->where('tenant_id', $tenant->id)->where('type', 'sale')->sum('grand_total');
-        $totalCashBank = DB::table('accounts')->where('tenant_id', $tenant->id)->whereIn('code', ['101', '102'])->sum('balance');
-        $totalReceivables = DB::table('contacts')->where('tenant_id', $tenant->id)->whereIn('type', ['customer', 'both'])->sum('balance');
-        $totalPayables = DB::table('contacts')->where('tenant_id', $tenant->id)->whereIn('type', ['supplier', 'both'])->sum('balance');
-        
-        $lowStockCount = DB::table('products')->where('tenant_id', $tenant->id)->whereColumn('quantity', '<=', 'min_quantity')->count();
-        $recentInvoices = DB::table('invoices')->where('tenant_id', $tenant->id)->orderBy('date', 'desc')->limit(5)->get();
+        $tenantId = (int) $tenant->id;
+        $metrics = \App\Services\Reporting\DashboardMetricsService::forTenant($tenantId);
 
-        return view('erp.dashboard', compact(
-            'tenant', 'totalSales', 'totalCashBank', 'totalReceivables', 
-            'totalPayables', 'lowStockCount', 'recentInvoices'
-        ));
+        $recentInvoices = DB::table('invoices')->where('tenant_id', $tenantId)->orderBy('date', 'desc')->limit(5)->get();
+
+        $upcomingCheques = collect();
+        if (Schema::hasTable('cheques')) {
+            $upcomingCheques = DB::table('cheques')
+                ->where('tenant_id', $tenantId)
+                ->whereIn('status', ['under_collection', 'deposited'])
+                ->whereDate('due_date', '>=', now()->toDateString())
+                ->orderBy('due_date')
+                ->limit(3)
+                ->get(['cheque_no', 'drawer_name', 'amount', 'due_date', 'type']);
+        }
+
+        $rejectedInvoiceCount = (int) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('jofotara_status', 'REJECTED')
+            ->count();
+
+        return view('erp.dashboard', [
+            'tenant' => $tenant,
+            'currency' => $tenant->currency ?? 'JOD',
+            'totalSales' => $metrics['total_sales'],
+            'totalCashBank' => $metrics['cash'],
+            'totalReceivables' => $metrics['receivables'],
+            'totalPayables' => $metrics['payables'],
+            'totalExpenses' => $metrics['expense'],
+            'lowStockCount' => $metrics['low_stock'],
+            'recentInvoices' => $recentInvoices,
+            'cogs' => $metrics['cogs'],
+            'revenue' => $metrics['revenue'],
+            'grossProfit' => $metrics['gross_profit'],
+            'netProfit' => $metrics['net_profit'],
+            'inventoryValue' => $metrics['inventory_value'],
+            'monthlySales' => $metrics['monthly_sales'],
+            'monthlyPeak' => $metrics['monthly_peak'],
+            'project' => $metrics['project'],
+            'upcomingCheques' => $upcomingCheques,
+            'rejectedInvoiceCount' => $rejectedInvoiceCount,
+        ]);
     }
+
 
     // Invoices with Eager Loading
 
