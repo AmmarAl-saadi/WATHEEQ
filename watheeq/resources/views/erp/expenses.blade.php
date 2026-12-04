@@ -29,7 +29,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">إجمالي المصاريف المصروفة</div>
-            <div class="text-2xl font-black text-rose-600">{{ number_format($totalExpenses, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-rose-600">{{ number_format($totalExpenses, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">مصاريف تشغيلية مقيدة بالدفاتر</div>
         </div>
 
@@ -76,7 +76,7 @@
                             <td class="py-3 px-4 text-gray-600">{{ $exp->payment_method }}</td>
                             <td class="py-3 px-4 text-gray-500 text-[11px] leading-relaxed">{{ $exp->description }}</td>
                             <td class="py-3 px-4 text-left font-mono font-black text-rose-700 bg-rose-50/30">
-                                {{ number_format($exp->amount, 2) }} {{ $tenant->currency ?? 'JOD' }}
+                                {{ number_format($exp->amount, 3) }} {{ $tenant->currency ?? 'JOD' }}
                             </td>
                         </tr>
                     @empty

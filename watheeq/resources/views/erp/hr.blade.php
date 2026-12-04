@@ -47,7 +47,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">فاتورة الرواتب الشهرية الصافية</div>
-            <div class="text-2xl font-black text-gray-900">{{ number_format($totalPayroll, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-gray-900">{{ number_format($totalPayroll, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">شاملة البدلات بعد الاقتطاعات</div>
         </div>
 
@@ -238,9 +238,9 @@
                             <td class="p-3 font-mono text-gray-600">{{ $emp->national_id }}</td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[11px]">{{ $emp->department }}</span></td>
                             <td class="p-3 text-gray-700">{{ $emp->job_title ?? $emp->position ?? 'موظف' }}</td>
-                            <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($sal, 2) }}</td>
-                            <td class="p-3 font-mono text-red-600 font-semibold">{{ number_format($deduction, 2) }}</td>
-                            <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($net, 2) }}</td>
+                            <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($sal, 3) }}</td>
+                            <td class="p-3 font-mono text-red-600 font-semibold">{{ number_format($deduction, 3) }}</td>
+                            <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($net, 3) }}</td>
                             <td class="p-3 text-center">
                                 <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">تعديل الراتب</a>
                             </td>

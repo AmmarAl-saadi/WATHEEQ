@@ -29,7 +29,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">إجمالي التكلفة التاريخية للأصول</div>
-            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format($totalCost ?? 45000, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format($totalCost ?? 45000, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">قيمة الشراء الأصلية لكافة الأصول</div>
         </div>
 
@@ -41,7 +41,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">صافي القيمة الدفترية الحالية</div>
-            <div class="text-2xl font-black text-emerald-700">{{ number_format($totalBookValue ?? 38000, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-emerald-700">{{ number_format($totalBookValue ?? 38000, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">القيمة المحاسبية المعتمدة في الميزانية</div>
         </div>
     </div>
@@ -79,9 +79,9 @@
                             <td class="p-3 font-bold text-gray-900">{{ $asset->name }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $asset->purchase_date }}</td>
                             <td class="p-3 text-gray-700">{{ $asset->location ?? 'المقر الرئيسي' }}</td>
-                            <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($cost, 2) }}</td>
+                            <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($cost, 3) }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $asset->depreciation_rate }}%</td>
-                            <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($bookVal, 2) }}</td>
+                            <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($bookVal, 3) }}</td>
                             <td class="p-3 text-center">
                                 <button type="button" class="text-blue-600 hover:underline font-bold text-[11px]">كشف الإهلاك</button>
                             </td>

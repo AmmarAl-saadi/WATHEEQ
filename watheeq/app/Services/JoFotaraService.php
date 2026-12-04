@@ -148,6 +148,104 @@ class JoFotaraService
     }
 
     /**
+     * §04-04 / W-24 — read the upstream state of a submission before anything is
+     * resent. A timeout does not prove the invoice was not accepted, so the only
+     * safe recovery is to ask JoFotara what it holds for our UUID.
+     *
+     * @return array{success:bool,outcome:string,status?:string,uuid?:string,qr?:string,message:string}
+     */
+    public function fetchSubmissionStatus(int $invoiceId, ?int $tenantId = null): array
+    {
+        $query = DB::table('invoices')->where('id', $invoiceId);
+        if ($tenantId !== null) {
+            $query->where('tenant_id', $tenantId);
+        }
+        $invoice = $query->first();
+
+        if (!$invoice) {
+            return ['success' => false, 'outcome' => 'not_found', 'message' => 'الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة'];
+        }
+
+        $tenant = DB::table('tenants')->where('id', $invoice->tenant_id)->first();
+        $clientId = $tenant->jofotara_client_id ?? null;
+        $secretKey = $tenant->jofotara_secret_key ?? null;
+
+        if (empty($clientId) || empty($secretKey)) {
+            // Nothing was ever transmitted in simulation mode: report the state
+            // the invoice holds so the screen never invents an ISTD answer.
+            return [
+                'success' => true,
+                'outcome' => 'simulated',
+                'status' => $invoice->jofotara_status,
+                'uuid' => $invoice->jofotara_uuid,
+                'message' => 'لا توجد مفاتيح ربط حقيقية؛ الفاتورة في وضع المحاكاة ولا يوجد إرسال حكومي للمطابقة.',
+            ];
+        }
+
+        if (empty($invoice->jofotara_uuid)) {
+            return ['success' => false, 'outcome' => 'unknown', 'message' => 'لا يوجد معرف ضريبي (UUID) لهذه الفاتورة، ولا يمكن الاستعلام عن حالتها.']; 
+        }
+
+        $env = $tenant->jofotara_environment ?? 'sandbox';
+        $base = ($env === 'production')
+            ? 'https://portal.jofotara.gov.jo/api/v1/invoices'
+            : 'https://sandbox.jofotara.gov.jo/api/v1/invoices';
+
+        try {
+            $response = Http::withHeaders([
+                'Client-Id' => $clientId,
+                'Secret-Key' => $secretKey,
+                'Accept' => 'application/json',
+            ])->timeout(10)->get($base . '/' . $invoice->jofotara_uuid);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $status = $data['EINV_STATUS'] ?? 'SUBMITTED';
+                $uuid = $data['EINV_INV_UUID'] ?? $invoice->jofotara_uuid;
+                $qr = $data['EINV_QR'] ?? $invoice->jofotara_qr;
+
+                DB::table('invoices')->where('id', $invoiceId)->update([
+                    'jofotara_uuid' => $uuid,
+                    'jofotara_status' => $status,
+                    'jofotara_qr' => $qr,
+                    'jofotara_submitted_at' => $invoice->jofotara_submitted_at ?? now(),
+                    'updated_at' => now(),
+                ]);
+
+                return [
+                    'success' => true,
+                    'outcome' => 'accepted',
+                    'status' => $status,
+                    'uuid' => $uuid,
+                    'qr' => $qr,
+                    'message' => 'الفاتورة موجودة ومعتمدة لدى نظام الفوترة الوطني (JoFotara).',
+                ];
+            }
+
+            if ($response->status() === 404) {
+                // Confirmed absent upstream: resending cannot duplicate a filing.
+                return [
+                    'success' => true,
+                    'outcome' => 'not_found',
+                    'message' => 'لا يوجد سجل للفاتورة لدى بوابة الفوترة، ويمكن إعادة إرسالها بأمان.',
+                ];
+            }
+
+            return [
+                'success' => false,
+                'outcome' => 'unknown',
+                'message' => 'تعذر تأكيد حالة الفاتورة لدى البوابة (رمز ' . $response->status() . '). لا تجري إعادة الإرسال قبل المطابقة.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'success' => false,
+                'outcome' => 'unknown',
+                'message' => 'تعذر الوصول إلى بوابة الفوترة لمطابقة الفاتورة: ' . $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * Build UBL 2.1 XML schema matching Jordanian ISTD JoFotara specifications
      */
     public function buildUbl21Xml($invoice, $tenant, $items, string $uuid): string

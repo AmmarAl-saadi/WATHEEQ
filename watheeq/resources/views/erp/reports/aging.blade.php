@@ -34,27 +34,27 @@
     <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">حالي (1-30 يوم)</span>
-            <h3 class="text-base font-black text-emerald-700 mt-1">{{ number_format($grandTotals['current'], 2) }}</h3>
+            <h3 class="text-base font-black text-emerald-700 mt-1">{{ number_format($grandTotals['current'], 3) }}</h3>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">31-60 يوم</span>
-            <h3 class="text-base font-black text-blue-700 mt-1">{{ number_format($grandTotals['days_30'], 2) }}</h3>
+            <h3 class="text-base font-black text-blue-700 mt-1">{{ number_format($grandTotals['days_30'], 3) }}</h3>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">61-90 يوم</span>
-            <h3 class="text-base font-black text-amber-600 mt-1">{{ number_format($grandTotals['days_60'], 2) }}</h3>
+            <h3 class="text-base font-black text-amber-600 mt-1">{{ number_format($grandTotals['days_60'], 3) }}</h3>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">91-120 يوم</span>
-            <h3 class="text-base font-black text-orange-600 mt-1">{{ number_format($grandTotals['days_90'], 2) }}</h3>
+            <h3 class="text-base font-black text-orange-600 mt-1">{{ number_format($grandTotals['days_90'], 3) }}</h3>
         </div>
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">+120 يوم (متعثر)</span>
-            <h3 class="text-base font-black text-rose-700 mt-1">{{ number_format($grandTotals['days_120_plus'], 2) }}</h3>
+            <h3 class="text-base font-black text-rose-700 mt-1">{{ number_format($grandTotals['days_120_plus'], 3) }}</h3>
         </div>
         <div class="bg-[#1F2E4A] text-white p-3.5 rounded-xl shadow-sm">
             <span class="text-[11px] font-bold text-gray-200">إجمالي المديونية</span>
-            <h3 class="text-base font-black text-white mt-1">{{ number_format($grandTotals['total'], 2) }} <span class="text-[10px]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
+            <h3 class="text-base font-black text-white mt-1">{{ number_format($grandTotals['total'], 3) }} <span class="text-[10px]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
         </div>
     </div>
 
@@ -87,22 +87,22 @@
                             <td class="p-3 font-bold text-gray-900">{{ $row['contact']->name }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $row['contact']->phone ?? '-' }}</td>
                             <td class="p-3 font-mono text-left {{ $row['current'] > 0 ? 'text-emerald-700 font-bold' : 'text-gray-300' }}">
-                                {{ $row['current'] > 0 ? number_format($row['current'], 2) : '-' }}
+                                {{ $row['current'] > 0 ? number_format($row['current'], 3) : '-' }}
                             </td>
                             <td class="p-3 font-mono text-left {{ $row['days_30'] > 0 ? 'text-blue-700 font-bold' : 'text-gray-300' }}">
-                                {{ $row['days_30'] > 0 ? number_format($row['days_30'], 2) : '-' }}
+                                {{ $row['days_30'] > 0 ? number_format($row['days_30'], 3) : '-' }}
                             </td>
                             <td class="p-3 font-mono text-left {{ $row['days_60'] > 0 ? 'text-amber-600 font-bold' : 'text-gray-300' }}">
-                                {{ $row['days_60'] > 0 ? number_format($row['days_60'], 2) : '-' }}
+                                {{ $row['days_60'] > 0 ? number_format($row['days_60'], 3) : '-' }}
                             </td>
                             <td class="p-3 font-mono text-left {{ $row['days_90'] > 0 ? 'text-orange-600 font-bold' : 'text-gray-300' }}">
-                                {{ $row['days_90'] > 0 ? number_format($row['days_90'], 2) : '-' }}
+                                {{ $row['days_90'] > 0 ? number_format($row['days_90'], 3) : '-' }}
                             </td>
                             <td class="p-3 font-mono text-left {{ $row['days_120_plus'] > 0 ? 'text-rose-700 font-bold' : 'text-gray-300' }}">
-                                {{ $row['days_120_plus'] > 0 ? number_format($row['days_120_plus'], 2) : '-' }}
+                                {{ $row['days_120_plus'] > 0 ? number_format($row['days_120_plus'], 3) : '-' }}
                             </td>
                             <td class="p-3 font-mono font-black text-left text-gray-900">
-                                {{ number_format($row['total'], 2) }}
+                                {{ number_format($row['total'], 3) }}
                             </td>
                             <td class="p-3 text-center no-print">
                                 <a href="{{ route('erp.contacts.statement', $row['contact']->id) }}" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
@@ -121,12 +121,12 @@
                 <tfoot class="bg-[#F8F9FA] font-bold border-t text-gray-900">
                     <tr>
                         <td colspan="3" class="p-3 text-right">المجموع العام:</td>
-                        <td class="p-3 text-left font-mono text-emerald-700">{{ number_format($grandTotals['current'], 2) }}</td>
-                        <td class="p-3 text-left font-mono text-blue-700">{{ number_format($grandTotals['days_30'], 2) }}</td>
-                        <td class="p-3 text-left font-mono text-amber-600">{{ number_format($grandTotals['days_60'], 2) }}</td>
-                        <td class="p-3 text-left font-mono text-orange-600">{{ number_format($grandTotals['days_90'], 2) }}</td>
-                        <td class="p-3 text-left font-mono text-rose-700">{{ number_format($grandTotals['days_120_plus'], 2) }}</td>
-                        <td class="p-3 text-left font-mono text-gray-900 font-black">{{ number_format($grandTotals['total'], 2) }}</td>
+                        <td class="p-3 text-left font-mono text-emerald-700">{{ number_format($grandTotals['current'], 3) }}</td>
+                        <td class="p-3 text-left font-mono text-blue-700">{{ number_format($grandTotals['days_30'], 3) }}</td>
+                        <td class="p-3 text-left font-mono text-amber-600">{{ number_format($grandTotals['days_60'], 3) }}</td>
+                        <td class="p-3 text-left font-mono text-orange-600">{{ number_format($grandTotals['days_90'], 3) }}</td>
+                        <td class="p-3 text-left font-mono text-rose-700">{{ number_format($grandTotals['days_120_plus'], 3) }}</td>
+                        <td class="p-3 text-left font-mono text-gray-900 font-black">{{ number_format($grandTotals['total'], 3) }}</td>
                         <td class="p-3 text-center no-print">-</td>
                     </tr>
                 </tfoot>

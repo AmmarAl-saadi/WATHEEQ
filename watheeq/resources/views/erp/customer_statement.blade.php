@@ -53,7 +53,7 @@
             </div>
             <div>
                 <span class="text-gray-500 block text-[10px]">سقف حد الدين الائتماني:</span>
-                <span class="font-bold font-mono text-rose-700">{{ number_format($contact->credit_limit, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                <span class="font-bold font-mono text-rose-700">{{ number_format($contact->credit_limit, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
             </div>
         </div>
 
@@ -88,9 +88,9 @@
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">فاتورة مبيعات</span>
                             </td>
                             <td class="py-2 px-3 text-gray-700">{{ $inv->notes ?? 'إصدار فاتورة مبيعات ضريبية' }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($inv->grand_total, 2) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($inv->grand_total, 3) }}</td>
                             <td class="py-2 px-3 text-left font-mono text-gray-400">-</td>
-                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 2) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 3) }}</td>
                         </tr>
                     @endforeach
 
@@ -107,8 +107,8 @@
                             </td>
                             <td class="py-2 px-3 text-gray-700">{{ $vch->statement }}</td>
                             <td class="py-2 px-3 text-left font-mono text-gray-400">-</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-emerald-700">{{ number_format($vch->amount, 2) }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 2) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-bold text-emerald-700">{{ number_format($vch->amount, 3) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 3) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -123,7 +123,7 @@
             <div class="flex items-center gap-3">
                 <span class="font-black text-sm text-gray-800">الرصيد الصافي القائم:</span>
                 <span class="font-mono font-black text-xl text-[#1F2E4A] bg-[#1F2E4A]/10 px-4 py-1 rounded-xl">
-                    {{ number_format($runningBalance, 2) }} {{ $tenant->currency ?? 'JOD' }}
+                    {{ number_format($runningBalance, 3) }} {{ $tenant->currency ?? 'JOD' }}
                 </span>
             </div>
         </div>

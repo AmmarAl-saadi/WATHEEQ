@@ -8,6 +8,16 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\AuthController;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Session, lifecycle and admin-area guard.
+ *
+ * CT-17: this middleware used to deny only the `cashier` role on a hand-written
+ * list of URL prefixes. That meant every other non-admin role passed every
+ * financial screen, and a cashier could still reach anything the list forgot.
+ * The module gate has been retired: fine-grained authorisation is now owned by
+ * EnforcePermission + PermissionService, which every route carries (B-05), and
+ * which is sourced from `role_permissions` rather than a hard-coded role name.
+ */
 class WatheeqAuthMiddleware
 {
     /**
@@ -15,8 +25,6 @@ class WatheeqAuthMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $path = trim($request->path(), '/');
-
         // Allow static assets, favicon, livewire, or debug routes if any
         if ($request->is('static/*') || $request->is('favicon.*') || $request->is('up')) {
             return $next($request);
@@ -57,43 +65,6 @@ class WatheeqAuthMiddleware
         if ($request->is('admin*') || $request->is('customizer*')) {
             if ($currentUser->role !== 'admin') {
                 return redirect()->route('erp.dashboard')->with('error', 'عذراً، لوحة الإدارة وتخصيص الحسابات مخصصة لمدير النظام فقط.');
-            }
-        }
-
-        // 6. Enforce Fine-Grained Role-Based Access Control (RBAC)
-        if ($currentUser->role !== 'admin') {
-            $userModules = json_decode($currentUser->enabled_modules ?? '[]', true) ?: [];
-
-            // Map URL prefixes to system module names
-            $moduleRouteMap = [
-                'pos*' => 'pos',
-                'hr*' => 'hr',
-                'hotels*' => 'hotels',
-                'jofotara*' => 'jofotara',
-                'reports*' => 'reports',
-                'banking*' => 'reports',
-                'taxes*' => 'taxes',
-                'invoices*' => 'invoicing',
-                'vouchers*' => 'invoicing',
-                'contacts*' => 'definitions',
-                'products*' => 'definitions',
-                'accounts*' => 'definitions',
-                'fixed-assets*' => 'definitions',
-                'assets*' => 'definitions',
-                'procurement*' => 'definitions',
-                'projects*' => 'definitions',
-            ];
-
-            foreach ($moduleRouteMap as $pattern => $moduleKey) {
-                if ($request->is($pattern)) {
-                    // Check if module is allowed for this user (deny by default)
-                    if (!in_array($moduleKey, $userModules) && !in_array($moduleKey, ['definitions', 'invoicing'])) {
-                        if ($currentUser->role === 'cashier' && in_array($moduleKey, ['reports', 'hr', 'taxes', 'jofotara'])) {
-                            return redirect()->route('erp.pos')->with('error', 'ليس لديك صلاحية للوصول إلى هذه الشاشة المالية.');
-                        }
-                        abort(403, 'ليس لديك صلاحية للوصول إلى هذا القسم.');
-                    }
-                }
             }
         }
 

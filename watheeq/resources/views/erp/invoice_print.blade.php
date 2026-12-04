@@ -82,8 +82,8 @@
                             <td class="py-2 px-3 font-bold text-gray-900">{{ $item->item_name }}</td>
                             <td class="py-2 px-3 text-center text-gray-600">{{ $item->unit }}</td>
                             <td class="py-2 px-3 text-center font-mono font-bold">{{ $item->quantity }}</td>
-                            <td class="py-2 px-3 text-left font-mono">{{ number_format($item->unit_price, 2) }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($item->total, 2) }}</td>
+                            <td class="py-2 px-3 text-left font-mono">{{ number_format($item->unit_price, 3) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($item->total, 3) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -91,8 +91,8 @@
                             <td class="py-2 px-3 font-bold text-gray-900">مشتريات وبضائع تجارية معتمدة</td>
                             <td class="py-2 px-3 text-center text-gray-600">دفعة</td>
                             <td class="py-2 px-3 text-center font-mono font-bold">1</td>
-                            <td class="py-2 px-3 text-left font-mono">{{ number_format($invoice->subtotal, 2) }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 2) }}</td>
+                            <td class="py-2 px-3 text-left font-mono">{{ number_format($invoice->subtotal, 3) }}</td>
+                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 3) }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -127,15 +127,15 @@
             <div class="w-full bg-[#F8F9FA] p-4 rounded-xl border border-[#CED4DA] space-y-2 text-xs">
                 <div class="flex justify-between">
                     <span class="text-gray-600">المجموع قبل الضريبة:</span>
-                    <span class="font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="flex justify-between">
                     <span class="text-gray-600">ضريبة المبيعات العامة ({{ $tenant->tax_rate ?? 16 }}%):</span>
-                    <span class="font-mono font-bold text-[#1F2E4A]">{{ number_format($invoice->tax_total, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-mono font-bold text-[#1F2E4A]">{{ number_format($invoice->tax_total, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="border-t border-[#CED4DA] pt-2 flex justify-between items-center text-sm font-black">
                     <span class="text-gray-900">الإجمالي النهائي المستحق:</span>
-                    <span class="font-mono text-base text-[#1F2E4A]">{{ number_format($invoice->grand_total, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-mono text-base text-[#1F2E4A]">{{ number_format($invoice->grand_total, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
             </div>
         </div>

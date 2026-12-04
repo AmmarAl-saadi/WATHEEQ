@@ -50,7 +50,7 @@
                         <td class="py-3.5 px-4">
                             {{ $inv->payment_method === 'cash' ? 'نقداً (كاش)' : ($inv->payment_method === 'credit' ? 'آجل على الحساب' : 'شيك / بطاقة') }}
                         </td>
-                        <td class="py-3.5 px-4 font-bold text-gray-900">{{ number_format($inv->grand_total, 2) }} {{ $tenant->currency }}</td>
+                        <td class="py-3.5 px-4 font-bold text-gray-900">{{ number_format($inv->grand_total, 3) }} {{ $tenant->currency }}</td>
                         <td class="py-3.5 px-4">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $inv->status === 'paid' ? 'bg-[#1F2E4A]/10 text-[#1F2E4A]' : 'bg-amber-100 text-amber-800' }}">
                                 {{ $inv->status === 'paid' ? 'مدفوعة' : 'غير مدفوعة' }}

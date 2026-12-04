@@ -29,12 +29,12 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">إجمالي المقبوضات الواردة (Receipts)</span>
-            <h3 class="text-2xl font-black text-emerald-700 mt-1">{{ number_format($totalReceipts, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-emerald-700 mt-1">{{ number_format($totalReceipts, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">أموال مستلمة نقدية وبنكية وشيكات</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">إجمالي المدفوعات الصادرة (Payments)</span>
-            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalPayments, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalPayments, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">دفعات موردين ومصاريف تشغيلية</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -96,7 +96,7 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 font-mono font-black text-sm text-gray-900">
-                            {{ number_format($v->amount, 2) }} {{ $v->currency }}
+                            {{ number_format($v->amount, 3) }} {{ $v->currency }}
                         </td>
                         <td class="py-3.5 px-4 text-gray-600 max-w-xs truncate">{{ $v->statement }}</td>
                         <td class="py-3.5 px-4 text-center no-print">

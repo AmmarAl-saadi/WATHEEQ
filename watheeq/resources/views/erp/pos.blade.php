@@ -62,7 +62,7 @@
                 <div class="flex justify-between items-baseline pt-2 border-t border-gray-100">
                     <span class="text-[10px] text-gray-400 font-bold">مخزون: {{ $p->quantity }}</span>
                     <span class="text-xs font-black text-[#1F2E4A]">
-                        {{ number_format($p->sale_price, 2) }} {{ $tenant->currency }}
+                        {{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}
                     </span>
                 </div>
             </button>
@@ -215,7 +215,7 @@
                 <span class="text-xs font-bold text-gray-800">{{ $p->name }}</span>
                 <span class="text-[10px] text-gray-500 font-mono">{{ $p->code }} • {{ $p->barcode }}</span>
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data={{ urlencode($p->barcode ?: $p->code) }}" alt="QR Code" class="w-28 h-28 bg-white p-2 rounded-lg border shadow-sm">
-                <span class="text-xs font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 2) }} {{ $tenant->currency }}</span>
+                <span class="text-xs font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}</span>
                 <button type="button" onclick="simulateScan('{{ $p->barcode ?: $p->code }}')" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-[11px] font-bold rounded-lg transition">
                     محاكاة المسح الآن
                 </button>

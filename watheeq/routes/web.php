@@ -158,7 +158,16 @@ Route::post('/jofotara/settings', [\App\Http\Controllers\JoFotaraController::cla
 Route::post('/invoices/{id}/jofotara-submit', [\App\Http\Controllers\JoFotaraController::class, 'submitInvoice'])->middleware($can('jofotara.submit'))->name('erp.invoices.jofotara.submit');
 Route::post('/jofotara/batch-submit', [\App\Http\Controllers\JoFotaraController::class, 'batchSubmit'])->middleware($can('jofotara.submit'))->name('erp.jofotara.batch.submit');
 Route::post('/jofotara/retry-failed', [\App\Http\Controllers\JoFotaraController::class, 'retryFailed'])->middleware($can('jofotara.submit'))->name('erp.jofotara.retry_failed');
+// §04-05 reconciliation: confirm the upstream state before any resend (W-24).
+Route::post('/jofotara/{id}/reconcile', [\App\Http\Controllers\JoFotaraController::class, 'reconcile'])->middleware($can('jofotara.submit'))->name('erp.jofotara.reconcile');
 Route::get('/invoices/{id}/ubl-xml', [\App\Http\Controllers\JoFotaraController::class, 'previewUblXml'])->middleware($can('jofotara.view'))->name('erp.invoices.ubl.xml');
+
+// §02-04 Fiscal calendar: periods, period close/reopen and year-end close
+Route::get('/fiscal-calendar', [\App\Http\Controllers\FiscalCalendarController::class, 'index'])->middleware($can('accounting.view'))->name('erp.fiscal.index');
+Route::post('/fiscal-calendar/periods', [\App\Http\Controllers\FiscalCalendarController::class, 'storePeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.store');
+Route::post('/fiscal-calendar/periods/{id}/close', [\App\Http\Controllers\FiscalCalendarController::class, 'closePeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.close');
+Route::post('/fiscal-calendar/periods/{id}/reopen', [\App\Http\Controllers\FiscalCalendarController::class, 'reopenPeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.reopen');
+Route::post('/fiscal-calendar/years/{id}/close', [\App\Http\Controllers\FiscalCalendarController::class, 'closeYear'])->middleware($can('accounting.manage'))->name('erp.fiscal.year.close');
 
 // Tax Center & ISTD Sales Tax Declarations Hub
 Route::get('/taxes', [ErpController::class, 'taxCenter'])->middleware($can('taxes.view'))->name('erp.taxes');
@@ -221,5 +230,11 @@ Route::prefix('api/v1')->group(function () use ($can) {
         Route::get('/quotations', [\App\Http\Controllers\ApiV1Controller::class, 'quotations'])->middleware($can('invoicing.view'))->name('api.v1.quotations');
         Route::get('/sales-orders', [\App\Http\Controllers\ApiV1Controller::class, 'salesOrders'])->middleware($can('invoicing.view'))->name('api.v1.sales_orders');
         Route::get('/bank-transactions', [\App\Http\Controllers\ApiV1Controller::class, 'bankTransactions'])->middleware($can('banking.view'))->name('api.v1.bank_transactions');
+        Route::get('/journals', [\App\Http\Controllers\ApiV1Controller::class, 'journals'])->middleware($can('accounting.view'))->name('api.v1.journals');
+        Route::get('/tax-declarations', [\App\Http\Controllers\ApiV1Controller::class, 'taxDeclarations'])->middleware($can('taxes.view'))->name('api.v1.tax_declarations');
+        Route::get('/payroll-runs', [\App\Http\Controllers\ApiV1Controller::class, 'payrollRuns'])->middleware($can('hr.view'))->name('api.v1.payroll_runs');
+        Route::get('/projects', [\App\Http\Controllers\ApiV1Controller::class, 'projects'])->middleware($can('projects.view'))->name('api.v1.projects');
+        Route::get('/fiscal-periods', [\App\Http\Controllers\ApiV1Controller::class, 'fiscalPeriods'])->middleware($can('accounting.view'))->name('api.v1.fiscal_periods');
+        Route::get('/jofotara-submissions', [\App\Http\Controllers\ApiV1Controller::class, 'jofotaraSubmissions'])->middleware($can('jofotara.view'))->name('api.v1.jofotara_submissions');
     });
 });

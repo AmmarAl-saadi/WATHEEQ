@@ -1,0 +1,160 @@
+@extends('layouts.app')
+
+@section('title', 'الفترات المحاسبية وإقفال السنة المالية | وثيق ERP')
+
+@section('content')
+<div class="space-y-5 font-sans text-xs" dir="rtl">
+
+    <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div>
+            <h1 class="text-lg font-black text-[#1F2E4A]">الفترات المحاسبية وإقفال السنة المالية</h1>
+            <p class="text-[11px] text-gray-500 mt-0.5">إقفال الفترات يمنع أي ترحيل بتاريخ يقع داخلها (PeriodGuard)؛ إقفال السنة يثبّت صافي الربح المرحّل.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">
+            {{ $tenant->name ?? 'المنشأة' }} — {{ $tenant->currency ?? 'JOD' }}
+        </span>
+    </div>
+
+    @if(session('success'))
+        <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-bold">{{ session('error') }}</div>
+    @endif
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- Fiscal years -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
+            <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">السنوات المالية</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right">
+                    <thead class="bg-[#1F2E4A] text-white">
+                        <tr>
+                            <th class="py-2 px-3">السنة</th>
+                            <th class="py-2 px-3">من</th>
+                            <th class="py-2 px-3">إلى</th>
+                            <th class="py-2 px-3">الإيرادات</th>
+                            <th class="py-2 px-3">المصروفات</th>
+                            <th class="py-2 px-3">صافي الربح</th>
+                            <th class="py-2 px-3">الحالة</th>
+                            <th class="py-2 px-3 text-center">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#CED4DA]">
+                        @forelse($years as $year)
+                            @php($tot = $summary[$year->id] ?? ['revenue' => 0, 'expense' => 0, 'net' => 0])
+                            <tr class="hover:bg-gray-50">
+                                <td class="py-2 px-3 font-bold text-gray-800">{{ $year->title }}</td>
+                                <td class="py-2 px-3 font-mono text-gray-600">{{ $year->start_date }}</td>
+                                <td class="py-2 px-3 font-mono text-gray-600">{{ $year->end_date }}</td>
+                                <td class="py-2 px-3 font-mono">{{ number_format($tot['revenue'], 3) }}</td>
+                                <td class="py-2 px-3 font-mono">{{ number_format($tot['expense'], 3) }}</td>
+                                <td class="py-2 px-3 font-mono font-bold {{ $tot['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($tot['net'], 3) }}</td>
+                                <td class="py-2 px-3">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $year->status === 'open' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700' }}">
+                                        {{ $year->status === 'open' ? 'مفتوحة' : 'مقفلة' }}
+                                    </span>
+                                </td>
+                                <td class="py-2 px-3 text-center">
+                                    @if($year->status === 'open')
+                                        <form action="{{ route('erp.fiscal.year.close', $year->id) }}" method="POST" onsubmit="return confirm('إقفال السنة المالية يمنع أي ترحيل داخلها. متابعة؟')">
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold text-[11px]">إقفال السنة</button>
+                                        </form>
+                                    @else
+                                        <span class="text-[10px] text-gray-500 font-bold">مقفلة</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="8" class="py-6 text-center text-gray-400">لا توجد سنوات مالية مسجلة لهذه المنشأة.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- New period -->
+        <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
+            <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">إضافة فترة محاسبية</h2>
+            <form action="{{ route('erp.fiscal.periods.store') }}" method="POST" class="space-y-2">
+                @csrf
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">السنة المالية</label>
+                    <select name="fiscal_year_id" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                        @foreach($years as $year)
+                            <option value="{{ $year->id }}">{{ $year->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">اسم الفترة</label>
+                    <input type="text" name="name" required maxlength="60" placeholder="مثال: كانون الثاني 2026" class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">من</label>
+                        <input type="date" name="start_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">إلى</label>
+                        <input type="date" name="end_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg font-bold">إنشاء الفترة</button>
+            </form>
+            @unless($years->count())
+                <p class="text-[11px] text-amber-700">أنشئ سنة مالية أولاً من شاشة التعريفات قبل إضافة فترة.</p>
+            @endunless
+        </div>
+    </div>
+
+    <!-- Periods -->
+    <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
+        <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">الفترات المحاسبية</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-right">
+                <thead class="bg-[#1F2E4A] text-white">
+                    <tr>
+                        <th class="py-2 px-3">الفترة</th>
+                        <th class="py-2 px-3">من</th>
+                        <th class="py-2 px-3">إلى</th>
+                        <th class="py-2 px-3">الحالة</th>
+                        <th class="py-2 px-3 text-center">إجراء</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#CED4DA]">
+                    @forelse($periods as $period)
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-2 px-3 font-bold text-gray-800">{{ $period->name }}</td>
+                            <td class="py-2 px-3 font-mono text-gray-600">{{ $period->start_date }}</td>
+                            <td class="py-2 px-3 font-mono text-gray-600">{{ $period->end_date }}</td>
+                            <td class="py-2 px-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $period->status === 'open' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                    {{ $period->status === 'open' ? 'مفتوحة' : 'مقفلة' }}
+                                </span>
+                            </td>
+                            <td class="py-2 px-3 text-center">
+                                @if($period->status === 'open')
+                                    <form action="{{ route('erp.fiscal.periods.close', $period->id) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold text-[11px]">إقفال</button>
+                                    </form>
+                                @else
+                                    <form action="{{ route('erp.fiscal.periods.reopen', $period->id) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white rounded font-bold text-[11px]">إعادة فتح</button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400">لا توجد فترات محاسبية مسجلة.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

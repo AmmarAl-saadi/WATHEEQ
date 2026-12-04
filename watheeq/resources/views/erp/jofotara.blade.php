@@ -168,6 +168,49 @@
 
     </div>
 
+    <!-- §04-05 Reconciliation queue: confirm upstream state before any resend -->
+    <div class="bg-white rounded-2xl border border-[#CED4DA] shadow-sm p-6 space-y-3">
+        <div class="border-b border-[#CED4DA] pb-3">
+            <h3 class="text-sm font-black text-[#1F2E4A]">مطابقة الاعتمادات غير المؤكدة (Reconciliation)</h3>
+            <p class="text-xs text-gray-500">أي إرسال انتهى بمهلة أو انقطاع لا يُعاد إرساله تلقائياً. اضغط «مطابقة» ليستعلم النظام عن حالة الفاتورة لدى البوابة أولاً.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+                <thead class="bg-[#343A40] text-white font-bold">
+                    <tr>
+                        <th class="py-2.5 px-3">رقم الفاتورة</th>
+                        <th class="py-2.5 px-3">المبلغ</th>
+                        <th class="py-2.5 px-3">حالة الصادر (Outbox)</th>
+                        <th class="py-2.5 px-3">المحاولات</th>
+                        <th class="py-2.5 px-3">آخر تحديث</th>
+                        <th class="py-2.5 px-3 text-center">إجراء</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#CED4DA]">
+                    @forelse($uncertain ?? [] as $row)
+                        <tr class="hover:bg-gray-50">
+                            <td class="py-2.5 px-3 font-mono font-bold text-[#1F2E4A]">{{ $row->invoice_no ?? ('#' . $row->invoice_id) }}</td>
+                            <td class="py-2.5 px-3 font-mono">{{ number_format($row->grand_total ?? 0, 3) }}</td>
+                            <td class="py-2.5 px-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $row->status === 'uncertain' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800' }}">{{ $row->status }}</span>
+                            </td>
+                            <td class="py-2.5 px-3 font-mono">{{ $row->attempts }}</td>
+                            <td class="py-2.5 px-3 font-mono text-gray-500">{{ $row->updated_at }}</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <form action="{{ route('erp.jofotara.reconcile', $row->invoice_id) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[11px] font-bold">مطابقة</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-6 text-center text-gray-400">لا توجد إرسالات غير مؤكدة — كل الاعتمادات مطابقة.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Live Invoices Clearance Datagrid -->
     <div class="bg-white rounded-2xl border border-[#CED4DA] shadow-sm p-6 space-y-4">
         <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-[#CED4DA] pb-3">
@@ -206,7 +249,7 @@
                                 {{ $inv->date }}
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-gray-900">
-                                {{ number_format($inv->grand_total, 2) }} {{ $tenant->currency ?? 'JOD' }}
+                                {{ number_format($inv->grand_total, 3) }} {{ $tenant->currency ?? 'JOD' }}
                             </td>
                             <td class="py-3 px-4">
                                 @if($inv->jofotara_status === 'SUBMITTED')

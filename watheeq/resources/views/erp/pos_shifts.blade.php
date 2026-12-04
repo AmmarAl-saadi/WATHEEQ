@@ -47,19 +47,19 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div>
                     <span class="text-gray-300 block">رصيد بداية الوردية (العهدة):</span>
-                    <span class="text-lg font-black font-mono">{{ number_format($currentShift->opening_cash, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="text-lg font-black font-mono">{{ number_format($currentShift->opening_cash, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div>
                     <span class="text-gray-300 block">مبيعات نقدية (كاش):</span>
-                    <span class="text-lg font-black font-mono text-emerald-300">{{ number_format($currentShift->cash_sales, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="text-lg font-black font-mono text-emerald-300">{{ number_format($currentShift->cash_sales, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div>
                     <span class="text-gray-300 block">مبيعات بطاقات (فيزا):</span>
-                    <span class="text-lg font-black font-mono text-blue-300">{{ number_format($currentShift->card_sales, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="text-lg font-black font-mono text-blue-300">{{ number_format($currentShift->card_sales, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div>
                     <span class="text-gray-300 block">المبلغ المتوقع في الدرج:</span>
-                    <span class="text-lg font-black font-mono text-[#CED4DA]">{{ number_format($currentShift->expected_cash, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="text-lg font-black font-mono text-[#CED4DA]">{{ number_format($currentShift->expected_cash, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
             </div>
         </div>
@@ -95,12 +95,12 @@
                             <td class="py-3 px-4 font-bold text-gray-900">{{ $s->cashier_name }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $s->opened_at }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $s->closed_at ?? 'قيد العمل' }}</td>
-                            <td class="py-3 px-4 text-left font-mono">{{ number_format($s->opening_cash, 2) }}</td>
-                            <td class="py-3 px-4 text-left font-mono text-emerald-600 font-bold">{{ number_format($s->cash_sales, 2) }}</td>
-                            <td class="py-3 px-4 text-left font-mono font-bold text-gray-800">{{ number_format($s->expected_cash, 2) }}</td>
-                            <td class="py-3 px-4 text-left font-mono font-bold">{{ $s->actual_cash ? number_format($s->actual_cash, 2) : '-' }}</td>
+                            <td class="py-3 px-4 text-left font-mono">{{ number_format($s->opening_cash, 3) }}</td>
+                            <td class="py-3 px-4 text-left font-mono text-emerald-600 font-bold">{{ number_format($s->cash_sales, 3) }}</td>
+                            <td class="py-3 px-4 text-left font-mono font-bold text-gray-800">{{ number_format($s->expected_cash, 3) }}</td>
+                            <td class="py-3 px-4 text-left font-mono font-bold">{{ $s->actual_cash ? number_format($s->actual_cash, 3) : '-' }}</td>
                             <td class="py-3 px-4 text-left font-mono font-bold {{ $s->difference < 0 ? 'text-rose-600' : 'text-emerald-600' }}">
-                                {{ $s->closed_at ? number_format($s->difference, 2) : '-' }}
+                                {{ $s->closed_at ? number_format($s->difference, 3) : '-' }}
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if($s->status === 'open')
@@ -136,7 +136,7 @@
             <div class="bg-gray-50 p-3 rounded-xl border space-y-1">
                 <div class="flex justify-between">
                     <span class="text-gray-500">المبلغ المتوقع في الصندوق:</span>
-                    <span class="font-bold font-mono">{{ number_format($currentShift->expected_cash, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-bold font-mono">{{ number_format($currentShift->expected_cash, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
             </div>
 

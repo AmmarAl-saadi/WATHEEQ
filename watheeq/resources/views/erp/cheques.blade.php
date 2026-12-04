@@ -93,19 +93,19 @@
     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-[11px] text-gray-500 font-bold mb-1">شيكات واردة (حقوق المنشأة)</div>
-            <div class="text-xl font-black text-emerald-700">{{ number_format($receivedSum, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-xl font-black text-emerald-700">{{ number_format($receivedSum, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[10px] text-gray-400 mt-0.5">مقبوضة من العملاء برسم التحصيل</div>
         </div>
 
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-[11px] text-gray-500 font-bold mb-1">شيكات صادرة (التزامات للموردين)</div>
-            <div class="text-xl font-black text-rose-600">{{ number_format($issuedSum, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-xl font-black text-rose-600">{{ number_format($issuedSum, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[10px] text-gray-400 mt-0.5">مسحوبة على حسابات الشركة البنكية</div>
         </div>
 
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-[11px] text-gray-500 font-bold mb-1">شيكات قيد التحصيل الفوري</div>
-            <div class="text-xl font-black text-[#1F2E4A]">{{ number_format($underCollectionSum, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-xl font-black text-[#1F2E4A]">{{ number_format($underCollectionSum, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[10px] text-gray-400 mt-0.5">مستحقة الصرف خلال الـ 30 يوماً القادمة</div>
         </div>
 
@@ -158,7 +158,7 @@
                             <td class="py-2 px-3 text-gray-700 font-medium">{{ $chq->beneficiary }}</td>
                             <td class="py-2 px-3 font-mono font-bold text-gray-900 text-center">{{ $chq->due_date }}</td>
                             <td class="py-2 px-3 text-left font-mono font-black text-gray-900 bg-gray-50/50">
-                                {{ number_format($chq->amount, 2) }} {{ $tenant->currency ?? 'JOD' }}
+                                {{ number_format($chq->amount, 3) }} {{ $tenant->currency ?? 'JOD' }}
                             </td>
                             <td class="py-2 px-3 text-center">
                                 @if($chq->status === 'under_collection')

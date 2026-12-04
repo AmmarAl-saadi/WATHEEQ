@@ -71,7 +71,7 @@
                     <span class="w-20 font-bold text-gray-600 text-left">{{ $type === 'receipt' ? 'وصلنا من:' : 'ادفعوا إلى:' }}</span>
                     <select name="contact_name" id="voucherContactSelect" onchange="updateContactBalance()" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                         @foreach($contacts as $c)
-                            <option value="{{ $c->name }}" data-balance="{{ $c->balance }}">{{ $c->name }} (رصيد: {{ number_format($c->balance, 2) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            <option value="{{ $c->name }}" data-balance="{{ $c->balance }}">{{ $c->name }} (رصيد: {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
                         @endforeach
                     </select>
                     <input type="text" id="voucherContactBalance" placeholder="الرصيد..." readonly class="w-28 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">

@@ -28,8 +28,20 @@ class JoFotaraController extends Controller
         $pendingCount = $invoices->where('jofotara_status', 'PENDING')->count();
         $rejectedCount = $invoices->where('jofotara_status', 'REJECTED')->count();
 
+        // §04-05 — submissions whose outcome is unknown must be reconciled, not
+        // resent blindly. They are surfaced here with their attempt count.
+        $uncertain = \Illuminate\Support\Facades\Schema::hasTable('jofotara_outbox')
+            ? DB::table('jofotara_outbox as o')
+                ->leftJoin('invoices as i', 'i.id', '=', 'o.invoice_id')
+                ->where('o.tenant_id', $tenantId)
+                ->whereIn('o.status', ['uncertain', 'dead', 'rejected'])
+                ->orderByDesc('o.updated_at')
+                ->limit(25)
+                ->get(['o.id', 'o.invoice_id', 'o.status', 'o.attempts', 'o.last_error', 'o.updated_at', 'i.invoice_no', 'i.grand_total', 'i.jofotara_uuid'])
+            : collect();
+
         return view('erp.jofotara', compact(
-            'tenant', 'invoices', 'totalSalesCount', 'submittedCount', 'pendingCount', 'rejectedCount'
+            'tenant', 'invoices', 'totalSalesCount', 'submittedCount', 'pendingCount', 'rejectedCount', 'uncertain'
         ));
     }
 
@@ -126,6 +138,53 @@ class JoFotaraController extends Controller
 
         return redirect()->route('erp.jofotara.hub')
             ->with('success', "تمت إعادة محاولة {$retried} فاتورة، ونجح اعتماد {$succeeded} منها.");
+    }
+
+    /**
+     * §04-04 / §04-05 / W-24 — reconcile one uncertain submission against
+     * JoFotara before any resend. Accepted -> outbox accepted; confirmed absent
+     * (404) -> safe requeue; anything else stays uncertain for a human.
+     */
+    public function reconcile($id, JoFotaraService $jofotara)
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? (int) $tenant->id : 1;
+
+        $invoice = DB::table('invoices')
+            ->where('id', (int) $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$invoice) {
+            abort(404, 'الفاتورة غير موجودة');
+        }
+
+        $result = $jofotara->fetchSubmissionStatus((int) $invoice->id, $tenantId);
+        $outcome = $result['outcome'] ?? 'unknown';
+
+        $outboxStatus = match ($outcome) {
+            'accepted', 'simulated' => 'accepted',
+            'not_found' => 'pending', // confirmed absent upstream: safe to resend
+            default => 'uncertain',
+        };
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('jofotara_outbox')) {
+            $nextRetry = $outboxStatus === 'pending' ? now() : null;
+            DB::table('jofotara_outbox')->updateOrInsert(
+                ['tenant_id' => $tenantId, 'invoice_id' => $invoice->id],
+                [
+                    'status' => $outboxStatus,
+                    'next_retry_at' => $nextRetry,
+                    'last_error' => $outboxStatus === 'uncertain' ? ($result['message'] ?? null) : null,
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+        }
+
+        $flash = $outboxStatus === 'uncertain' ? 'error' : 'success';
+
+        return redirect()->route('erp.jofotara.hub')->with($flash, $result['message']);
     }
 
     public function previewUblXml($id, JoFotaraService $jofotara)

@@ -73,7 +73,7 @@
                         </td>
                         <td class="py-3.5 px-4 font-mono text-gray-500">{{ $acc->currency }}</td>
                         <td class="py-3.5 px-4 text-left font-mono font-black text-sm text-gray-900">
-                            {{ number_format($acc->balance, 2) }} {{ $acc->currency }}
+                            {{ number_format($acc->balance, 3) }} {{ $acc->currency }}
                         </td>
                     </tr>
                     @endforeach
@@ -103,8 +103,8 @@
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $jv->entry_no }}</td>
                         <td class="py-3.5 px-4 text-gray-500">{{ $jv->date }}</td>
                         <td class="py-3.5 px-4 font-bold text-gray-800 max-w-sm">{{ $jv->narration }}</td>
-                        <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_debit, 2) }}</td>
-                        <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_credit, 2) }}</td>
+                        <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_debit, 3) }}</td>
+                        <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_credit, 3) }}</td>
                         <td class="py-3.5 px-4 text-center">
                             @if(abs($jv->total_debit - $jv->total_credit) < 0.01)
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ قيد متوازن</span>

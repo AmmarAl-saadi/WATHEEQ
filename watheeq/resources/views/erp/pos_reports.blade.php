@@ -95,9 +95,9 @@
                         <td class="p-2.5 border font-bold">كاشير الصالة</td>
                         <td class="p-2.5 border">{{ $inv->contact_name ?? 'عميل نقدي' }}</td>
                         <td class="p-2.5 border font-bold">{{ $inv->payment_method ?? 'نقدي' }}</td>
-                        <td class="p-2.5 border font-mono">{{ number_format($inv->subtotal ?? 0, 2) }}</td>
-                        <td class="p-2.5 border font-mono text-emerald-700">{{ number_format($inv->tax_total ?? 0, 2) }}</td>
-                        <td class="p-2.5 border font-mono font-black text-gray-900">{{ number_format($inv->grand_total ?? 0, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                        <td class="p-2.5 border font-mono">{{ number_format($inv->subtotal ?? 0, 3) }}</td>
+                        <td class="p-2.5 border font-mono text-emerald-700">{{ number_format($inv->tax_total ?? 0, 3) }}</td>
+                        <td class="p-2.5 border font-mono font-black text-gray-900">{{ number_format($inv->grand_total ?? 0, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                         <td class="p-2.5 border text-center">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">مسددة</span>
                         </td>

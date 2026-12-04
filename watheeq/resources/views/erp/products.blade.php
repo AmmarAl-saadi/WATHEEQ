@@ -33,11 +33,11 @@
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">قيمة المخزون بسعر التكلفة</span>
-            <h3 class="text-2xl font-black text-gray-800 mt-1">{{ number_format($totalStockValue, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-gray-800 mt-1">{{ number_format($totalStockValue, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">القيمة التقديرية للبيع</span>
-            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalSalesValue, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalSalesValue, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">أصناف قاربت على النفاد</span>
@@ -89,8 +89,8 @@
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px] font-bold">{{ $p->category }}</span>
                         </td>
-                        <td class="py-3.5 px-4 font-mono text-gray-600">{{ number_format($p->cost_price, 2) }} {{ $tenant->currency }}</td>
-                        <td class="py-3.5 px-4 font-mono font-bold text-gray-900">{{ number_format($p->sale_price, 2) }} {{ $tenant->currency }}</td>
+                        <td class="py-3.5 px-4 font-mono text-gray-600">{{ number_format($p->cost_price, 3) }} {{ $tenant->currency }}</td>
+                        <td class="py-3.5 px-4 font-mono font-bold text-gray-900">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}</td>
                         <td class="py-3.5 px-4 font-mono text-emerald-700 font-bold">+{{ number_format($margin, 1) }}%</td>
                         <td class="py-3.5 px-4 text-center font-mono font-black text-sm {{ $isLow ? 'text-amber-600' : 'text-[#1F2E4A]' }}">
                             {{ $p->quantity }} <span class="text-[10px] text-gray-500 font-normal">{{ $p->unit }}</span>
@@ -105,7 +105,7 @@
                         <td class="py-3.5 px-4 text-center">
                             <button 
                                 type="button" 
-                                onclick="showProductQrModal('{{ $p->code }}', '{{ addslashes($p->name) }}', '{{ $p->barcode ?? $p->code }}', '{{ number_format($p->sale_price, 2) }} {{ $tenant->currency }}')" 
+                                onclick="showProductQrModal('{{ $p->code }}', '{{ addslashes($p->name) }}', '{{ $p->barcode ?? $p->code }}', '{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}')" 
                                 class="px-2.5 py-1 bg-[#1F2E4A]/10 hover:bg-[#1F2E4A] text-[#1F2E4A] hover:text-white rounded text-[11px] font-bold border border-[#1F2E4A]/20 transition"
                             >
                                 عرض وطباعة الملصق

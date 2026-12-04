@@ -54,10 +54,10 @@
                             <td class="py-2.5 px-3 font-mono font-bold text-[#1F2E4A]">{{ $p->code }}</td>
                             <td class="py-2.5 px-3 font-bold text-gray-900">{{ $p->name }}</td>
                             <td class="py-2.5 px-3 text-gray-600">{{ $p->warehouse }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono text-gray-700">{{ number_format($p->cost_price, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono text-gray-700">{{ number_format($p->cost_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                             <td class="py-2.5 px-3 text-left font-mono font-bold {{ $margin >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
-                                {{ number_format($margin, 2) }} ({{ $marginPct }}%)
+                                {{ number_format($margin, 3) }} ({{ $marginPct }}%)
                             </td>
                         </tr>
                     @endforeach

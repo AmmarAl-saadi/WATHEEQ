@@ -37,17 +37,17 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-bold text-gray-500">إجمالي الأصول (الموجودات)</span>
-            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalAssets, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
+            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalAssets, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">نقدية، بنوك، مخزون، وذمم زبائن مدينة</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-bold text-gray-500">إجمالي الخصوم (الالتزامات)</span>
-            <h3 class="text-2xl font-black text-rose-600 mt-1">{{ number_format($totalLiabilities, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
+            <h3 class="text-2xl font-black text-rose-600 mt-1">{{ number_format($totalLiabilities, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">ذمم موردين، شيكات مؤجلة، وأمانات الضمان</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-bold text-gray-500">صافي الأرباح التشغيلية التقديرية</span>
-            <h3 class="text-2xl font-black text-emerald-700 mt-1">{{ number_format($netProfit, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
+            <h3 class="text-2xl font-black text-emerald-700 mt-1">{{ number_format($netProfit, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency ?? 'JOD' }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">المبيعات الصافية مطروحاً منها التكاليف والمصاريف</p>
         </div>
     </div>
@@ -142,17 +142,17 @@
                                 </a>
                             </td>
                             <td class="p-2 border-l text-gray-500 text-[11px]">{{ strtoupper($acc->type) }}</td>
-                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($debit, 2) }}</td>
-                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($credit, 2) }}</td>
-                            <td class="p-2 font-mono text-center font-bold {{ $bal >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($bal, 2) }}</td>
+                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($debit, 3) }}</td>
+                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($credit, 3) }}</td>
+                            <td class="p-2 font-mono text-center font-bold {{ $bal >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($bal, 3) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
                 <tfoot class="bg-[#1F2E4A] text-white font-bold border-t-2">
                     <tr>
                         <td colspan="3" class="p-2.5 text-right font-black">إجمالي مجاميع ميزان المراجعة (حالة التوازن):</td>
-                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumDebit, 2) }}</td>
-                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumCredit, 2) }}</td>
+                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumDebit, 3) }}</td>
+                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumCredit, 3) }}</td>
                         <td class="p-2.5 font-mono text-center text-xs text-emerald-400">متوازن 100%</td>
                     </tr>
                 </tfoot>
@@ -166,20 +166,20 @@
                     <h4 class="font-bold text-emerald-900 border-b pb-1 text-xs">الإيرادات والمبيعات:</h4>
                     <div class="flex justify-between text-xs">
                         <span>إجمالي المبيعات المحققة:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalRevenue, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalRevenue, 3) }} JOD</span>
                     </div>
                 </div>
                 <div class="border rounded-xl p-3 bg-rose-50/50 space-y-2">
                     <h4 class="font-bold text-rose-900 border-b pb-1 text-xs">تكاليف ومصروفات التشغيل:</h4>
                     <div class="flex justify-between text-xs">
                         <span>إجمالي المصروفات الإدارية والعمومية:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalExpenses, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalExpenses, 3) }} JOD</span>
                     </div>
                 </div>
             </div>
             <div class="p-3 bg-[#1F2E4A] text-white rounded-xl flex justify-between items-center text-sm font-bold">
                 <span>صافي الربح / الخسارة عن الفترة:</span>
-                <span class="font-mono text-base text-emerald-400">{{ number_format($netProfit, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                <span class="font-mono text-base text-emerald-400">{{ number_format($netProfit, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
             </div>
         </div>
 
@@ -190,15 +190,15 @@
                     <h4 class="font-bold text-[#1F2E4A] border-b pb-1 text-xs">الأصول (الموجودات):</h4>
                     <div class="flex justify-between text-xs py-1 border-b">
                         <span>الصندوق والبنوك والسيولة:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.4, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.4, 3) }} JOD</span>
                     </div>
                     <div class="flex justify-between text-xs py-1 border-b">
                         <span>المخزون السلعي والبضائع:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.4, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.4, 3) }} JOD</span>
                     </div>
                     <div class="flex justify-between text-xs py-1">
                         <span>ذمم العملاء والمدينين:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.2, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalAssets * 0.2, 3) }} JOD</span>
                     </div>
                 </div>
 
@@ -206,11 +206,11 @@
                     <h4 class="font-bold text-rose-900 border-b pb-1 text-xs">الخصوم وحقوق الملكية:</h4>
                     <div class="flex justify-between text-xs py-1 border-b">
                         <span>ذمم الموردين والدائنين:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalLiabilities * 0.6, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalLiabilities * 0.6, 3) }} JOD</span>
                     </div>
                     <div class="flex justify-between text-xs py-1 border-b">
                         <span>أمانات الضمان والالتزامات:</span>
-                        <span class="font-mono font-bold">{{ number_format($totalLiabilities * 0.4, 2) }} JOD</span>
+                        <span class="font-mono font-bold">{{ number_format($totalLiabilities * 0.4, 3) }} JOD</span>
                     </div>
                     <div class="flex justify-between text-xs py-1">
                         <span>رأس المال والأرباح المبقاة:</span>

@@ -88,7 +88,7 @@
                         <td class="p-2 border font-sans">{{ $chk->due_date }}</td>
                         <td class="p-2 border font-sans">{{ $chk->bank_name }}</td>
                         <td class="p-2 border font-sans font-bold">عميل تجاري</td>
-                        <td class="p-2 border font-bold text-[#1F2E4A]">{{ number_format($chk->amount, 2) }}</td>
+                        <td class="p-2 border font-bold text-[#1F2E4A]">{{ number_format($chk->amount, 3) }}</td>
                         <td class="p-2 border font-sans">{{ $chk->currency }}</td>
                         <td class="p-2 border font-sans">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">برسم التحصيل</span>

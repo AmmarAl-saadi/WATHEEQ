@@ -38,7 +38,7 @@
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-500 block">إجمالي المبيعات الخاضعة للضريبة</span>
             <div class="text-2xl font-black text-[#1F2E4A] font-mono">
-                {{ number_format($totalSalesTaxable, 2) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                {{ number_format($totalSalesTaxable, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <div class="text-[11px] text-gray-400 font-medium">قاعدة احتساب ضريبة المبيعات 16%</div>
         </div>
@@ -47,7 +47,7 @@
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-500 block">ضريبة المخرجات المحصلة (16%)</span>
             <div class="text-2xl font-black text-blue-700 font-mono">
-                {{ number_format($outputTax, 2) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                {{ number_format($outputTax, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <div class="text-[11px] text-gray-400 font-medium">الضريبة المقيدة على فواتير البيع للعملاء</div>
         </div>
@@ -56,7 +56,7 @@
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-500 block">ضريبة المدخلات القابلة للخصم</span>
             <div class="text-2xl font-black text-emerald-700 font-mono">
-                {{ number_format($inputTax, 2) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                {{ number_format($inputTax, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <div class="text-[11px] text-gray-400 font-medium">الضريبة المدفوعة للموردين على المشتريات</div>
         </div>
@@ -139,9 +139,9 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">1</td>
                             <td class="py-2.5 px-3 border border-gray-200 font-bold">المبيعات المحلية للسلع والخدمات الخاضعة للنسبة العامة</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-bold border border-gray-200">{{ number_format($totalSalesTaxable, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-bold border border-gray-200">{{ number_format($totalSalesTaxable, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-blue-700 border border-gray-200">{{ number_format($outputTax, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black text-blue-700 border border-gray-200">{{ number_format($outputTax, 3) }}</td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">2</td>
@@ -160,16 +160,16 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">4</td>
                             <td class="py-2.5 px-3 border border-gray-200">المبيعات المعفاة من الضريبة العامة على المبيعات</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalSalesExempt, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalSalesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">معفاة</td>
                             <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
                         </tr>
                         <tr class="bg-blue-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">A</td>
                             <td class="py-2.5 px-3 border border-gray-300">مجموع المبيعات وضريبة المخرجات المستحقة (البنود 1 + 2 + 3 + 4)</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black border border-gray-300">{{ number_format($totalSalesTaxable + $totalSalesExempt, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black border border-gray-300">{{ number_format($totalSalesTaxable + $totalSalesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">—</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-blue-800 border border-gray-300">{{ number_format($outputTax, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black text-blue-800 border border-gray-300">{{ number_format($outputTax, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                         </tr>
 
                         <!-- Header Group 2: المشتريات وضريبة المدخلات -->
@@ -181,9 +181,9 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">5</td>
                             <td class="py-2.5 px-3 border border-gray-200 font-bold">المشتريات المحلية والمستوردات الخاضعة للنسبة العامة (16%)</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-bold border border-gray-200">{{ number_format($totalPurchasesTaxable, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-bold border border-gray-200">{{ number_format($totalPurchasesTaxable, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-emerald-700 border border-gray-200">{{ number_format($inputTax, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black text-emerald-700 border border-gray-200">{{ number_format($inputTax, 3) }}</td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">6</td>
@@ -195,16 +195,16 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">7</td>
                             <td class="py-2.5 px-3 border border-gray-200">المشتريات غير الخاضعة للضريبة أو المعفاة</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalPurchasesExempt, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalPurchasesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">معفاة</td>
                             <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
                         </tr>
                         <tr class="bg-emerald-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">B</td>
                             <td class="py-2.5 px-3 border border-gray-300">مجموع المشتريات وضريبة المدخلات القابلة للخصم (البنود 5 + 6 + 7)</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black border border-gray-300">{{ number_format($totalPurchasesTaxable + $totalPurchasesExempt, 2) }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black border border-gray-300">{{ number_format($totalPurchasesTaxable + $totalPurchasesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">—</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-emerald-800 border border-gray-300">{{ number_format($inputTax, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-left font-mono font-black text-emerald-800 border border-gray-300">{{ number_format($inputTax, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                         </tr>
 
                         <!-- Final Calculation Summary -->
@@ -216,7 +216,7 @@
                             <td class="py-3 px-3 border border-gray-400 text-left font-mono text-xs text-gray-500">—</td>
                             <td class="py-3 px-3 border border-gray-400 text-center font-mono text-xs text-gray-500">—</td>
                             <td class="py-3 px-3 border border-gray-400 text-left font-mono font-black text-base {{ $isPayable ? 'text-[#1F2E4A]' : 'text-emerald-700' }}">
-                                {{ number_format($netTaxPayable, 2) }} {{ $tenant->currency ?? 'JOD' }}
+                                {{ number_format($netTaxPayable, 3) }} {{ $tenant->currency ?? 'JOD' }}
                             </td>
                         </tr>
                     </tbody>
@@ -273,9 +273,9 @@
                                 <td class="py-2.5 px-3 font-mono font-bold text-[#1F2E4A]">#{{ $inv->id }}</td>
                                 <td class="py-2.5 px-3 font-mono text-gray-600">{{ substr($inv->created_at, 0, 10) }}</td>
                                 <td class="py-2.5 px-3 font-bold text-gray-900">عميل تجاري نقدي</td>
-                                <td class="py-2.5 px-3 text-left font-mono font-bold text-gray-800">{{ number_format($inv->subtotal, 2) }}</td>
-                                <td class="py-2.5 px-3 text-left font-mono font-bold text-blue-700">+{{ number_format($inv->tax_total, 2) }}</td>
-                                <td class="py-2.5 px-3 text-left font-mono font-black text-gray-900">{{ number_format($inv->grand_total, 2) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                                <td class="py-2.5 px-3 text-left font-mono font-bold text-gray-800">{{ number_format($inv->subtotal, 3) }}</td>
+                                <td class="py-2.5 px-3 text-left font-mono font-bold text-blue-700">+{{ number_format($inv->tax_total, 3) }}</td>
+                                <td class="py-2.5 px-3 text-left font-mono font-black text-gray-900">{{ number_format($inv->grand_total, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                                 <td class="py-2.5 px-3 text-center">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                         معتمدة ضريبياً
@@ -304,7 +304,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
                     <span class="text-xs font-bold text-gray-600 block">1. ضريبة الدخل المستقطعة من رواتب الموظفين:</span>
-                    <div class="text-xl font-black text-[#1F2E4A] font-mono">{{ number_format($salaryTaxWithholding, 2) }} {{ $tenant->currency ?? 'JOD' }}</div>
+                    <div class="text-xl font-black text-[#1F2E4A] font-mono">{{ number_format($salaryTaxWithholding, 3) }} {{ $tenant->currency ?? 'JOD' }}</div>
                     <p class="text-[11px] text-gray-500">بموجب شرائح الإعفاءات الضريبية الشخصية والعائلية للموظفين في نظام HR.</p>
                 </div>
 

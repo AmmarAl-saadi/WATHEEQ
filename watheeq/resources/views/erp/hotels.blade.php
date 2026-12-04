@@ -50,7 +50,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">إجمالي إيرادات النزلاء المفتوحة</div>
-            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format($totalRevenue ?? 1250.00, 2) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format($totalRevenue ?? 1250.00, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">ذمم فندقية جارية</div>
         </div>
     </div>

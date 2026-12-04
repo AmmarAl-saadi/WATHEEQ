@@ -28,17 +28,17 @@
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">إجمالي الذمم المدينة (مستحقة لدى العملاء)</span>
-            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalCustomerDebt, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalCustomerDebt, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">حقوق مالية مستحقة للمنشأة</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">إجمالي الذمم الدائنة (مطلوبة للموردين)</span>
-            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalSupplierDebt, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalSupplierDebt, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">التزامات واجبة السداد</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-xs font-semibold text-gray-500">صافي الموقف المالي للذمم</span>
-            <h3 class="text-2xl font-black text-gray-900 mt-1">{{ number_format($totalCustomerDebt - $totalSupplierDebt, 2) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-gray-900 mt-1">{{ number_format($totalCustomerDebt - $totalSupplierDebt, 3) }} <span class="text-xs font-bold text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">الفارق بين المستحقات والالتزامات</p>
         </div>
     </div>
@@ -92,9 +92,9 @@
                             <span class="text-[10px] text-gray-400">{{ $c->email ?? '' }}</span>
                         </td>
                         <td class="py-3.5 px-4 font-mono text-gray-500">{{ $c->tax_id ?? 'غير مسجل' }}</td>
-                        <td class="py-3.5 px-4 font-mono text-gray-600">{{ number_format($c->credit_limit, 2) }} {{ $tenant->currency }}</td>
+                        <td class="py-3.5 px-4 font-mono text-gray-600">{{ number_format($c->credit_limit, 3) }} {{ $tenant->currency }}</td>
                         <td class="py-3.5 px-4 text-left font-mono font-black text-sm {{ $c->balance > 0 ? 'text-[#1F2E4A]' : 'text-gray-700' }}">
-                            {{ number_format($c->balance, 2) }} {{ $tenant->currency }}
+                            {{ number_format($c->balance, 3) }} {{ $tenant->currency }}
                         </td>
                         <td class="py-3.5 px-4 text-center no-print">
                             <button type="button" onclick="openStatementModal({{ json_encode($c) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">

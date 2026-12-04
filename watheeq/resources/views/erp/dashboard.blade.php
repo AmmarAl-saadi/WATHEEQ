@@ -105,21 +105,21 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm relative overflow-hidden">
             <span class="text-xs font-semibold text-gray-500">السيولة النقدية والبنكية</span>
-            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalCashBank, 2) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-[#1F2E4A] mt-1">{{ number_format($totalCashBank, 3) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">الصندوق الرئيسي + البنك العربي</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#1F2E4A]"></div>
         </div>
 
         <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm relative overflow-hidden">
             <span class="text-xs font-semibold text-gray-500">الذمم المدينة (حقوق الزبائن)</span>
-            <h3 class="text-2xl font-black text-gray-800 mt-1">{{ number_format($totalReceivables, 2) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-gray-800 mt-1">{{ number_format($totalReceivables, 3) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">مستحقة لدى العملاء</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-blue-600"></div>
         </div>
 
         <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm relative overflow-hidden">
             <span class="text-xs font-semibold text-gray-500">الذمم الدائنة (التزامات للموردين)</span>
-            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalPayables, 2) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
+            <h3 class="text-2xl font-black text-red-600 mt-1">{{ number_format($totalPayables, 3) }} <span class="text-xs text-[#1F2E4A]">{{ $tenant->currency }}</span></h3>
             <p class="text-[10px] text-gray-400 mt-1">واجبة السداد للموردين</p>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-red-600"></div>
         </div>

@@ -79,7 +79,7 @@
                     @if($t->current_order_total > 0)
                         <div class="mt-3 pt-2 border-t border-rose-200 flex justify-between items-center text-xs font-mono font-bold text-rose-800">
                             <span>الحساب:</span>
-                            <span>{{ number_format($t->current_order_total, 2) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                            <span>{{ number_format($t->current_order_total, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                         </div>
                     @endif
                 </div>
