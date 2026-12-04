@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="font-sans">
+@php($watheeqLocale = app()->getLocale() === 'en' ? 'en' : 'ar')
+<html lang="{{ $watheeqLocale }}" dir="{{ $watheeqLocale === 'ar' ? 'rtl' : 'ltr' }}" class="font-sans">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -361,11 +362,11 @@
                     </div>
                 </div>
 
-                <!-- Language Switcher Toggle (AR / EN) -->
-                <button type="button" onclick="toggleLanguage()" id="langToggleBtn" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="تبديل اللغة / Switch Language">
+                <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
+                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="تبديل اللغة / Switch Language" rel="nofollow">
                     <span class="text-xs">🌐</span>
-                    <span id="langLabel">English</span>
-                </button>
+                    <span id="langLabel">{{ app()->getLocale() === 'en' ? 'العربية' : 'English' }}</span>
+                </a>
 
                 <!-- Admin Panel Direct Shortcut -->
                 @if(($currentUser->role ?? '') === 'admin')
@@ -623,12 +624,6 @@
         };
 
         // Client-Side Bilingual Toggle Engine (AR / EN)
-        function toggleLanguage() {
-            var currentLang = localStorage.getItem('watheeq_lang') || 'ar';
-            var newLang = currentLang === 'ar' ? 'en' : 'ar';
-            localStorage.setItem('watheeq_lang', newLang);
-            applyLanguage(newLang);
-        }
 
         const watheeqDict = {
             'الواجهة الرئيسية': 'Dashboard',
@@ -698,12 +693,10 @@
             });
         }
 
-        // Initialize saved language preference on page load
+        // §16-02: the locale is decided by the server (session); the small
+        // navigation dictionary only mirrors it so the header links match.
         (function() {
-            var savedLang = localStorage.getItem('watheeq_lang') || 'ar';
-            if (savedLang === 'en') {
-                applyLanguage('en');
-            }
+            applyLanguage('{{ app()->getLocale() === 'en' ? 'en' : 'ar' }}');
         })();
     </script>
 </body>

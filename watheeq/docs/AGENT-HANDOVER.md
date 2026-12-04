@@ -22,10 +22,11 @@
 13. **`W-24` / §04-05 (v7.2)** — `JoFotaraService::fetchSubmissionStatus()` + `POST /jofotara/{id}/reconcile`; the hub lists `uncertain` / `dead` / `rejected` rows with a reconcile action. Resend only after a 404 confirmation.
 14. **§02-04 (v7.2)** — `/fiscal-calendar`: create/close/reopen periods and close the year; `PeriodGuard` now has a writer for the table it reads.
 15. **§14 (v7.2)** — `/api/v1` gains journals, tax-declarations, payroll-runs, projects, fiscal-periods, jofotara-submissions; uniform `meta` paging and `X-Correlation-Id`.
+17. **§16-02 (v7.4)** — the locale is server-side: `GET /language/{ar|en}` stores it in the session, `SetLocaleMiddleware` applies it, the layout sets `lang`/`dir` from it, and the dashboard is fully translated via `lang/{en,ar}/dashboard.php`. `LocaleTest` fails on any key missing from either catalogue. The browser-only `localStorage` switcher is gone.
 16. **§16-01 (v7.3)** — executive dashboard rebuilt to the visual appendix: sales, gross profit, net profit, receivables, cash and inventory cards; six-month sales series; project profitability (contract/expected/gross/margin + completion, budget consumed, cash collected); action centre (upcoming cheques, low stock, rejected invoices). Figures live in `app/Services/Reporting/DashboardMetricsService.php`.
 
 ## 3. What You Need to Do Next (In Priority Order)
-1. **`CT-05` / §16-02 (bilingual depth):** navigation is translated; page bodies, tables, forms and printed documents are still Arabic-only and `dir` is hard-coded RTL in the layout. Do one view family at a time and add a test that `__()` keys exist in both catalogues.
+1. **`CT-05` / §16-02 (bilingual depth):** the dashboard is fully translated and the layout direction follows the session locale. Remaining Arabic-only: invoices, vouchers, journals, contacts, products, accounts, reports, taxes, JoFotara, POS, HR, projects, admin and printed documents. Convert one view family at a time: add `lang/{en,ar}/<screen>.php`, replace literals with `__('<screen>.<key>')`, and add the catalogue to `LocaleTest::CATALOGUES`.
 2. **§03-05 / §03-03 (tax evidence):** `tax_transactions` snapshots per issued document, input-tax recoverability flag, customs evidence store.
 3. **§06-01 (procurement front end):** `purchase_requisitions`, `rfqs`, `supplier_quotes` do not exist.
 4. **§09-02 (statutory payroll):** `payroll_rules` is still unread; move SSC caps and income-tax bands into the table.
@@ -34,7 +35,7 @@
 7. **Non-code items `N-01`…`N-07`:** legal matrix, accountant sign-off, independent security review, live ISTD acceptance, stakeholder sign-off — these need people, not commits.
 
 ## 4. Mandatory Delivery Steps After Making Changes
-1. `cd watheeq; php artisan test` — currently **88 passed / 499 assertions**.
+1. `cd watheeq; php artisan test` — currently **95 passed / 748 assertions**.
 2. `php artisan view:cache` then `php artisan view:clear` (catches Blade syntax errors).
 3. Commit and push to `main`.
 4. Build `watheeq_live_update_vX.Y.zip` from `watheeq/` **excluding** `.git`, `node_modules`, `tests`, `vendor`, `phpunit.xml`, `.phpunit.result.cache` and `.env*`.

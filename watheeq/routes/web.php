@@ -152,6 +152,9 @@ Route::get('/customizer', [\App\Http\Controllers\AdminController::class, 'index'
 Route::post('/customizer', [\App\Http\Controllers\AdminController::class, 'updateCustomizer'])->middleware($can('admin.manage'))->name('erp.customizer.update');
 Route::get('/stream', [ErpController::class, 'stream'])->middleware($can('dashboard.view'))->name('erp.stream');
 
+// §16-02 Bilingual UI: the locale is a server-side decision, not a browser-only swap.
+Route::get('/language/{locale}', [\App\Http\Controllers\LocaleController::class, 'switch'])->middleware($can('dashboard.view'))->name('erp.language.switch');
+
 // Jordan National E-Invoicing System (JoFotara / ISTD)
 Route::get('/jofotara', [\App\Http\Controllers\JoFotaraController::class, 'hub'])->middleware($can('jofotara.view'))->name('erp.jofotara.hub');
 Route::post('/jofotara/settings', [\App\Http\Controllers\JoFotaraController::class, 'updateSettings'])->middleware($can('jofotara.manage'))->name('erp.jofotara.settings.update');

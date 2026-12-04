@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'لوحة المدير التنفيذية | وثيق ERP')
+@section('title', __('dashboard.title') . ' | وثيق ERP')
 
 @section('content')
 <div class="space-y-6">
@@ -8,54 +8,54 @@
     {{-- Executive header --}}
     <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
-            <h1 class="text-lg font-black text-[#1F2E4A]">لوحة المدير التنفيذية</h1>
-            <p class="text-[11px] text-gray-500 mt-0.5">Executive dashboard · {{ $tenant->name ?? '' }} · {{ now()->translatedFormat('d F Y') }}</p>
+            <h1 class="text-lg font-black text-[#1F2E4A]">{{ __('dashboard.title') }}</h1>
+            <p class="text-[11px] text-gray-500 mt-0.5">{{ $tenant->name ?? '' }} · {{ now()->translatedFormat('d F Y') }}</p>
         </div>
         <div class="flex items-center gap-2 text-[11px] font-bold">
-            <span class="px-2.5 py-1 rounded bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ $currency }} · 3 decimals</span>
-            <span class="px-2.5 py-1 rounded bg-[#F8F9FA] text-gray-600 border border-[#CED4DA]">آخر تحديث: {{ now()->format('H:i') }}</span>
+            <span class="px-2.5 py-1 rounded bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ __('dashboard.currency_note', ['currency' => $currency]) }}</span>
+            <span class="px-2.5 py-1 rounded bg-[#F8F9FA] text-gray-600 border border-[#CED4DA]">{{ __('dashboard.updated') }}: {{ now()->format('H:i') }}</span>
         </div>
     </div>
 
     {{-- Six KPI cards: Sales, Gross profit, Net profit, Receivables, Cash, Inventory --}}
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <a href="{{ route('erp.invoices') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
-            <span class="text-[11px] font-semibold text-gray-500 block">المبيعات · Sales</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.sales') }}</span>
             <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono">{{ number_format($totalSales, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#1F2E4A]"></div>
         </a>
 
         <div class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden">
-            <span class="text-[11px] font-semibold text-gray-500 block">الربح الإجمالي · Gross profit</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.gross_profit') }}</span>
             <h3 class="text-xl font-black text-blue-700 mt-1 font-mono">{{ number_format($grossProfit, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-blue-600"></div>
         </div>
 
         <div class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden">
-            <span class="text-[11px] font-semibold text-gray-500 block">صافي الربح · Net profit</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.net_profit') }}</span>
             <h3 class="text-xl font-black {{ $netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1 font-mono">{{ number_format($netProfit, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 {{ $netProfit >= 0 ? 'bg-emerald-600' : 'bg-rose-600' }}"></div>
         </div>
 
         <a href="{{ route('erp.reports.aging') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
-            <span class="text-[11px] font-semibold text-gray-500 block">الذمم المدينة · Receivables</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.receivables') }}</span>
             <h3 class="text-xl font-black text-gray-800 mt-1 font-mono">{{ number_format($totalReceivables, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-sky-600"></div>
         </a>
 
         <a href="{{ route('erp.accounts') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
-            <span class="text-[11px] font-semibold text-gray-500 block">النقدية · Cash</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.cash') }}</span>
             <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono">{{ number_format($totalCashBank, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
         </a>
 
         <a href="{{ route('erp.products') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
-            <span class="text-[11px] font-semibold text-gray-500 block">المخزون · Inventory</span>
+            <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.inventory') }}</span>
             <h3 class="text-xl font-black text-purple-700 mt-1 font-mono">{{ number_format($inventoryValue, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-purple-600"></div>
@@ -68,8 +68,8 @@
         <div class="xl:col-span-2 bg-white rounded-xl border border-[#CED4DA] shadow-sm p-5 space-y-4">
             <div class="flex justify-between items-start border-b border-[#CED4DA] pb-3">
                 <div>
-                    <h2 class="text-sm font-black text-[#1F2E4A]">المبيعات الشهرية · Monthly sales</h2>
-                    <p class="text-[11px] text-gray-500">آخر ستة أشهر من فواتير المبيعات المرحّلة</p>
+                    <h2 class="text-sm font-black text-[#1F2E4A]">{{ __('dashboard.monthly.title') }}</h2>
+                    <p class="text-[11px] text-gray-500">{{ __('dashboard.monthly.subtitle') }}</p>
                 </div>
                 <span class="text-[11px] font-mono font-bold text-[#1F2E4A]">{{ number_format(array_sum(array_column($monthlySales, 'value')), 3) }} {{ $currency }}</span>
             </div>
@@ -90,14 +90,14 @@
         {{-- Action centre --}}
         <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-5 space-y-3">
             <div class="border-b border-[#CED4DA] pb-3">
-                <h2 class="text-sm font-black text-[#1F2E4A]">مركز التنبيهات · Action center</h2>
-                <p class="text-[11px] text-gray-500">شيكات مستحقة · مخزون منخفض · فواتير مرفوضة</p>
+                <h2 class="text-sm font-black text-[#1F2E4A]">{{ __('dashboard.actions.title') }}</h2>
+                <p class="text-[11px] text-gray-500">{{ __('dashboard.actions.subtitle') }}</p>
             </div>
 
             {{-- Upcoming cheques --}}
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-bold text-gray-700">شيكات قادمة الاستحقاق</span>
+                    <span class="text-[11px] font-bold text-gray-700">{{ __('dashboard.actions.cheques') }}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">{{ $upcomingCheques->count() }}</span>
                 </div>
                 @forelse($upcomingCheques as $chq)
@@ -107,21 +107,21 @@
                         <span class="font-mono text-gray-400">{{ $chq->due_date }}</span>
                     </a>
                 @empty
-                    <p class="text-[11px] text-gray-400">لا توجد شيكات مستحقة قريباً.</p>
+                    <p class="text-[11px] text-gray-400">{{ __('dashboard.actions.no_cheques') }}</p>
                 @endforelse
             </div>
 
             <div class="border-t border-[#CED4DA] pt-2 space-y-1.5">
                 <a href="{{ route('erp.products') }}" class="flex items-center justify-between text-[11px] p-1.5 rounded hover:bg-amber-50">
-                    <span class="font-bold text-gray-700">أصناف وصلت حد الطلب</span>
+                    <span class="font-bold text-gray-700">{{ __('dashboard.actions.low_stock') }}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">{{ $lowStockCount }}</span>
                 </a>
                 <a href="{{ route('erp.jofotara.hub') }}" class="flex items-center justify-between text-[11px] p-1.5 rounded hover:bg-rose-50">
-                    <span class="font-bold text-gray-700">فواتير مرفوضة من الفوترة الوطنية</span>
+                    <span class="font-bold text-gray-700">{{ __('dashboard.actions.rejected') }}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rejectedInvoiceCount > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-600' }}">{{ $rejectedInvoiceCount }}</span>
                 </a>
                 <a href="{{ route('erp.reports') }}" class="flex items-center justify-between text-[11px] p-1.5 rounded hover:bg-gray-50">
-                    <span class="font-bold text-gray-700">ذمم الموردين المستحقة</span>
+                    <span class="font-bold text-gray-700">{{ __('dashboard.actions.payables') }}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 font-mono">{{ number_format($totalPayables, 3) }}</span>
                 </a>
             </div>
@@ -132,31 +132,31 @@
     <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-5 space-y-4">
         <div class="flex justify-between items-start border-b border-[#CED4DA] pb-3">
             <div>
-                <h2 class="text-sm font-black text-[#1F2E4A]">ربحية المشروع · Project profitability</h2>
-                <p class="text-[11px] text-gray-500">قيمة العقد والتكلفة المتوقعة والأداء الفعلي</p>
+                <h2 class="text-sm font-black text-[#1F2E4A]">{{ __('dashboard.project.title') }}</h2>
+                <p class="text-[11px] text-gray-500">{{ __('dashboard.project.subtitle') }}</p>
             </div>
-            <a href="{{ route('erp.projects') }}" class="text-[11px] font-bold text-[#1F2E4A] underline">كل المشاريع</a>
+            <a href="{{ route('erp.projects') }}" class="text-[11px] font-bold text-[#1F2E4A] underline">{{ __('dashboard.project.all') }}</a>
         </div>
 
         @if($project)
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
-                    <span class="text-[10px] font-semibold text-gray-500 block">قيمة العقد · Contract</span>
+                    <span class="text-[10px] font-semibold text-gray-500 block">{{ __('dashboard.project.contract') }}</span>
                     <span class="text-base font-black font-mono text-[#1F2E4A]">{{ number_format($project['contract_value'], 3) }}</span>
                     <span class="text-[10px] text-gray-400">{{ $currency }}</span>
                 </div>
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
-                    <span class="text-[10px] font-semibold text-gray-500 block">التكلفة المتوقعة · Expected cost</span>
+                    <span class="text-[10px] font-semibold text-gray-500 block">{{ __('dashboard.project.expected_cost') }}</span>
                     <span class="text-base font-black font-mono text-gray-800">{{ number_format($project['expected_cost'], 3) }}</span>
                     <span class="text-[10px] text-gray-400">{{ $currency }}</span>
                 </div>
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
-                    <span class="text-[10px] font-semibold text-gray-500 block">الربح الإجمالي · Gross profit</span>
+                    <span class="text-[10px] font-semibold text-gray-500 block">{{ __('dashboard.project.gross_profit') }}</span>
                     <span class="text-base font-black font-mono text-emerald-700">{{ number_format($project['gross_profit'], 3) }}</span>
                     <span class="text-[10px] text-gray-400">{{ $currency }}</span>
                 </div>
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
-                    <span class="text-[10px] font-semibold text-gray-500 block">هامش الربح · Margin</span>
+                    <span class="text-[10px] font-semibold text-gray-500 block">{{ __('dashboard.project.margin') }}</span>
                     <span class="text-base font-black font-mono text-[#1F2E4A]">{{ $project['margin'] }}%</span>
                     <span class="text-[10px] text-gray-400">{{ $project['code'] ?? '' }}</span>
                 </div>
@@ -165,7 +165,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
                 <div>
                     <div class="flex justify-between text-[11px] font-bold mb-1">
-                        <span class="text-gray-700">نسبة الإنجاز · Completion</span>
+                        <span class="text-gray-700">{{ __('dashboard.project.completion') }}</span>
                         <span class="font-mono">{{ $project['completion'] }}%</span>
                     </div>
                     <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
@@ -174,7 +174,7 @@
                 </div>
                 <div>
                     <div class="flex justify-between text-[11px] font-bold mb-1">
-                        <span class="text-gray-700">المستهلك من الموازنة · Budget consumed</span>
+                        <span class="text-gray-700">{{ __('dashboard.project.budget_consumed') }}</span>
                         <span class="font-mono">{{ $project['budget_consumed'] }}%</span>
                     </div>
                     <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
@@ -183,7 +183,7 @@
                 </div>
                 <div>
                     <div class="flex justify-between text-[11px] font-bold mb-1">
-                        <span class="text-gray-700">النقد المحصل · Cash collected</span>
+                        <span class="text-gray-700">{{ __('dashboard.project.cash_collected') }}</span>
                         <span class="font-mono">{{ $project['cash_collected'] }}%</span>
                     </div>
                     <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
@@ -193,39 +193,39 @@
             </div>
             <p class="text-[10px] text-gray-400">{{ $project['name'] }}</p>
         @else
-            <p class="text-[11px] text-gray-500 py-3">لا توجد مشاريع مسجّلة لهذه المنشأة بعد. أضف مشروعاً من شاشة المشاريع لتظهر هنا قيمة العقد والتكلفة والهامش.</p>
+            <p class="text-[11px] text-gray-500 py-3">{{ __('dashboard.project.empty') }}</p>
         @endif
     </div>
 
     {{-- Quick action tiles --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">فاتورة مبيعات</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">إصدار ضريبي</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.sale_invoice') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.sale_invoice_sub') }}</span>
         </a>
         <a href="{{ route('erp.invoices.editor', ['type' => 'purchase']) }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">فاتورة مشتريات</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">توريد مخزون</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.purchase_invoice') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.purchase_invoice_sub') }}</span>
         </a>
         <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">سند قبض</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">مقبوضات واردة</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.receipt_voucher') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.receipt_voucher_sub') }}</span>
         </a>
         <a href="{{ route('erp.vouchers.editor', ['type' => 'payment']) }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">سند دفع</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">دفعات موردين</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.payment_voucher') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.payment_voucher_sub') }}</span>
         </a>
         <a href="{{ route('erp.vouchers.payment_editor') }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">سند صرف</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">مصاريف عامة</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.expense_voucher') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.expense_voucher_sub') }}</span>
         </a>
         <a href="{{ route('erp.phonebook') }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">دليل الهاتف</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">العملاء والموردين</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.phonebook') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.phonebook_sub') }}</span>
         </a>
         <a href="{{ route('erp.notepad') }}" class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] hover:shadow transition flex flex-col items-center text-center">
-            <span class="text-xs font-bold text-gray-800">المفكرة</span>
-            <span class="text-[11px] text-gray-500 font-medium mt-1">ملاحظات ومواعيد</span>
+            <span class="text-xs font-bold text-gray-800">{{ __('dashboard.quick.notepad') }}</span>
+            <span class="text-[11px] text-gray-500 font-medium mt-1">{{ __('dashboard.quick.notepad_sub') }}</span>
         </a>
     </div>
 
@@ -233,13 +233,13 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
         <div class="flex justify-between items-center border-b pb-3">
             <div>
-                <h3 class="text-sm font-bold text-[#1F2E4A]">المؤشر المالي العام (المبيعات مقابل المصروفات والمشتريات)</h3>
-                <p class="text-xs text-gray-400">رسم بياني تحليلي لمقارنة الحركات المالية المعتمدة في النظام</p>
+                <h3 class="text-sm font-bold text-[#1F2E4A]">{{ __('dashboard.compare.title') }}</h3>
+                <p class="text-xs text-gray-400">{{ __('dashboard.compare.subtitle') }}</p>
             </div>
             <div class="flex items-center gap-4 text-xs font-bold">
-                <span class="flex items-center gap-1.5 text-blue-600"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> إجمالي المبيعات</span>
-                <span class="flex items-center gap-1.5 text-amber-600"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> مجموع المصروفات</span>
-                <span class="flex items-center gap-1.5 text-purple-600"><span class="w-3 h-3 rounded-sm bg-purple-600 inline-block"></span> إجمالي المشتريات</span>
+                <span class="flex items-center gap-1.5 text-blue-600"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> {{ __('dashboard.kpi.sales') }}</span>
+                <span class="flex items-center gap-1.5 text-amber-600"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> {{ __('dashboard.compare.expenses') }}</span>
+                <span class="flex items-center gap-1.5 text-purple-600"><span class="w-3 h-3 rounded-sm bg-purple-600 inline-block"></span> {{ __('dashboard.compare.purchases') }}</span>
             </div>
         </div>
 
@@ -252,8 +252,8 @@
         <div class="space-y-4 pt-2">
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-blue-700">إجمالي المبيعات المكتملة</span>
-                    <span class="font-mono">{{ number_format($totalSales, 3) }} {{ $tenant->currency }}</span>
+                    <span class="text-blue-700">{{ __('dashboard.compare.sales') }}</span>
+                    <span class="font-mono">{{ number_format($totalSales, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-blue-500 h-3.5 rounded-full" style="width: {{ $salesPct }}%"></div>
@@ -262,8 +262,8 @@
 
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-amber-700">مجموع المصروفات العمومية والتشغيلية</span>
-                    <span class="font-mono">{{ number_format($totalExpenses ?? 0, 3) }} {{ $tenant->currency }}</span>
+                    <span class="text-amber-700">{{ __('dashboard.compare.expenses') }}</span>
+                    <span class="font-mono">{{ number_format($totalExpenses ?? 0, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-amber-400 h-3.5 rounded-full" style="width: {{ $expensesPct }}%"></div>
@@ -272,8 +272,8 @@
 
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
-                    <span class="text-purple-700">إجمالي المشتريات وتوريدات المخزون</span>
-                    <span class="font-mono">{{ number_format($totalPayables, 3) }} {{ $tenant->currency }}</span>
+                    <span class="text-purple-700">{{ __('dashboard.compare.purchases') }}</span>
+                    <span class="font-mono">{{ number_format($totalPayables, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-purple-600 h-3.5 rounded-full" style="width: {{ $payablesPct }}%"></div>
