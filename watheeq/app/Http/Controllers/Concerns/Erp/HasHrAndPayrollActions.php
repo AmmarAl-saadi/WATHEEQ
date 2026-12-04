@@ -67,7 +67,10 @@ trait HasHrAndPayrollActions
                 ->select('payroll_run_lines.*')->get()
             : collect();
 
-        return view('erp.hr.payroll', compact('tenant', 'month', 'settings', 'preview', 'previewError', 'runs', 'runLines'));
+        $rules = \App\Services\Accounting\PayrollRules::history($tid);
+        $activeRule = \App\Services\Accounting\PayrollRules::effectiveFor($tid, $month);
+
+        return view('erp.hr.payroll', compact('tenant', 'month', 'settings', 'preview', 'previewError', 'runs', 'runLines', 'rules', 'activeRule'));
     }
 
 
@@ -93,6 +96,28 @@ trait HasHrAndPayrollActions
         }
 
         return redirect()->route('erp.hr.payroll')->with('success', 'تم حفظ نسب الضمان الاجتماعي وضريبة الدخل المعتمدة.');
+    }
+
+    /** §09-02: record a statutory payroll rule with the period it applies to. */
+    public function storePayrollRule(Request $request)
+    {
+        $v = $request->validate([
+            'rule_name' => 'required|string|max:120',
+            'employee_ssc_pct' => 'required|numeric|min:0|max:100',
+            'employer_ssc_pct' => 'required|numeric|min:0|max:100',
+            'ssc_cap' => 'nullable|numeric|min:0',
+            'effective_from' => 'required|date',
+            'effective_to' => 'nullable|date|after_or_equal:effective_from',
+        ]);
+
+        try {
+            \App\Services\Accounting\PayrollRules::store((int) $this->getTenant()->id, $v);
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.hr.payroll')
+            ->with('success', 'تم حفظ قاعدة الرواتب السارية؛ سيُحتسب المسير بها عن الأشهر الواقعة داخل مدتها.');
     }
 
     /** Post a previewed payroll month (run + lines + journal + audit, atomic). */

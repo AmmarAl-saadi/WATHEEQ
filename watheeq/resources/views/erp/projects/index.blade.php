@@ -217,6 +217,79 @@
     </div>
 </div>
 
+{{-- Project costs posted to the ledger (§10-03) --}}
+<div class="card border-0 shadow-sm mt-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-receipt-cutoff me-2"></i>كلف المشاريع المرحّلة إلى الدفاتر</span>
+        <span class="badge bg-primary">إجمالي الكلف المرحّلة: {{ number_format((float)($costsTotal ?? 0), 3) }} د.أ</span>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ route('erp.projects.costs.store', ['id' => $projects->first()->id ?? 0]) }}" id="projectCostForm" class="row g-2 align-items-end mb-3">
+            @csrf
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">المشروع</label>
+                <select name="__project" id="projectCostProject" class="form-select form-select-sm" onchange="document.getElementById('projectCostForm').action='/projects/'+this.value+'/costs'">
+                    @foreach($projects as $p)
+                        <option value="{{ $p->id }}">{{ $p->code }} — {{ $p->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">نوع الكلفة</label>
+                <select name="cost_type" class="form-select form-select-sm" required>
+                    <option value="material">مواد</option>
+                    <option value="labor">عمالة</option>
+                    <option value="subcontractor">مقاول باطن</option>
+                    <option value="expense">مصروف</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">المبلغ (د.أ)</label>
+                <input type="number" step="0.001" min="0.001" name="amount" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">التاريخ</label>
+                <input type="date" name="cost_date" value="{{ date('Y-m-d') }}" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">طريقة الدفع</label>
+                <select name="payment_method" class="form-select form-select-sm" required>
+                    <option value="cash">نقداً (صندوق)</option>
+                    <option value="bank">بنك</option>
+                    <option value="payable">على الحساب (دائن)</option>
+                    <option value="cheque">شيك صادر</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary btn-sm w-100 fw-bold">ترحيل</button>
+            </div>
+            <div class="col-12">
+                <input type="text" name="description" maxlength="500" class="form-control form-control-sm" placeholder="وصف الكلفة / المستفيد">
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light small"><tr><th>#</th><th>المشروع</th><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>القيد</th></tr></thead>
+                <tbody class="small">
+                    @forelse(($recentCosts ?? collect()) as $c)
+                        <tr>
+                            <td>{{ $c->id }}</td>
+                            <td>{{ $c->project_code }} — {{ $c->project_name }}</td>
+                            <td>{{ ['material' => 'مواد', 'labor' => 'عمالة', 'subcontractor' => 'مقاول باطن', 'expense' => 'مصروف'][$c->cost_type] ?? $c->cost_type }}</td>
+                            <td class="font-monospace">{{ number_format((float)$c->amount, 3) }}</td>
+                            <td>{{ $c->cost_date }}</td>
+                            <td class="font-monospace">{{ $c->journal_entry_id ? \Illuminate\Support\Facades\DB::table('journal_entries')->where('id', $c->journal_entry_id)->value('entry_no') : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-muted py-3">لا توجد كلف مرحّلة بعد.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <script>
 function openBoqModal(projectId, projectName) {
     alert("مشروع: " + projectName + "\nجدول الكميات مدمج تلقائياً مع فواتير المشتريات ومخزون المواد المخصصة للمشروع!");

@@ -55,11 +55,12 @@ class PayrollService
         if ($month > date('Y-m')) {
             throw new AccountingException('لا يمكن إعداد مسير رواتب لشهر مستقبلي.');
         }
-        if (!self::configured($tenantId)) {
+        if (!PayrollRules::configuredFor($tenantId, $month)) {
             throw new AccountingException('نسب الضمان الاجتماعي غير مضبوطة. أدخل نسبة الموظف ونسبة المنشأة المعتمدة من المحاسب القانوني أولاً.');
         }
 
-        $s = self::settings($tenantId);
+        // §09-02: statutory rules effective for THIS month, falling back to preferences.
+        $s = PayrollRules::settingsFor($tenantId, $month);
         $employees = DB::table('employees')->where('tenant_id', $tenantId)->where('status', 'active')->orderBy('id')->get();
         if ($employees->isEmpty()) {
             throw new AccountingException('لا يوجد موظفون نشطون في كشف الرواتب.');

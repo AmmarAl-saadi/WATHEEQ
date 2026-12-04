@@ -32,7 +32,12 @@ class PostingService
             throw new AccountingException('العميل/المورد غير موجود.');
         }
 
-        $calc = $this->calculate($tenantId, $v['items'], (float) $tenant->tax_rate,
+        // §03-05: the rate effective on the document date wins over today's tenant default,
+        // so a back-dated invoice cannot be taxed with a rate that only applies later.
+        $taxRule = TaxEngineService::resolveRule($tenantId, 'VAT', $date);
+        $effectiveRate = $taxRule ? (float) $taxRule->rate : (float) $tenant->tax_rate;
+
+        $calc = $this->calculate($tenantId, $v['items'], $effectiveRate,
             !empty($v['is_tax_inclusive']), (float) ($v['discount_total'] ?? 0));
 
         if ($type === 'sale' && $method === 'credit' && (float) $contact->credit_limit > 0
@@ -108,6 +113,9 @@ class PostingService
             ]);
 
             DocumentLifecycleService::markPosted($tenantId, 'invoices', $invoiceId);
+
+            // Freeze what was actually applied: the rule, the rate and the base of each rate group.
+            TaxSnapshotService::recordInvoice($tenantId, 'invoice_' . $type, $invoiceId, $calc['lines'], $date, $taxRule);
 
             if ($method === 'credit') {
                 DB::table('contacts')->where('id', $contact->id)->increment('balance', $calc['grand']);

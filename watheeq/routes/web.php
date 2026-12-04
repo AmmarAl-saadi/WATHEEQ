@@ -98,6 +98,7 @@ Route::post('/hr/employees', [ErpController::class, 'storeEmployee'])->middlewar
 Route::post('/hr/run-payroll', [ErpController::class, 'runPayrollExecution'])->middleware($can('hr.manage'))->name('erp.hr.run_payroll');
 Route::get('/hr/payroll', [ErpController::class, 'payroll'])->middleware($can('hr.view'))->name('erp.hr.payroll');
 Route::post('/hr/payroll/rates', [ErpController::class, 'savePayrollRates'])->middleware($can('hr.manage'))->name('erp.hr.payroll.rates');
+Route::post('/hr/payroll/rules', [ErpController::class, 'storePayrollRule'])->middleware($can('hr.manage'))->name('erp.hr.payroll.rules.store');
 Route::get('/hr/employee-editor/{id?}', [ErpController::class, 'employeeEditor'])->middleware($can('hr.view'))->name('erp.hr.employee_editor');
 Route::post('/hr/employee-editor', [ErpController::class, 'storeEmployeeEditor'])->middleware($can('hr.manage'))->name('erp.hr.employee_editor.store');
 Route::get('/hr/vouchers/{type?}', [ErpController::class, 'employeeVoucher'])->middleware($can('hr.view'))->name('erp.hr.employee_voucher');
@@ -199,6 +200,7 @@ Route::post('/vouchers/installments', [ErpController::class, 'storeInstallmentVo
 // Enterprise & Government-Grade Extensions (PDF Specification Baseline)
 Route::get('/projects', [ErpController::class, 'projects'])->middleware($can('projects.view'))->name('erp.projects');
 Route::post('/projects', [ErpController::class, 'storeProject'])->middleware($can('projects.manage'))->name('erp.projects.store');
+Route::post('/projects/{id}/costs', [ErpController::class, 'storeProjectCost'])->whereNumber('id')->middleware($can('projects.manage'))->name('erp.projects.costs.store');
 Route::get('/procurement/matching', [ErpController::class, 'threeWayMatching'])->middleware($can('purchasing.view'))->name('erp.procurement.matching');
 Route::post('/procurement/po', [ErpController::class, 'storePo'])->middleware($can('purchasing.create'))->name('erp.procurement.po.store');
 Route::post('/procurement/grn', [ErpController::class, 'storeGrn'])->middleware($can('purchasing.create'))->name('erp.procurement.grn.store');

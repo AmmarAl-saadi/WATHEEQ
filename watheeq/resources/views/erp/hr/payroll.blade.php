@@ -32,6 +32,45 @@
     </form>
 
     {{-- 2. Preview --}}
+    {{-- 1b. Statutory rules with effective dates (§09-02) --}}
+    <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm text-xs space-y-3">
+        <div class="flex justify-between items-center">
+            <h2 class="font-black text-sm text-[#1F2E4A]">قواعد الرواتب القانونية (سارية المفعول)</h2>
+            @if($activeRule)
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold">السارية عن {{ $month }}: {{ $activeRule->rule_name }} (موظف {{ rtrim(rtrim(number_format((float)$activeRule->employee_ssc_pct, 3), '0'), '.') }}% / منشأة {{ rtrim(rtrim(number_format((float)$activeRule->employer_ssc_pct, 3), '0'), '.') }}%)</span>
+            @else
+                <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">لا توجد قاعدة تغطي {{ $month }} — سيُستخدم ما هو محفوظ في النسب أعلاه.</span>
+            @endif
+        </div>
+        <form method="POST" action="{{ route('erp.hr.payroll.rules.store') }}" class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+            @csrf
+            <label class="col-span-2">اسم القاعدة<input name="rule_name" required maxlength="120" class="w-full border rounded px-2 py-1"></label>
+            <label>ضمان الموظف %<input type="number" step="0.001" name="employee_ssc_pct" required class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>ضمان المنشأة %<input type="number" step="0.001" name="employer_ssc_pct" required class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>سقف الاشتراك<input type="number" step="0.001" name="ssc_cap" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>سارية من<input type="date" name="effective_from" required class="w-full border rounded px-2 py-1"></label>
+            <label>سارية حتى<input type="date" name="effective_to" class="w-full border rounded px-2 py-1"></label>
+            <button class="bg-[#1F2E4A] text-white rounded px-3 py-1.5 font-bold">حفظ القاعدة</button>
+        </form>
+        <table class="w-full text-right">
+            <thead class="bg-gray-100 font-bold"><tr><th class="p-2">القاعدة</th><th>موظف %</th><th>منشأة %</th><th>السقف</th><th>من</th><th>حتى</th></tr></thead>
+            <tbody class="divide-y font-mono">
+                @forelse($rules as $r)
+                    <tr class="{{ $activeRule && $activeRule->id === $r->id ? 'bg-emerald-50' : '' }}">
+                        <td class="p-2 font-sans">{{ $r->rule_name }}</td>
+                        <td>{{ rtrim(rtrim(number_format((float)$r->employee_ssc_pct, 3), '0'), '.') }}</td>
+                        <td>{{ rtrim(rtrim(number_format((float)$r->employer_ssc_pct, 3), '0'), '.') }}</td>
+                        <td>{{ $r->ssc_cap === null ? 'بلا سقف' : number_format((float)$r->ssc_cap, 3) }}</td>
+                        <td>{{ $r->effective_from }}</td>
+                        <td>{{ $r->effective_to ?: 'سارية' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="p-3 text-center text-gray-400 font-sans">لم تُسجل قواعد قانونية بعد؛ النسب أعلاه هي المرجع.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
     <form method="GET" action="{{ route('erp.hr.payroll') }}" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm text-xs flex items-end gap-3">
         <label>الشهر<input type="month" name="month" value="{{ $month }}" class="border rounded px-2 py-1 font-mono"></label>
         <button class="px-4 py-1.5 bg-blue-600 text-white font-bold rounded-lg">معاينة المسير (بدون ترحيل)</button>

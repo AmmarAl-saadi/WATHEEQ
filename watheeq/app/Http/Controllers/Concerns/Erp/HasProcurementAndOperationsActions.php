@@ -752,10 +752,46 @@ trait HasProcurementAndOperationsActions
         $averageGrossMargin = $totalContractValue > 0 ? round(($totalGrossProfit / $totalContractValue) * 100, 1) : 0;
         $activeProjectsCount = $projects->where('status', 'in_progress')->count();
 
+        // §10-03: costs posted to the ledger, not hand-typed totals.
+        $recentCosts = collect();
+        $costsTotal = 0.0;
+        if (Schema::hasTable('project_costs')) {
+            $recentCosts = DB::table('project_costs as pc')
+                ->leftJoin('projects as p', 'p.id', '=', 'pc.project_id')
+                ->where('pc.tenant_id', $tenant->id)
+                ->orderByDesc('pc.id')
+                ->limit(20)
+                ->select('pc.*', 'p.name as project_name', 'p.code as project_code')
+                ->get();
+            $costsTotal = (float) DB::table('project_costs')->where('tenant_id', $tenant->id)->sum('amount');
+        }
+
         return view('erp.projects.index', compact(
             'projects', 'customers', 'totalContractValue', 'totalExpectedCost',
-            'totalActualCost', 'totalGrossProfit', 'averageGrossMargin', 'activeProjectsCount'
+            'totalActualCost', 'totalGrossProfit', 'averageGrossMargin', 'activeProjectsCount',
+            'recentCosts', 'costsTotal'
         ));
+    }
+
+    /** Post a project cost to the ledger (DR expense / CR cash|bank|payable) and update actual cost. */
+    public function storeProjectCost(Request $request, \App\Services\Projects\ProjectCostService $costs, $id)
+    {
+        $validated = $request->validate([
+            'cost_type' => 'required|in:material,labor,subcontractor,expense',
+            'amount' => 'required|numeric|min:0.001',
+            'cost_date' => 'required|date',
+            'payment_method' => 'required|in:cash,bank,payable,cheque',
+            'paid_to' => 'nullable|string|max:150',
+            'description' => 'nullable|string|max:500',
+        ]);
+
+        try {
+            $costs->add((int) $this->getTenant()->id, (int) $id, $validated);
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.projects')->with('success', 'تم ترحيل كلفة المشروع إلى دفتر اليومية وتحديث التكلفة الفعلية بنجاح!');
     }
 
 
