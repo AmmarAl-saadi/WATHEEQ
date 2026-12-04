@@ -6,15 +6,15 @@
 <div class="space-y-6">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm no-print">
         <div>
-            <h2 class="text-xl font-bold text-[#1F2E4A]">فواتير المبيعات والمشتريات الرسمية</h2>
-            <p class="text-xs text-gray-500">إصدار الفواتير الضريبية، السداد، ودعم الطباعة المباشرة على A4 أو طابعات الرول الحرارية (80mm)</p>
+            <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('فواتير المبيعات والمشتريات الرسمية') }}</h2>
+            <p class="text-xs text-gray-500">{{ t('إصدار الفواتير الضريبية، السداد، ودعم الطباعة المباشرة على A4 أو طابعات الرول الحرارية (80mm)') }}</p>
         </div>
         <div class="flex gap-2 flex-wrap">
             <a href="{{ route('erp.jofotara.hub') }}" class="px-4 py-2 bg-[#343A40] hover:bg-black text-white text-xs font-bold rounded-lg shadow transition">
-                الفوترة الوطنية (JoFotara)
+                {{ t('الفوترة الوطنية (JoFotara)') }}
             </a>
             <button onclick="document.getElementById('newInvoiceModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg shadow hover:bg-[#343A40]">
-                + تحرير فاتورة جديدة
+                {{ t('+ تحرير فاتورة جديدة') }}
             </button>
         </div>
     </div>
@@ -25,15 +25,15 @@
             <table class="w-full text-right text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
-                        <th class="py-3.5 px-4">رقم الفاتورة</th>
-                        <th class="py-3.5 px-4">نوع المستند</th>
-                        <th class="py-3.5 px-4">الطرف الثاني</th>
-                        <th class="py-3.5 px-4">التاريخ</th>
-                        <th class="py-3.5 px-4">وسيلة الدفع</th>
-                        <th class="py-3.5 px-4">الإجمالي شامل الضريبة</th>
-                        <th class="py-3.5 px-4">الحالة</th>
-                        <th class="py-3.5 px-4 text-center">الفوترة الوطنية (ISTD)</th>
-                        <th class="py-3.5 px-4 text-center">طباعة ومعاينة</th>
+                        <th class="py-3.5 px-4">{{ t('رقم الفاتورة') }}</th>
+                        <th class="py-3.5 px-4">{{ t('نوع المستند') }}</th>
+                        <th class="py-3.5 px-4">{{ t('الطرف الثاني') }}</th>
+                        <th class="py-3.5 px-4">{{ t('التاريخ') }}</th>
+                        <th class="py-3.5 px-4">{{ t('وسيلة الدفع') }}</th>
+                        <th class="py-3.5 px-4">{{ t('الإجمالي شامل الضريبة') }}</th>
+                        <th class="py-3.5 px-4">{{ t('الحالة') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ t('الفوترة الوطنية (ISTD)') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ t('طباعة ومعاينة') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 font-medium">
@@ -60,31 +60,31 @@
                             @if($inv->type === 'sale')
                                 @if(($inv->jofotara_status ?? '') === 'SUBMITTED')
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-700 text-white" title="{{ $inv->jofotara_uuid ?? '' }}">
-                                        معتمدة رسمياً (ISTD)
+                                        {{ t('معتمدة رسمياً (ISTD)') }}
                                     </span>
                                 @elseif(($inv->jofotara_status ?? '') === 'SIMULATED')
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300" title="{{ $inv->jofotara_message ?? 'وضع المحاكاة التجريبي' }}">
-                                        محاكاة تجريبية
+                                        {{ t('محاكاة تجريبية') }}
                                     </span>
                                 @elseif(($inv->jofotara_status ?? '') === 'CONNECTION_FAILED')
                                     <form action="{{ route('erp.invoices.jofotara.submit', $inv->id) }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition" title="{{ $inv->jofotara_message ?? 'تعذر الاتصال بخادم الضريبة، انقر لإعادة المحاولة' }}">
-                                            إعادة محاولة ↺
+                                            {{ t('إعادة محاولة ↺') }}
                                         </button>
                                     </form>
                                 @elseif(($inv->jofotara_status ?? '') === 'REJECTED')
                                     <form action="{{ route('erp.invoices.jofotara.submit', $inv->id) }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition" title="{{ $inv->jofotara_message ?? 'مرفوضة من الضريبة، انقر لإعادة الإرسال' }}">
-                                            مرفوضة ↺
+                                            {{ t('مرفوضة ↺') }}
                                         </button>
                                     </form>
                                 @else
                                     <form action="{{ route('erp.invoices.jofotara.submit', $inv->id) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 hover:bg-[#1F2E4A] text-[#1F2E4A] hover:text-white border border-[#1F2E4A]/30 transition" title="إرسال الفاتورة للاعتماد في نظام الفوترة الوطني الأردني">
-                                            اعتماد JoFotara
+                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 hover:bg-[#1F2E4A] text-[#1F2E4A] hover:text-white border border-[#1F2E4A]/30 transition" title="{{ t('إرسال الفاتورة للاعتماد في نظام الفوترة الوطني الأردني') }}">
+                                            {{ t('اعتماد JoFotara') }}
                                         </button>
                                     </form>
                                 @endif
@@ -98,7 +98,7 @@
                                     type="button" 
                                     onclick="openA4Preview({{ json_encode($inv) }})"
                                     class="px-2.5 py-1 bg-[#1F2E4A]/10 text-[#1F2E4A] hover:bg-[#1F2E4A] hover:text-white rounded-lg text-[11px] font-bold transition"
-                                    title="طباعة على ورق قياسي A4 للشركات"
+                                    title="{{ t('طباعة على ورق قياسي A4 للشركات') }}"
                                 >
                                     A4
                                 </button>
@@ -106,16 +106,16 @@
                                     type="button" 
                                     onclick="openThermalPreview({{ json_encode($inv) }})"
                                     class="px-2.5 py-1 bg-[#1F2E4A]/15 text-[#343A40] hover:bg-[#1F2E4A] hover:text-white rounded-lg text-[11px] font-bold transition"
-                                    title="طباعة إيصال رول حراري 80mm للمحلات والكاشير"
+                                    title="{{ t('طباعة إيصال رول حراري 80mm للمحلات والكاشير') }}"
                                 >
-                                    حراري (80mm)
+                                    {{ t('حراري (80mm)') }}
                                 </button>
                             </div>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="py-6 text-center text-gray-400">لا توجد فواتير مسجلة في النظام</td>
+                        <td colspan="8" class="py-6 text-center text-gray-400">{{ t('لا توجد فواتير مسجلة في النظام') }}</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -140,7 +140,7 @@
                     </div>
                 </div>
                 <div class="text-left font-mono">
-                    <span class="inline-block px-3 py-1 bg-[#1F2E4A] text-white text-xs font-bold rounded mb-1">فاتورة ضريبية رسمية (A4)</span>
+                    <span class="inline-block px-3 py-1 bg-[#1F2E4A] text-white text-xs font-bold rounded mb-1">{{ t('فاتورة ضريبية رسمية (A4)') }}</span>
                     <p id="a4InvNo" class="text-base font-black text-gray-800"></p>
                     <p id="a4InvDate" class="text-xs text-gray-400"></p>
                 </div>
@@ -148,11 +148,11 @@
 
             <div class="bg-[#CED4DA] p-3.5 rounded-xl flex justify-between items-center text-xs">
                 <div>
-                    <span class="text-gray-500 block font-semibold">صادرة إلى السيد / الشركة:</span>
+                    <span class="text-gray-500 block font-semibold">{{ t('صادرة إلى السيد / الشركة:') }}</span>
                     <h4 id="a4ContactName" class="text-sm font-bold text-[#1F2E4A] mt-0.5"></h4>
                 </div>
                 <div class="text-left">
-                    <span class="text-gray-500 block font-semibold">طريقة السداد المعتمدة:</span>
+                    <span class="text-gray-500 block font-semibold">{{ t('طريقة السداد المعتمدة:') }}</span>
                     <p id="a4PayMethod" class="font-bold text-gray-800 text-sm"></p>
                 </div>
             </div>
@@ -161,18 +161,18 @@
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
                         <th class="py-2.5 px-3">#</th>
-                        <th class="py-2.5 px-3">البيان / الصنف</th>
-                        <th class="py-2.5 px-3 text-center">الوحدة</th>
-                        <th class="py-2.5 px-3 text-center">الكمية</th>
-                        <th class="py-2.5 px-3 text-center">سعر الوحدة</th>
-                        <th class="py-2.5 px-3 text-left">المجموع الصافي</th>
+                        <th class="py-2.5 px-3">{{ t('البيان / الصنف') }}</th>
+                        <th class="py-2.5 px-3 text-center">{{ t('الوحدة') }}</th>
+                        <th class="py-2.5 px-3 text-center">{{ t('الكمية') }}</th>
+                        <th class="py-2.5 px-3 text-center">{{ t('سعر الوحدة') }}</th>
+                        <th class="py-2.5 px-3 text-left">{{ t('المجموع الصافي') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 font-medium">
                     <tr>
                         <td class="py-2.5 px-3">1</td>
-                        <td class="py-2.5 px-3 font-bold text-gray-800">بند تجاري معتمد وفق أمر التوريد</td>
-                        <td class="py-2.5 px-3 text-center">قطعة</td>
+                        <td class="py-2.5 px-3 font-bold text-gray-800">{{ t('بند تجاري معتمد وفق أمر التوريد') }}</td>
+                        <td class="py-2.5 px-3 text-center">{{ t('قطعة') }}</td>
                         <td class="py-2.5 px-3 text-center font-bold">1</td>
                         <td class="py-2.5 px-3 text-center font-mono" id="a4ItemUnitPrice"></td>
                         <td class="py-2.5 px-3 text-left font-mono font-bold" id="a4ItemLineTotal"></td>
@@ -183,17 +183,17 @@
             <div class="flex justify-between items-start pt-4 border-t border-gray-200 text-xs">
                 <div class="space-y-2 max-w-sm">
                     <div class="text-[11px] text-gray-500 leading-relaxed">
-                        <span class="font-bold text-gray-700 block mb-0.5">الشروط وسياسة الضمان:</span>
+                        <span class="font-bold text-gray-700 block mb-0.5">{{ t('الشروط وسياسة الضمان:') }}</span>
                         {{ $tenant->invoice_notes }}
                     </div>
                     <div class="p-2 border rounded-lg bg-gray-50 text-[10px] text-gray-600 font-mono">
-                        ختم الفوترة الإلكترونية المعتمد - متوافق مع هيئة الضريبة الأردنية
+                        {{ t('ختم الفوترة الإلكترونية المعتمد - متوافق مع هيئة الضريبة الأردنية') }}
                     </div>
                 </div>
 
                 <div class="w-60 bg-gray-50 p-3 rounded-xl border text-left space-y-1.5">
                     <div class="flex justify-between text-gray-600">
-                        <span>المجموع الصافي:</span>
+                        <span>{{ t('المجموع الصافي:') }}</span>
                         <span id="a4Subtotal" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-gray-600">
@@ -201,7 +201,7 @@
                         <span id="a4Tax" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t">
-                        <span>الصافي المطلوب:</span>
+                        <span>{{ t('الصافي المطلوب:') }}</span>
                         <span id="a4Grand" class="font-mono"></span>
                     </div>
                 </div>
@@ -209,9 +209,9 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-4 border-t no-print">
-            <button onclick="document.getElementById('modalA4Invoice').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">إغلاق</button>
+            <button onclick="document.getElementById('modalA4Invoice').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إغلاق') }}</button>
             <button onclick="printA4()" class="px-6 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">
-                طباعة فورية على طابعة A4
+                {{ t('طباعة فورية على طابعة A4') }}
             </button>
         </div>
     </div>
@@ -221,7 +221,7 @@
 <div id="modalThermalInvoice" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-8">
         <div class="flex justify-between items-center pb-2 border-b no-print">
-            <h3 class="text-xs font-bold text-[#1F2E4A]">معاينة إيصال الرول الحراري (Thermal 80mm)</h3>
+            <h3 class="text-xs font-bold text-[#1F2E4A]">{{ t('معاينة إيصال الرول الحراري (Thermal 80mm)') }}</h3>
             <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="text-gray-400 font-bold">&times;</button>
         </div>
 
@@ -230,27 +230,27 @@
                 <h4 class="font-black text-sm text-gray-900">{{ $tenant->name }}</h4>
                 <p class="text-[10px] text-gray-500">{{ $tenant->address }}</p>
                 <p class="text-[10px] text-gray-600 font-bold">رقم ضريبي: {{ $tenant->tax_number }}</p>
-                <span class="inline-block px-2 py-0.5 bg-gray-100 text-[9px] font-bold rounded mt-1">فاتورة مبيعات كاشير مبسطة</span>
+                <span class="inline-block px-2 py-0.5 bg-gray-100 text-[9px] font-bold rounded mt-1">{{ t('فاتورة مبيعات كاشير مبسطة') }}</span>
             </div>
 
             <div class="text-[10px] space-y-0.5 text-gray-700 pb-1 border-b border-dashed border-gray-300">
-                <div class="flex justify-between"><span>رقم الفاتورة:</span><span id="thInvNo" class="font-bold"></span></div>
-                <div class="flex justify-between"><span>التاريخ:</span><span id="thDate"></span></div>
-                <div class="flex justify-between"><span>العميل:</span><span id="thContact"></span></div>
-                <div class="flex justify-between"><span>وسيلة السداد:</span><span id="thPayMethod"></span></div>
+                <div class="flex justify-between"><span>{{ t('رقم الفاتورة:') }}</span><span id="thInvNo" class="font-bold"></span></div>
+                <div class="flex justify-between"><span>{{ t('التاريخ:') }}</span><span id="thDate"></span></div>
+                <div class="flex justify-between"><span>{{ t('العميل:') }}</span><span id="thContact"></span></div>
+                <div class="flex justify-between"><span>{{ t('وسيلة السداد:') }}</span><span id="thPayMethod"></span></div>
             </div>
 
             <table class="w-full text-right text-[10px] py-1 border-b border-dashed border-gray-400">
                 <thead>
                     <tr class="border-b border-gray-300">
-                        <th class="py-1">الصنف</th>
-                        <th class="py-1 text-center">الكمية</th>
-                        <th class="py-1 text-left">المبلغ</th>
+                        <th class="py-1">{{ t('الصنف') }}</th>
+                        <th class="py-1 text-center">{{ t('الكمية') }}</th>
+                        <th class="py-1 text-left">{{ t('المبلغ') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td class="py-1 font-bold">بند مبيعات رسمي</td>
+                        <td class="py-1 font-bold">{{ t('بند مبيعات رسمي') }}</td>
                         <td class="py-1 text-center">1</td>
                         <td class="py-1 text-left font-bold" id="thItemTotal"></td>
                     </tr>
@@ -258,23 +258,23 @@
             </table>
 
             <div class="space-y-1 text-[11px] pt-1">
-                <div class="flex justify-between"><span>الصافي:</span><span id="thSubtotal"></span></div>
+                <div class="flex justify-between"><span>{{ t('الصافي:') }}</span><span id="thSubtotal"></span></div>
                 <div class="flex justify-between"><span>الضريبة ({{ $tenant->tax_rate }}%):</span><span id="thTax"></span></div>
                 <div class="flex justify-between text-sm font-black pt-1 border-t border-gray-800">
-                    <span>الإجمالي المستحق:</span>
+                    <span>{{ t('الإجمالي المستحق:') }}</span>
                     <span id="thGrand"></span>
                 </div>
             </div>
 
             <div class="text-center text-[9px] text-gray-400 pt-2 border-t border-dashed border-gray-400">
-                شكراً لزيارتكم - البضاعة المباعة تخضع للشروط المعتمدة
+                {{ t('شكراً لزيارتكم - البضاعة المباعة تخضع للشروط المعتمدة') }}
             </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2 no-print">
-            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="px-3 py-1.5 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">إلغاء</button>
+            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="px-3 py-1.5 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إلغاء') }}</button>
             <button onclick="printThermal()" class="px-5 py-1.5 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">
-                طباعة على الطابعة الحرارية
+                {{ t('طباعة على الطابعة الحرارية') }}
             </button>
         </div>
     </div>
@@ -284,7 +284,7 @@
 <div id="newInvoiceModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl space-y-4 my-8">
         <div class="flex justify-between items-center pb-3 border-b">
-            <h3 class="text-base font-bold text-[#1F2E4A]">تحرير فاتورة تجارية رسمية</h3>
+            <h3 class="text-base font-bold text-[#1F2E4A]">{{ t('تحرير فاتورة تجارية رسمية') }}</h3>
             <button onclick="document.getElementById('newInvoiceModal').classList.add('hidden')" class="text-gray-400 text-xl font-bold">&times;</button>
         </div>
 
@@ -292,7 +292,7 @@
             @csrf
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                    <label class="block font-semibold mb-1">الطرف الثاني (العميل / المورد)</label>
+                    <label class="block font-semibold mb-1">{{ t('الطرف الثاني (العميل / المورد)') }}</label>
                     <select name="contact_id" class="w-full p-2 border rounded-lg bg-gray-50" required>
                         @foreach($contacts as $c)
                         <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->type }})</option>
@@ -300,28 +300,28 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">نوع المستند</label>
+                    <label class="block font-semibold mb-1">{{ t('نوع المستند') }}</label>
                     <select name="type" class="w-full p-2 border rounded-lg bg-gray-50">
-                        <option value="sale">فاتورة مبيعات (ضريبية)</option>
-                        <option value="purchase">فاتورة مشتريات (توريد)</option>
+                        <option value="sale">{{ t('فاتورة مبيعات (ضريبية)') }}</option>
+                        <option value="purchase">{{ t('فاتورة مشتريات (توريد)') }}</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">طريقة السداد</label>
+                    <label class="block font-semibold mb-1">{{ t('طريقة السداد') }}</label>
                     <select name="payment_method" class="w-full p-2 border rounded-lg bg-gray-50">
-                        <option value="cash">نقداً (الصندوق الرئيسي)</option>
-                        <option value="credit">آجل على الحساب</option>
-                        <option value="card">بطاقة بنكية إلكترونية</option>
-                        <option value="cheque">شيك بنكي</option>
+                        <option value="cash">{{ t('نقداً (الصندوق الرئيسي)') }}</option>
+                        <option value="credit">{{ t('آجل على الحساب') }}</option>
+                        <option value="card">{{ t('بطاقة بنكية إلكترونية') }}</option>
+                        <option value="cheque">{{ t('شيك بنكي') }}</option>
                     </select>
                 </div>
             </div>
 
             <div class="border rounded-xl p-3 bg-gray-50/50 space-y-3">
                 <div class="flex justify-between items-center">
-                    <h4 class="text-xs font-bold text-[#1F2E4A]">بنود وأصناف الفاتورة</h4>
+                    <h4 class="text-xs font-bold text-[#1F2E4A]">{{ t('بنود وأصناف الفاتورة') }}</h4>
                     <button type="button" onclick="addInvoiceRow()" class="text-xs text-[#1F2E4A] font-bold hover:underline">
-                        + إضافة سطر صنف جديد
+                        {{ t('+ إضافة سطر صنف جديد') }}
                     </button>
                 </div>
 
@@ -330,7 +330,7 @@
                 <div class="flex justify-end pt-2 text-xs">
                     <div class="w-64 bg-white p-3 rounded-lg border space-y-1">
                         <div class="flex justify-between text-gray-600">
-                            <span>المجموع الصافي:</span>
+                            <span>{{ t('المجموع الصافي:') }}</span>
                             <span id="invFormSubtotalDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600">
@@ -338,7 +338,7 @@
                             <span id="invFormTaxDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-sm font-black text-[#1F2E4A] pt-2 border-t">
-                            <span>المجموع النهائي:</span>
+                            <span>{{ t('المجموع النهائي:') }}</span>
                             <span id="invFormGrandDisplay">0.00 {{ $tenant->currency }}</span>
                         </div>
                     </div>
@@ -350,13 +350,13 @@
             <input type="hidden" name="grand_total" id="invHiddenGrand" value="0">
 
             <div>
-                <label class="block text-xs font-semibold mb-1">ملاحظات وشروط الفاتورة</label>
-                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="شروط إضافية تظهر على الفاتورة المطبوعة..."></textarea>
+                <label class="block text-xs font-semibold mb-1">{{ t('ملاحظات وشروط الفاتورة') }}</label>
+                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="{{ t('شروط إضافية تظهر على الفاتورة المطبوعة...') }}"></textarea>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="document.getElementById('newInvoiceModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">إلغاء</button>
-                <button type="submit" class="px-6 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">حفظ وترحيل الفاتورة</button>
+                <button type="button" onclick="document.getElementById('newInvoiceModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-6 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">{{ t('حفظ وترحيل الفاتورة') }}</button>
             </div>
         </form>
     </div>
