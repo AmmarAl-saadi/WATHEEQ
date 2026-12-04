@@ -76,6 +76,7 @@ class PermissionCatalogue
 
         'purchasing.view' => 'purchasing',
         'purchasing.create' => 'purchasing',
+        'purchasing.approve' => 'purchasing',
 
         'banking.view' => 'banking',
         'banking.manage' => 'banking',

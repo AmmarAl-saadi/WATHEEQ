@@ -204,6 +204,15 @@ Route::post('/projects/{id}/costs', [ErpController::class, 'storeProjectCost'])-
 Route::get('/procurement/matching', [ErpController::class, 'threeWayMatching'])->middleware($can('purchasing.view'))->name('erp.procurement.matching');
 Route::post('/procurement/po', [ErpController::class, 'storePo'])->middleware($can('purchasing.create'))->name('erp.procurement.po.store');
 Route::post('/procurement/grn', [ErpController::class, 'storeGrn'])->middleware($can('purchasing.create'))->name('erp.procurement.grn.store');
+
+    // §06-01 sourcing chain: requisition → RFQ → quote → award → PO
+    Route::get('/procurement/chain', [ErpController::class, 'procurementChain'])->middleware($can('purchasing.view'))->name('erp.procurement.chain');
+    Route::post('/procurement/requisition', [ErpController::class, 'storeRequisition'])->middleware($can('purchasing.create'))->name('erp.procurement.requisition.store');
+    Route::post('/procurement/requisition/{id}/approve', [ErpController::class, 'approveRequisition'])->middleware($can('purchasing.approve'))->name('erp.procurement.requisition.approve');
+    Route::post('/procurement/rfq', [ErpController::class, 'storeRfq'])->middleware($can('purchasing.create'))->name('erp.procurement.rfq.store');
+    Route::post('/procurement/quote', [ErpController::class, 'storeSupplierQuote'])->middleware($can('purchasing.create'))->name('erp.procurement.quote.store');
+    Route::post('/procurement/quote/{id}/award', [ErpController::class, 'awardSupplierQuote'])->middleware($can('purchasing.approve'))->name('erp.procurement.quote.award');
+    Route::post('/procurement/quote/{id}/po', [ErpController::class, 'quoteToPurchaseOrder'])->middleware($can('purchasing.approve'))->name('erp.procurement.quote.po');
 Route::get('/banking/reconciliation', [\App\Http\Controllers\BankingController::class, 'reconciliation'])->middleware($can('banking.view'))->name('erp.banking.reconciliation');
 Route::post('/banking/reconciliation', [\App\Http\Controllers\BankingController::class, 'storeReconciliation'])->middleware($can('banking.manage'))->name('erp.banking.reconciliation.store');
 Route::get('/assets', [ErpController::class, 'fixedAssetsHub'])->middleware($can('assets.view'))->name('erp.assets.hub');

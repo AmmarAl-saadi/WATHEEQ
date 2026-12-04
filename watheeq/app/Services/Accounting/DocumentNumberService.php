@@ -15,6 +15,7 @@ class DocumentNumberService
         'invoice_sale' => 'INV', 'invoice_purchase' => 'BILL', 'receipt' => 'RV',
         'payment' => 'PV', 'journal' => 'JV', 'expense' => 'EXP', 'depreciation' => 'DEPR',
         'closing' => 'CLS', 'reversal' => 'REV',
+        'requisition' => 'PR', 'rfq' => 'RFQ', 'purchase_order' => 'PO',
     ];
 
     public function next(int $tenantId, string $docType, ?string $date = null): string

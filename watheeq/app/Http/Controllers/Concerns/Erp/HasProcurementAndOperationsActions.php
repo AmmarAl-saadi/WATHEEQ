@@ -864,6 +864,130 @@ trait HasProcurementAndOperationsActions
         return redirect()->route('erp.procurement.matching')->with('success', 'تم تسجيل سند الاستلام وإتمام التدقيق الثلاثي بنجاح!');
     }
 
+    // §06-01 — the sourcing chain: requisition → RFQ → quote → award → PO.
+
+    public function procurementChain(\App\Services\Procurement\ProcurementService $procurement)
+    {
+        $tenant = $this->getTenant();
+        $board = $procurement->board((int) $tenant->id);
+
+        return view('erp.procurement.chain', $board + ['tenant' => $tenant]);
+    }
+
+    public function storeRequisition(Request $request, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:180',
+            'needed_by' => 'nullable|date',
+            'description' => 'nullable|string|max:1000',
+            'lines' => 'required|array|min:1',
+            'lines.*.description' => 'required|string|max:255',
+            'lines.*.qty' => 'required|numeric|min:0.001',
+            'lines.*.unit_price' => 'required|numeric|min:0',
+        ]);
+
+        try {
+            $req = $procurement->createRequisition(
+                (int) $this->getTenant()->id,
+                (int) session('active_user_id', $request->user()->id ?? 0),
+                $validated,
+                $validated['lines']
+            );
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', "تم رفع طلب الشراء {$req->req_no} للاعتماد.");
+    }
+
+    public function approveRequisition(Request $request, $id, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        try {
+            $req = $procurement->approveRequisition(
+                (int) $this->getTenant()->id,
+                (int) $id,
+                (int) session('active_user_id', $request->user()->id ?? 0)
+            );
+        } catch (AccountingException $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', "تم اعتماد طلب الشراء {$req->req_no}.");
+    }
+
+    public function storeRfq(Request $request, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        $validated = $request->validate([
+            'requisition_id' => 'required|integer',
+            'due_date' => 'nullable|date',
+            'supplier_ids' => 'required|array|min:1',
+            'supplier_ids.*' => 'integer',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            $rfq = $procurement->openRfq(
+                (int) $this->getTenant()->id,
+                (int) $validated['requisition_id'],
+                $validated['due_date'] ?? null,
+                $validated['supplier_ids'],
+                $validated['notes'] ?? null
+            );
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', "تم فتح المنافسة {$rfq->rfq_no} ودعوة الموردين.");
+    }
+
+    public function storeSupplierQuote(Request $request, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        $validated = $request->validate([
+            'rfq_id' => 'required|integer',
+            'supplier_id' => 'required|integer',
+            'quoted_total' => 'required|numeric|min:0',
+            'lead_days' => 'nullable|integer|min:0|max:3650',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            $procurement->recordQuote(
+                (int) $this->getTenant()->id,
+                (int) $validated['rfq_id'],
+                (int) $validated['supplier_id'],
+                (float) $validated['quoted_total'],
+                isset($validated['lead_days']) ? (int) $validated['lead_days'] : null,
+                $validated['notes'] ?? null
+            );
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', 'تم تسجيل عرض المورد على المنافسة.');
+    }
+
+    public function awardSupplierQuote($id, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        try {
+            $procurement->award((int) $this->getTenant()->id, (int) $id);
+        } catch (AccountingException $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', 'تمت ترسية المنافسة على العرض المختار.');
+    }
+
+    public function quoteToPurchaseOrder($id, \App\Services\Procurement\ProcurementService $procurement)
+    {
+        try {
+            $po = $procurement->createPurchaseOrder((int) $this->getTenant()->id, (int) $id);
+        } catch (AccountingException $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.procurement.chain')->with('success', "تم إصدار أمر الشراء {$po->po_no} من العرض المرسّى.");
+    }
+
     // 3. Fixed Assets Hub & Auto-Depreciation Engine (Section 11)
 
     public function fixedAssetsHub()
