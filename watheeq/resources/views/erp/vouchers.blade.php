@@ -81,7 +81,7 @@
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $v->voucher_no }}</td>
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $v->type === 'receipt' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">
-                                {{ $v->type === 'receipt' ? 'سند قبض' : 'سند صرف' }}
+                                {{ $v->type === 'receipt' ? t('سند قبض') : t('سند صرف') }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-bold text-gray-800">{{ $v->contact_name }}</td>
@@ -90,7 +90,7 @@
                             @if($v->payment_type === 'cash')
                                 <span class="px-2 py-0.5 bg-gray-100 rounded text-gray-700 font-semibold">{{ t('نقداً (كاش)') }}</span>
                             @elseif($v->payment_type === 'cheque')
-                                <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-bold">شيك #{{ $v->cheque_no }} ({{ $v->bank_name ?? 'البنك العربي' }})</span>
+                                <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-bold">{{ t('شيك #') }}{{ $v->cheque_no }} ({{ $v->bank_name ?? t('البنك العربي') }})</span>
                             @else
                                 <span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded font-bold">{{ t('حوالة بنكية') }}</span>
                             @endif
@@ -170,7 +170,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('وذلك لقاء / البيان والشرح') }}</label>
-                <textarea name="statement" required rows="2" placeholder="{{ t('مثال: دفعة تحت حساب فاتورة رقم...') }}" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50"></textarea>
+                <textarea name="statement" required rows="2" placeholder="70" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50"></textarea>
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">

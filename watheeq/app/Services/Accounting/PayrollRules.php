@@ -74,7 +74,7 @@ class PayrollRules
         $to = !empty($v['effective_to']) ? (string) $v['effective_to'] : null;
 
         if ($to !== null && $to < $from) {
-            throw new AccountingException('تاريخ انتهاء القاعدة لا يمكن أن يسبق تاريخ بدايتها.');
+            throw new AccountingException(t('تاريخ انتهاء القاعدة لا يمكن أن يسبق تاريخ بدايتها.'));
         }
 
         $overlap = DB::table('payroll_rules')
@@ -87,7 +87,7 @@ class PayrollRules
             ->exists();
 
         if ($overlap) {
-            throw new AccountingException('توجد قاعدة رواتب سارية في هذه الفترة. أغلق القاعدة السابقة بتاريخ انتهاء أولاً حتى لا تتضارب النسب.');
+            throw new AccountingException(t('توجد قاعدة رواتب سارية في هذه الفترة. أغلق القاعدة السابقة بتاريخ انتهاء أولاً حتى لا تتضارب النسب.'));
         }
 
         return (int) DB::table('payroll_rules')->insertGetId([

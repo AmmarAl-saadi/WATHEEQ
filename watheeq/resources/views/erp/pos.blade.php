@@ -60,7 +60,7 @@
                     </h4>
                 </div>
                 <div class="flex justify-between items-baseline pt-2 border-t border-gray-100">
-                    <span class="text-[10px] text-gray-400 font-bold">مخزون: {{ $p->quantity }}</span>
+                    <span class="text-[10px] text-gray-400 font-bold">{{ t('مخزون:') }} {{ $p->quantity }}</span>
                     <span class="text-xs font-black text-[#1F2E4A]">
                         {{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}
                     </span>
@@ -104,7 +104,7 @@
                     <span id="subtotalDisplay" class="font-mono font-bold">0.00 {{ $tenant->currency }}</span>
                 </div>
                 <div class="flex justify-between text-gray-600">
-                    <span>ضريبة المبيعات ({{ $tenant->tax_rate }}%):</span>
+                    <span>{{ t('ضريبة المبيعات (') }}{{ $tenant->tax_rate }}%):</span>
                     <span id="taxDisplay" class="font-mono font-bold">0.00 {{ $tenant->currency }}</span>
                 </div>
                 <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t border-gray-300">
@@ -156,7 +156,7 @@
         <div class="text-center pb-2 border-b border-dashed border-gray-400">
             <h4 class="font-bold text-sm text-[#1F2E4A]">{{ $tenant->name }}</h4>
             <p class="text-[10px] text-gray-500">{{ $tenant->address }}</p>
-            <p class="text-[10px] text-gray-600 font-mono">الرقم الضريبي: {{ $tenant->tax_number }}</p>
+            <p class="text-[10px] text-gray-600 font-mono">{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number }}</p>
             <span class="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-[10px] font-bold rounded">{{ t('إيصال كاشير ضريبي رسمي') }}</span>
         </div>
 

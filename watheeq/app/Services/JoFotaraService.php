@@ -27,7 +27,7 @@ class JoFotaraService
             return [
                 'success' => false,
                 'status' => 'ERROR',
-                'message' => 'الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة'
+                'message' => t('الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة')
             ];
         }
 
@@ -36,7 +36,7 @@ class JoFotaraService
             return [
                 'success' => false,
                 'status' => 'ERROR',
-                'message' => 'بيانات المنشأة الضريبية غير متوفرة'
+                'message' => t('بيانات المنشأة الضريبية غير متوفرة')
             ];
         }
 
@@ -79,7 +79,7 @@ class JoFotaraService
                         'jofotara_uuid' => $einvUuid,
                         'jofotara_status' => $einvStatus,
                         'jofotara_qr' => $qrCode,
-                        'jofotara_message' => $resData['EINV_MESSAGE'] ?? 'تم إرسال الفاتورة واعتمادها بنجاح لدى دائرة ضريبة الدخل والمبيعات الأردنية',
+                        'jofotara_message' => $resData['EINV_MESSAGE'] ?? t('تم إرسال الفاتورة واعتمادها بنجاح لدى دائرة ضريبة الدخل والمبيعات الأردنية'),
                         'jofotara_submitted_at' => now(),
                         'updated_at' => now()
                     ]);
@@ -87,13 +87,13 @@ class JoFotaraService
                     return [
                         'success' => true,
                         'status' => $einvStatus,
-                        'message' => 'تم اعتماد الفاتورة رسمياً في نظام الفوترة الوطني الأردني (JoFotara)',
+                        'message' => t('تم اعتماد الفاتورة رسمياً في نظام الفوترة الوطني الأردني (JoFotara)'),
                         'uuid' => $einvUuid,
                         'qr' => $qrCode,
                         'mode' => 'live_istd'
                     ];
                 } else {
-                    $errorMessage = 'فشل الربط مع خادم الفوترة الوطني: ' . $response->body();
+                    $errorMessage = t('فشل الربط مع خادم الفوترة الوطني: :error', ['error' => $response->body()]);
                     DB::table('invoices')->where('id', $invoiceId)->update([
                         'jofotara_status' => 'REJECTED',
                         'jofotara_message' => $errorMessage,
@@ -109,7 +109,7 @@ class JoFotaraService
                 }
             } catch (\Exception $e) {
                 // If live credentials are provided and network fails, DO NOT report simulation success
-                $connError = 'تعذر الاتصال ببوابة الفوترة الوطنية (انقطاع الاتصال أو خادم الضريبة لا يستجيب): ' . $e->getMessage();
+                $connError = t('تعذر الاتصال ببوابة الفوترة الوطنية (انقطاع الاتصال أو خادم الضريبة لا يستجيب): :error', ['error' => $e->getMessage()]);
                 DB::table('invoices')->where('id', $invoiceId)->update([
                     'jofotara_status' => 'CONNECTION_FAILED',
                     'jofotara_message' => $connError,
@@ -132,7 +132,7 @@ class JoFotaraService
             'jofotara_uuid' => $uuid,
             'jofotara_status' => 'SIMULATED',
             'jofotara_qr' => $simulatedQr,
-            'jofotara_message' => 'تم الاعتماد التجريبي للفاتورة بنجاح وفق معايير UBL 2.1 (وضع المحاكاة الضريبية التجريبي - لم يتم الإرسال المباشر لعدم ضبط مفاتيح الربط)',
+            'jofotara_message' => t('تم الاعتماد التجريبي للفاتورة بنجاح وفق معايير UBL 2.1 (وضع المحاكاة الضريبية التجريبي - لم يتم الإرسال المباشر لعدم ضبط مفاتيح الربط)'),
             'jofotara_submitted_at' => now(),
             'updated_at' => now()
         ]);
@@ -140,7 +140,7 @@ class JoFotaraService
         return [
             'success' => true,
             'status' => 'SIMULATED',
-            'message' => 'تم إصدار الفاتورة واعتمادها في وضع المحاكاة التجريبي (JoFotara Sandbox Preview)',
+            'message' => t('تم إصدار الفاتورة واعتمادها في وضع المحاكاة التجريبي (JoFotara Sandbox Preview)'),
             'uuid' => $uuid,
             'qr' => $simulatedQr,
             'mode' => 'sandbox_simulation'
@@ -163,7 +163,7 @@ class JoFotaraService
         $invoice = $query->first();
 
         if (!$invoice) {
-            return ['success' => false, 'outcome' => 'not_found', 'message' => 'الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة'];
+            return ['success' => false, 'outcome' => 'not_found', 'message' => t('الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة')];
         }
 
         $tenant = DB::table('tenants')->where('id', $invoice->tenant_id)->first();
@@ -178,12 +178,12 @@ class JoFotaraService
                 'outcome' => 'simulated',
                 'status' => $invoice->jofotara_status,
                 'uuid' => $invoice->jofotara_uuid,
-                'message' => 'لا توجد مفاتيح ربط حقيقية؛ الفاتورة في وضع المحاكاة ولا يوجد إرسال حكومي للمطابقة.',
+                'message' => t('لا توجد مفاتيح ربط حقيقية؛ الفاتورة في وضع المحاكاة ولا يوجد إرسال حكومي للمطابقة.'),
             ];
         }
 
         if (empty($invoice->jofotara_uuid)) {
-            return ['success' => false, 'outcome' => 'unknown', 'message' => 'لا يوجد معرف ضريبي (UUID) لهذه الفاتورة، ولا يمكن الاستعلام عن حالتها.']; 
+            return ['success' => false, 'outcome' => 'unknown', 'message' => t('لا يوجد معرف ضريبي (UUID) لهذه الفاتورة، ولا يمكن الاستعلام عن حالتها.')]; 
         }
 
         $env = $tenant->jofotara_environment ?? 'sandbox';
@@ -218,7 +218,7 @@ class JoFotaraService
                     'status' => $status,
                     'uuid' => $uuid,
                     'qr' => $qr,
-                    'message' => 'الفاتورة موجودة ومعتمدة لدى نظام الفوترة الوطني (JoFotara).',
+                    'message' => t('الفاتورة موجودة ومعتمدة لدى نظام الفوترة الوطني (JoFotara).'),
                 ];
             }
 
@@ -227,20 +227,20 @@ class JoFotaraService
                 return [
                     'success' => true,
                     'outcome' => 'not_found',
-                    'message' => 'لا يوجد سجل للفاتورة لدى بوابة الفوترة، ويمكن إعادة إرسالها بأمان.',
+                    'message' => t('لا يوجد سجل للفاتورة لدى بوابة الفوترة، ويمكن إعادة إرسالها بأمان.'),
                 ];
             }
 
             return [
                 'success' => false,
                 'outcome' => 'unknown',
-                'message' => 'تعذر تأكيد حالة الفاتورة لدى البوابة (رمز ' . $response->status() . '). لا تجري إعادة الإرسال قبل المطابقة.',
+                'message' => t('تعذر تأكيد حالة الفاتورة لدى البوابة (رمز :code). لا تجري إعادة الإرسال قبل المطابقة.', ['code' => $response->status()]),
             ];
         } catch (\Throwable $e) {
             return [
                 'success' => false,
                 'outcome' => 'unknown',
-                'message' => 'تعذر الوصول إلى بوابة الفوترة لمطابقة الفاتورة: ' . $e->getMessage(),
+                'message' => t('تعذر الوصول إلى بوابة الفوترة لمطابقة الفاتورة: :error', ['error' => $e->getMessage()]),
             ];
         }
     }

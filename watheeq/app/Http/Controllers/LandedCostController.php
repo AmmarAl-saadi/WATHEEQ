@@ -59,6 +59,6 @@ class LandedCostController extends Controller
             'updated_at' => now(),
         ]);
 
-        return back()->with('success', 'تم احتساب وتوزيع التكلفة الاستيرادية بنجاح.');
+        return back()->with('success', t('تم احتساب وتوزيع التكلفة الاستيرادية بنجاح.'));
     }
 }

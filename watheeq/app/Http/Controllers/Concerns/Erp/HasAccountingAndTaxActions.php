@@ -108,7 +108,7 @@ trait HasAccountingAndTaxActions
         try {
             $invoiceId = $postingService->createInvoice($tenant, $validated);
             $inv = DB::table('invoices')->where('id', $invoiceId)->first();
-            return redirect()->route('erp.invoices')->with('success', "تم حفظ الفاتورة ({$inv->invoice_no}) وترحيل القيد المحاسبي وحركة المخزون بدقة!");
+            return redirect()->route('erp.invoices')->with('success', t('تم حفظ الفاتورة (:no) وترحيل القيد المحاسبي وحركة المخزون بدقة!', ['no' => $inv->invoice_no]));
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -126,7 +126,7 @@ trait HasAccountingAndTaxActions
 
         try {
             $postingService->reverseInvoice((int)$id, $validated['reason']);
-            return redirect()->route('erp.invoices')->with('success', 'تم عكس الفاتورة والقيد المحاسبي وحركة المخزون بنجاح!');
+            return redirect()->route('erp.invoices')->with('success', t('تم عكس الفاتورة والقيد المحاسبي وحركة المخزون بنجاح!'));
         } catch (AccountingException $e) {
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -170,7 +170,7 @@ trait HasAccountingAndTaxActions
         try {
             $voucherId = $postingService->createVoucher($tenant, $validated);
             $v = DB::table('vouchers')->where('id', $voucherId)->first();
-            return redirect()->route('erp.vouchers')->with('success', "تم ترحيل السند ({$v->voucher_no}) وتحديث قيود اليومية بنجاح!");
+            return redirect()->route('erp.vouchers')->with('success', t('تم ترحيل السند (:no) وتحديث قيود اليومية بنجاح!', ['no' => $v->voucher_no]));
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -188,7 +188,7 @@ trait HasAccountingAndTaxActions
 
         try {
             $postingService->reverseVoucher((int)$id, $validated['reason']);
-            return redirect()->route('erp.vouchers')->with('success', 'تم عكس السند والقيد المحاسبي بنجاح!');
+            return redirect()->route('erp.vouchers')->with('success', t('تم عكس السند والقيد المحاسبي بنجاح!'));
         } catch (AccountingException $e) {
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -230,7 +230,7 @@ trait HasAccountingAndTaxActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.accounts')->with('success', 'تم إضافة الحساب الجديد إلى الدليل المالي!');
+        return redirect()->route('erp.accounts')->with('success', t('تم إضافة الحساب الجديد إلى الدليل المالي!'));
     }
 
     // Store Journal Entry (سند قيد مزدوج)
@@ -270,11 +270,11 @@ trait HasAccountingAndTaxActions
                 [
                     'source_type' => 'manual',
                     'posting_key' => 'manual-jv-' . uniqid(),
-                    'created_by' => auth()->user()->name ?? 'رئيس المحاسبين'
+                    'created_by' => auth()->user()->name ?? t('رئيس المحاسبين')
                 ]
             );
 
-            return redirect()->route('erp.accounts')->with('success', 'تم ترحيل سند القيد وتحديث دليل الحسابات بنجاح!');
+            return redirect()->route('erp.accounts')->with('success', t('تم ترحيل سند القيد وتحديث دليل الحسابات بنجاح!'));
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -299,7 +299,7 @@ trait HasAccountingAndTaxActions
             }
             $reversedId = $journalService->reverse((int) $id, $validated['reason']);
             $reversedNo = DB::table('journal_entries')->where('id', $reversedId)->value('entry_no');
-            return redirect()->route('erp.accounts')->with('success', "تم عكس القيد المحاسبي بالقيد المعاكس ({$reversedNo}) بنجاح!");
+            return redirect()->route('erp.accounts')->with('success', t('تم عكس القيد المحاسبي بالقيد المعاكس (:no) بنجاح!', ['no' => $reversedNo]));
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             throw $e;
         } catch (AccountingException $e) {
@@ -422,7 +422,7 @@ trait HasAccountingAndTaxActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.manufacturing')->with('success', 'تم اعتماد سند الإنتاج وترحيل تكاليف التصنيع بنجاح.');
+        return redirect()->route('erp.manufacturing')->with('success', t('تم اعتماد سند الإنتاج وترحيل تكاليف التصنيع بنجاح.'));
     }
 
 
@@ -451,11 +451,11 @@ trait HasAccountingAndTaxActions
 
         if (!empty($validated['id'])) {
             DB::table('currencies')->where('id', $validated['id'])->where('tenant_id', $tenant->id)->update($data);
-            $msg = 'تم تحديث سعر صرف العملة بنجاح!';
+            $msg = t('تم تحديث سعر صرف العملة بنجاح!');
         } else {
             $data['created_at'] = now();
             DB::table('currencies')->insert($data);
-            $msg = 'تمت إضافة العملة الجديدة إلى النظام بنجاح!';
+            $msg = t('تمت إضافة العملة الجديدة إلى النظام بنجاح!');
         }
 
         return redirect()->route('erp.currencies')->with('success', $msg);
@@ -492,7 +492,7 @@ trait HasAccountingAndTaxActions
             "updated_at" => now()
         ]));
 
-        return redirect()->route("erp.pos.campaigns")->with("success", "تم إنشاء وتفعيل الحملة الترويجية ونقاط البيع بنجاح!");
+        return redirect()->route("erp.pos.campaigns")->with("success", t("تم إنشاء وتفعيل الحملة الترويجية ونقاط البيع بنجاح!"));
     }
 
     // POS Tables & Waiters (الطاولات والمستخدمين)
@@ -525,7 +525,7 @@ trait HasAccountingAndTaxActions
             "updated_at" => now()
         ]));
 
-        return redirect()->route("erp.pos.tables")->with("success", "تم تسجيل الطاولة في صالة المبيعات بنجاح!");
+        return redirect()->route("erp.pos.tables")->with("success", t("تم تسجيل الطاولة في صالة المبيعات بنجاح!"));
     }
 
     // POS Shifts & Cash Drawer (تسليم العهدة والورديات)
@@ -551,7 +551,7 @@ trait HasAccountingAndTaxActions
         // Check if an open shift already exists
         $existing = DB::table('pos_shifts')->where('tenant_id', $tenantId)->where('status', 'open')->first();
         if ($existing) {
-            return redirect()->route('erp.pos.shifts')->with('error', 'يوجد وردية مفتوحة بالفعل، يرجى إغلاقها أولاً قبل فتح وردية جديدة.');
+            return redirect()->route('erp.pos.shifts')->with('error', t('يوجد وردية مفتوحة بالفعل، يرجى إغلاقها أولاً قبل فتح وردية جديدة.'));
         }
 
         $validated = $request->validate([
@@ -564,7 +564,7 @@ trait HasAccountingAndTaxActions
         DB::table('pos_shifts')->insert([
             'tenant_id' => $tenantId,
             'shift_no' => 'SHF-' . date('Ymd') . '-' . rand(100, 999),
-            'cashier_name' => $user->name ?? 'الكاشير الرئيسي',
+            'cashier_name' => $user->name ?? t('الكاشير الرئيسي'),
             'opening_cash' => $openingBal,
             'cash_sales' => 0.00,
             'card_sales' => 0.00,
@@ -578,7 +578,7 @@ trait HasAccountingAndTaxActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.pos.shifts')->with('success', 'تم فتح وردية كاشير جديدة وتسجيل العهدة الافتتاحية بنجاح!');
+        return redirect()->route('erp.pos.shifts')->with('success', t('تم فتح وردية كاشير جديدة وتسجيل العهدة الافتتاحية بنجاح!'));
     }
 
 
@@ -618,7 +618,7 @@ trait HasAccountingAndTaxActions
             ]);
         }
 
-        return redirect()->route("erp.pos.shifts")->with("success", "تم إقفال وتسليم عهدة وردية الكاشير واستخراج تقرير Z-Report بنجاح!");
+        return redirect()->route("erp.pos.shifts")->with("success", t("تم إقفال وتسليم عهدة وردية الكاشير واستخراج تقرير Z-Report بنجاح!"));
     }
 
     // POS Hub (شاشة تحكم حساباتي POS المطابقة للصورة 6)
@@ -698,7 +698,7 @@ trait HasAccountingAndTaxActions
         $tenantId = $tenant ? $tenant->id : 1;
         $invoice = DB::table("invoices")->where("tenant_id", $tenantId)->where("id", $id)->first();
         if (!$invoice) {
-            return redirect()->route("erp.invoices")->with("error", "الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة");
+            return redirect()->route("erp.invoices")->with("error", t("الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة"));
         }
 
         $items = DB::table("invoice_items")->where("invoice_id", $id)->get();
@@ -719,7 +719,7 @@ trait HasAccountingAndTaxActions
 
     public function storeTaxExempt(Request $request)
     {
-        return redirect()->route('erp.hr')->with('success', 'تم حفظ وترحيل سند الإعفاءات الضريبية بنجاح!');
+        return redirect()->route('erp.hr')->with('success', t('تم حفظ وترحيل سند الإعفاءات الضريبية بنجاح!'));
     }
 
     // Hesabate HR Employee Editor (بطاقة الموظف)
@@ -761,7 +761,7 @@ trait HasAccountingAndTaxActions
         DB::table('employee_vouchers')->insert($validated);
 
         return redirect()->route('erp.hr.employee_voucher', ['type' => $validated['voucher_type']])
-            ->with('success', 'تم حفظ وترحيل سند الموظف بنجاح في قيود الحسابات!');
+            ->with('success', t('تم حفظ وترحيل سند الموظف بنجاح في قيود الحسابات!'));
     }
 
     // Hesabate HR Attendance & Leave Settings (خصائص ضبط الدوام والإجازات)
@@ -775,7 +775,7 @@ trait HasAccountingAndTaxActions
 
     public function storePosOptions(Request $request)
     {
-        return redirect()->route('erp.pos.options')->with('success', 'تم حفظ وتحديث خيارات وإعدادات حساباتي POS بنجاح!');
+        return redirect()->route('erp.pos.options')->with('success', t('تم حفظ وتحديث خيارات وإعدادات حساباتي POS بنجاح!'));
     }
 
     // Hesabate POS Invoices Report (كشف فواتير نقاط البيع)
@@ -800,7 +800,7 @@ trait HasAccountingAndTaxActions
             ->first();
 
         if (!$account) {
-            return redirect()->route('erp.reports')->with('error', 'الحساب المالي غير موجود أو لا ينتمي لهذه المنشأة');
+            return redirect()->route('erp.reports')->with('error', t('الحساب المالي غير موجود أو لا ينتمي لهذه المنشأة'));
         }
 
         $startDate = $request->get('start_date', date('Y-01-01'));
@@ -1058,12 +1058,12 @@ trait HasAccountingAndTaxActions
         DB::table('tenants')->where('id', (int) $this->getTenant()->id)->update([
             'tax_number' => $validated['tax_number'],
             'tax_rate' => $validated['tax_rate'],
-            'tax_period' => $validated['tax_period'] ?? 'شهري (Monthly)',
+            'tax_period' => $validated['tax_period'] ?? t('شهري (Monthly)'),
             'commercial_register' => $validated['commercial_register'] ?? null,
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.taxes')->with('success', 'تم حفظ وتحديث إعدادات الملف والنسب الضريبية بنجاح!');
+        return redirect()->route('erp.taxes')->with('success', t('تم حفظ وتحديث إعدادات الملف والنسب الضريبية بنجاح!'));
     }
 
     // ==========================================================
@@ -1136,7 +1136,7 @@ trait HasAccountingAndTaxActions
             }
         }
 
-        return redirect()->route('erp.vouchers')->with('success', 'تم حفظ وجدولة سند الأقساط بنجاح!');
+        return redirect()->route('erp.vouchers')->with('success', t('تم حفظ وجدولة سند الأقساط بنجاح!'));
     }
 
     // ==========================================================

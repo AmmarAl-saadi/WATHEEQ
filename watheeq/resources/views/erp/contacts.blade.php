@@ -80,18 +80,18 @@
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $c->code }}</td>
                         <td class="py-3.5 px-4">
                             <span class="font-bold text-gray-800 block">{{ $c->name }}</span>
-                            <span class="text-[11px] text-gray-400">{{ $c->address ?? 'لا يوجد عنوان' }}</span>
+                            <span class="text-[11px] text-gray-400">{{ $c->address ?? t('لا يوجد عنوان') }}</span>
                         </td>
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $c->type === 'customer' ? 'bg-blue-100 text-blue-800' : ($c->type === 'supplier' ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800') }}">
-                                {{ $c->type === 'customer' ? 'عميل مدين' : ($c->type === 'supplier' ? 'مورد دائن' : 'عميل ومورد') }}
+                                {{ $c->type === 'customer' ? t('عميل مدين') : ($c->type === 'supplier' ? t('مورد دائن') : t('عميل ومورد')) }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-mono">
                             <span class="block text-gray-700">{{ $c->phone }}</span>
                             <span class="text-[10px] text-gray-400">{{ $c->email ?? '' }}</span>
                         </td>
-                        <td class="py-3.5 px-4 font-mono text-gray-500">{{ $c->tax_id ?? 'غير مسجل' }}</td>
+                        <td class="py-3.5 px-4 font-mono text-gray-500">{{ $c->tax_id ?? t('غير مسجل') }}</td>
                         <td class="py-3.5 px-4 font-mono text-gray-600">{{ number_format($c->credit_limit, 3) }} {{ $tenant->currency }}</td>
                         <td class="py-3.5 px-4 text-left font-mono font-black text-sm {{ $c->balance > 0 ? 'text-[#1F2E4A]' : 'text-gray-700' }}">
                             {{ number_format($c->balance, 3) }} {{ $tenant->currency }}

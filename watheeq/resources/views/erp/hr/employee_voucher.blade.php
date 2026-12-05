@@ -153,7 +153,7 @@
             <!-- Notes Section -->
             <div class="pt-2 border-t border-gray-100">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('ملاحظات وبيان السند:') }}</label>
-                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('اكتب تفاصيل السند والغرض منه...') }}"></textarea>
+                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="44"></textarea>
             </div>
         </div>
 

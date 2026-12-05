@@ -17,7 +17,7 @@ class DuplicateInvoiceDetectionService
             ->exists();
 
         if ($exists) {
-            throw new AccountingException("فاتورة المورد ({$supplierRef}) مسجلة مسبقاً لهذا المورد.");
+            throw new AccountingException(t('فاتورة المورد (:ref) مسجلة مسبقاً لهذا المورد.', ['ref' => $supplierRef]));
         }
     }
 }

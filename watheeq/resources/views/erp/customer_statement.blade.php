@@ -27,13 +27,13 @@
         <!-- Corporate Header -->
         <div class="border-b-2 border-[#1F2E4A] pb-4 flex justify-between items-start">
             <div>
-                <h1 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name ?? 'وثيق لإدارة الأعمال' }}</h1>
+                <h1 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</h1>
                 <p class="text-xs text-gray-600 font-medium">{{ $tenant->name_en ?? 'National ERP System' }}</p>
-                <p class="text-[11px] text-gray-500 mt-1">الرقم الضريبي: {{ $tenant->tax_number ?? '1004829103' }} | السجل التجاري: {{ $tenant->commercial_record ?? '29381-CR' }}</p>
+                <p class="text-[11px] text-gray-500 mt-1">{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number ?? '1004829103' }} {{ t('| السجل التجاري:') }} {{ $tenant->commercial_record ?? '29381-CR' }}</p>
             </div>
             <div class="text-left font-mono">
                 <span class="px-2.5 py-1 bg-[#1F2E4A]/10 text-[#1F2E4A] font-bold rounded text-xs block mb-1">{{ t('كشف حساب ذمة عميل') }}</span>
-                <span class="text-xs text-gray-500">التاريخ: {{ date('Y-m-d') }}</span>
+                <span class="text-xs text-gray-500">{{ t('التاريخ:') }} {{ date('Y-m-d') }}</span>
             </div>
         </div>
 
@@ -87,7 +87,7 @@
                             <td class="py-2 px-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">{{ t('فاتورة مبيعات') }}</span>
                             </td>
-                            <td class="py-2 px-3 text-gray-700">{{ $inv->notes ?? 'إصدار فاتورة مبيعات ضريبية' }}</td>
+                            <td class="py-2 px-3 text-gray-700">{{ $inv->notes ?? t('إصدار فاتورة مبيعات ضريبية') }}</td>
                             <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($inv->grand_total, 3) }}</td>
                             <td class="py-2 px-3 text-left font-mono text-gray-400">-</td>
                             <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 3) }}</td>
@@ -118,7 +118,7 @@
         <!-- Closing Balance Summary Box -->
         <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-3">
             <div class="text-xs text-gray-600">
-                <span class="font-bold">{{ t('الموقف المالي النهائي:') }}</span> الرصيد المستحق بذمة العميل حتى تاريخ {{ date('Y-m-d') }}
+                <span class="font-bold">{{ t('الموقف المالي النهائي:') }}</span> {{ t('الرصيد المستحق بذمة العميل حتى تاريخ') }} {{ date('Y-m-d') }}
             </div>
             <div class="flex items-center gap-3">
                 <span class="font-black text-sm text-gray-800">{{ t('الرصيد الصافي القائم:') }}</span>

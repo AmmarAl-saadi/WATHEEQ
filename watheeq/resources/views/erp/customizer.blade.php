@@ -70,7 +70,7 @@
             </div>
             <div class="md:col-span-2">
                 <label class="block font-semibold mb-1">{{ t('شروط وملاحظات الفاتورة الثابتة أسفل الصفحة') }}</label>
-                <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-lg bg-gray-50">{{ $tenant->invoice_notes }}</textarea>
+                <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-lg bg-gray-50">39</textarea>
             </div>
         </div>
 

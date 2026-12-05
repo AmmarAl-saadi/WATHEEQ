@@ -47,7 +47,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route("erp.cheques")->with("success", "تم إدراج الشيك في الحافظة وترحيل قيده المحاسبي بنجاح!");
+        return redirect()->route("erp.cheques")->with("success", t("تم إدراج الشيك في الحافظة وترحيل قيده المحاسبي بنجاح!"));
     }
 
     /** Cheque state machine: every legal transition posts its own journal (see ChequeService). */
@@ -68,7 +68,7 @@ trait HasProcurementAndOperationsActions
         }
         // ModelNotFoundException (other tenant / missing id) is rendered by Laravel as a 404.
 
-        return redirect()->route('erp.cheques')->with('success', 'تم تحديث حالة الشيك وترحيل القيد المحاسبي بنجاح!');
+        return redirect()->route('erp.cheques')->with('success', t('تم تحديث حالة الشيك وترحيل القيد المحاسبي بنجاح!'));
     }
     // 6. Expenses & Disbursements (سندات الصرف والمصاريف)
 
@@ -99,7 +99,7 @@ trait HasProcurementAndOperationsActions
         try {
             $expenseId = $postingService->createExpense($tenant, $validated);
             $exp = DB::table('expenses')->where('id', $expenseId)->first();
-            return redirect()->route("erp.expenses")->with("success", "تم قيد سند الصرف والمصروف المالي ({$exp->expense_no}) وترحيل القيد بنجاح!");
+            return redirect()->route("erp.expenses")->with("success", t("تم قيد سند الصرف والمصروف المالي (:no) وترحيل القيد بنجاح!", ['no' => $exp->expense_no]));
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -139,7 +139,7 @@ trait HasProcurementAndOperationsActions
         $tenantId = $tenant ? $tenant->id : 1;
         $contact = DB::table("contacts")->where("tenant_id", $tenantId)->where("id", $id)->first();
         if (!$contact) {
-            return redirect()->route("erp.contacts")->with("error", "العميل غير موجود أو لا ينتمي لهذه المنشأة");
+            return redirect()->route("erp.contacts")->with("error", t("العميل غير موجود أو لا ينتمي لهذه المنشأة"));
         }
 
         $invoices = DB::table("invoices")->where("tenant_id", $tenantId)->where("contact_id", $id)->orderBy("date")->get();
@@ -165,9 +165,9 @@ trait HasProcurementAndOperationsActions
             $file = fopen("php://output", "w");
             // Add UTF-8 BOM for Excel Arabic support
             fputs($file, "\xEF\xBB\xBF");
-            fputcsv($file, ["كود الحساب", "اسم الحساب", "التبويب", "طبيعة الحساب", "الرصيد القائم"]);
+            fputcsv($file, [t("كود الحساب"), t("اسم الحساب"), t("التبويب"), t("طبيعة الحساب"), t("الرصيد القائم")]);
             foreach ($accounts as $a) {
-                fputcsv($file, [$a->code, $a->name, $a->type, in_array($a->type, ["asset", "expense"]) ? "مدين" : "دائن", $a->balance]);
+                fputcsv($file, [$a->code, $a->name, $a->type, in_array($a->type, ["asset", "expense"]) ? t("مدين") : t("دائن"), $a->balance]);
             }
             fclose($file);
         };
@@ -204,7 +204,7 @@ trait HasProcurementAndOperationsActions
             "updated_at" => now()
         ]);
 
-        return redirect()->route("erp.price_lists")->with("success", "تم تعديل وتطبيق فئات الأسعار على الأصناف بنجاح!");
+        return redirect()->route("erp.price_lists")->with("success", t("تم تعديل وتطبيق فئات الأسعار على الأصناف بنجاح!"));
     }
 
     // 2. Physical Inventory Stock Count & Reconciliation (مطابقة الجرد الفعلي للمخزون)
@@ -243,16 +243,16 @@ trait HasProcurementAndOperationsActions
             "depreciation_rate" => $validated["depreciation_rate"],
             "accumulated_depreciation" => $annualDep,
             "book_value" => max(0, $bookValue),
-            "location" => $validated["location"] ?? 'المقر الرئيسي',
+            "location" => $validated["location"] ?? t('المقر الرئيسي'),
             "created_at" => now(),
             "updated_at" => now()
         ]);
 
         if ($request->has('from_hub')) {
-            return redirect()->route('erp.assets.hub')->with('success', 'تم قيد الأصل الثابت في سجل الأصول واحتساب الإهلاك السنوي!');
+            return redirect()->route('erp.assets.hub')->with('success', t('تم قيد الأصل الثابت في سجل الأصول واحتساب الإهلاك السنوي!'));
         }
 
-        return redirect()->route("erp.fixed_assets")->with("success", "تم قيد الأصل الثابت في سجل الأصول واحتساب الإهلاك السنوي!");
+        return redirect()->route("erp.fixed_assets")->with("success", t("تم قيد الأصل الثابت في سجل الأصول واحتساب الإهلاك السنوي!"));
     }
 
 
@@ -287,7 +287,7 @@ trait HasProcurementAndOperationsActions
         $totalAmount = $cash + $chequeAmount;
 
         if ($totalAmount <= 0) {
-            return back()->withErrors(['cash_amount' => 'أدخل مبلغ الصرف (نقداً أو بشيك) قبل الحفظ.'])->withInput();
+            return back()->withErrors(['cash_amount' => t('أدخل مبلغ الصرف (نقداً أو بشيك) قبل الحفظ.')])->withInput();
         }
 
         DB::table('vouchers')->insert([
@@ -300,12 +300,12 @@ trait HasProcurementAndOperationsActions
             'currency' => 'JOD',
             'payment_type' => $chequeAmount > 0 ? 'cheque' : 'cash',
             'document_status' => 'draft',
-            'statement' => $validated['expense_account'] . ' - ' . ($validated['notes'] ?? 'سند صرف مصروفات'),
+            'statement' => $validated['expense_account'] . ' - ' . ($validated['notes'] ?? t('سند صرف مصروفات')),
             'created_at' => now(),
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.invoicing.hub')->with('success', 'تم حفظ سند الصرف بنجاح في منظومة وثيق!');
+        return redirect()->route('erp.invoicing.hub')->with('success', t('تم حفظ سند الصرف بنجاح في منظومة وثيق!'));
     }
 
     // 5. Price Adjustment Voucher Workstation (سند تعديل أسعار البيع - define/3_9_10i.php)
@@ -338,7 +338,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now()
         ]));
 
-        return redirect()->route('erp.price_adjustment.editor')->with('success', 'تم حفظ وتطبيق سند تعديل أسعار البيع بنجاح!');
+        return redirect()->route('erp.price_adjustment.editor')->with('success', t('تم حفظ وتطبيق سند تعديل أسعار البيع بنجاح!'));
     }
 
     // 6. HR Salary Adjustment Workstation (تعديل راتب الموظف - HR/12_14i.php)
@@ -353,7 +353,7 @@ trait HasProcurementAndOperationsActions
 
     public function storeAdminPermissions(Request $request)
     {
-        return redirect()->route('erp.admin.permissions')->with('success', 'تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!');
+        return redirect()->route('erp.admin.permissions')->with('success', t('تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!'));
     }
 
     // Hesabate Advanced Reports (تقارير حساباتي المتخصصة)
@@ -403,7 +403,7 @@ trait HasProcurementAndOperationsActions
     {
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
-            return redirect()->route('erp.dashboard')->with('error', 'المستخدم غير موجود');
+            return redirect()->route('erp.dashboard')->with('error', t('المستخدم غير موجود'));
         }
 
         session(['active_user_id' => $user->id]);
@@ -411,7 +411,7 @@ trait HasProcurementAndOperationsActions
             session(['active_tenant_id' => $user->tenant_id]);
         }
 
-        return redirect()->route('erp.dashboard')->with('success', "تم تبديل المستخدم الحالي إلى: {$user->name} ({$user->role_name_ar}) - تم تخصيص الواجهة فوراً!");
+        return redirect()->route('erp.dashboard')->with('success', t('تم تبديل المستخدم الحالي إلى: :name (:role) - تم تخصيص الواجهة فوراً!', ['name' => $user->name, 'role' => $user->role_name_ar]));
     }
 
 
@@ -420,27 +420,27 @@ trait HasProcurementAndOperationsActions
         // Must have an active user session or be an authenticated admin to switch companies
         $activeUserId = session('active_user_id');
         if (!$activeUserId) {
-            return redirect()->route('login')->with('error', 'يرجى تسجيل الدخول أولاً لتبديل الشركة.');
+            return redirect()->route('login')->with('error', t('يرجى تسجيل الدخول أولاً لتبديل الشركة.'));
         }
 
         $user = DB::table('users')->where('id', $activeUserId)->first();
         if (!$user) {
-            return redirect()->route('login')->with('error', 'المستخدم غير صالح.');
+            return redirect()->route('login')->with('error', t('المستخدم غير صالح.'));
         }
 
         $tenant = DB::table('tenants')->where('id', $id)->first();
         if (!$tenant) {
-            return redirect()->route('erp.dashboard')->with('error', 'الشركة المطلوبة غير موجودة.');
+            return redirect()->route('erp.dashboard')->with('error', t('الشركة المطلوبة غير موجودة.'));
         }
 
         // Non-admin users can only switch to their assigned company
         if (($user->role ?? '') !== 'admin' && !empty($user->tenant_id) && (int)$user->tenant_id !== (int)$tenant->id) {
-            return redirect()->route('erp.dashboard')->with('error', 'ليس لديك صلاحية الوصول إلى هذه المنشأة.');
+            return redirect()->route('erp.dashboard')->with('error', t('ليس لديك صلاحية الوصول إلى هذه المنشأة.'));
         }
 
         session(['active_tenant_id' => $tenant->id]);
 
-        return redirect()->route('erp.dashboard')->with('success', "تم تبديل المنشأة النشطة إلى: {$tenant->name} بنجاح!");
+        return redirect()->route('erp.dashboard')->with('success', t('تم تبديل المنشأة النشطة إلى: :name بنجاح!', ['name' => $tenant->name]));
     }
 
 
@@ -515,7 +515,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.admin')->with('success', "تم إنشاء حساب المستخدم [{$validated['name']}] وتخصيص واجهته بنجاح!");
+        return redirect()->route('erp.admin')->with('success', t('تم إنشاء حساب المستخدم [:name] وتخصيص واجهته بنجاح!', ['name' => $validated['name']]));
     }
 
 
@@ -523,7 +523,7 @@ trait HasProcurementAndOperationsActions
     {
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
-            return redirect()->back()->with('error', 'المستخدم غير موجود');
+            return redirect()->back()->with('error', t('المستخدم غير موجود'));
         }
 
         $validated = $request->validate([
@@ -571,7 +571,7 @@ trait HasProcurementAndOperationsActions
 
         DB::table('users')->where('id', $id)->update($updateData);
 
-        return redirect()->route('erp.admin')->with('success', "تم تحديث بيانات وصلاحيات المستخدم [{$user->name}] بنجاح!");
+        return redirect()->route('erp.admin')->with('success', t('تم تحديث بيانات وصلاحيات المستخدم [:name] بنجاح!', ['name' => $user->name]));
     }
 
 
@@ -579,7 +579,7 @@ trait HasProcurementAndOperationsActions
     {
         $totalUsers = DB::table('users')->count();
         if ($totalUsers <= 1) {
-            return redirect()->back()->with('error', 'لا يمكن حذف الحساب الوحيد المتبقي في النظام!');
+            return redirect()->back()->with('error', t('لا يمكن حذف الحساب الوحيد المتبقي في النظام!'));
         }
 
         $user = DB::table('users')->where('id', $id)->first();
@@ -590,7 +590,7 @@ trait HasProcurementAndOperationsActions
             }
         }
 
-        return redirect()->route('erp.admin')->with('success', 'تم حذف حساب المستخدم بنجاح.');
+        return redirect()->route('erp.admin')->with('success', t('تم حذف حساب المستخدم بنجاح.'));
     }
 
     /**
@@ -611,7 +611,7 @@ trait HasProcurementAndOperationsActions
             $template = (object)[
                 'document_type' => $docType,
                 'header_color' => '#1e293b',
-                'header_html' => 'شركة الوثيق لأنظمة المحاسبة والضريبة الأردنية - عمان، المملكة الأردنية الهاشمية',
+                'header_html' => t('شركة الوثيق لأنظمة المحاسبة والضريبة الأردنية - عمان، المملكة الأردنية الهاشمية'),
                 'header_fields' => [
                     'company_logo' => 1,
                     'mobile' => 1,
@@ -638,11 +638,11 @@ trait HasProcurementAndOperationsActions
                     'notes' => 1,
                     'user' => 1,
                 ],
-                'notes_html' => 'البضاعة المباعة لا ترد ولا تستبدل بعد 3 أيام من تاريخ الفاتورة. يشترط إحضار أصل الفاتورة.',
+                'notes_html' => t('البضاعة المباعة لا ترد ولا تستبدل بعد 3 أيام من تاريخ الفاتورة. يشترط إحضار أصل الفاتورة.'),
                 'send_sms' => 0,
-                'sms_template' => 'عزيزي [CUSTOMER_NAME]، تم إصدار الفاتورة رقم [INVOICE_NO] بقيمة [TOTAL_AMOUNT] دينار.',
+                'sms_template' => t('عزيزي [CUSTOMER_NAME]، تم إصدار الفاتورة رقم [INVOICE_NO] بقيمة [TOTAL_AMOUNT] دينار.'),
                 'send_email' => 0,
-                'email_template' => 'مرحباً [CUSTOMER_NAME]، تجدون طياً تفاصيل الفاتورة رقم [INVOICE_NO] بمبلغ [TOTAL_AMOUNT] دينار.',
+                'email_template' => t('مرحباً [CUSTOMER_NAME]، تجدون طياً تفاصيل الفاتورة رقم [INVOICE_NO] بمبلغ [TOTAL_AMOUNT] دينار.'),
                 'apply_header_to_all' => 0,
                 'apply_content_to_all' => 0,
                 'apply_footer_to_all' => 0
@@ -696,7 +696,7 @@ trait HasProcurementAndOperationsActions
             DB::table('print_templates')->update(['footer_fields' => $data['footer_fields']]);
         }
 
-        return redirect()->route('erp.settings.print_options', ['type' => $docType])->with('success', 'تم حفظ وتحديث خيارات وتخصيص الطباعة بنجاح!');
+        return redirect()->route('erp.settings.print_options', ['type' => $docType])->with('success', t('تم حفظ وتحديث خيارات وتخصيص الطباعة بنجاح!'));
     }
 
 
@@ -729,7 +729,7 @@ trait HasProcurementAndOperationsActions
             );
         }
 
-        return redirect()->route('erp.settings.preferences')->with('success', 'تم حفظ وتحديث خصائص ومحددات البرنامج بنجاح!');
+        return redirect()->route('erp.settings.preferences')->with('success', t('تم حفظ وتحديث خصائص ومحددات البرنامج بنجاح!'));
     }
 
 
@@ -797,7 +797,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.projects')->with('success', 'تم ترحيل كلفة المشروع إلى دفتر اليومية وتحديث التكلفة الفعلية بنجاح!');
+        return redirect()->route('erp.projects')->with('success', t('تم ترحيل كلفة المشروع إلى دفتر اليومية وتحديث التكلفة الفعلية بنجاح!'));
     }
 
 
@@ -827,7 +827,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.projects')->with('success', 'تم تسجيل واعتماد المشروع بنجاح!');
+        return redirect()->route('erp.projects')->with('success', t('تم تسجيل واعتماد المشروع بنجاح!'));
     }
 
     // 2. Three-Way Matching Procurement (Section 06)
@@ -847,7 +847,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.procurement.matching')->with('success', 'تم إنشاء واعتماد أمر الشراء (PO) بنجاح!');
+        return redirect()->route('erp.procurement.matching')->with('success', t('تم إنشاء واعتماد أمر الشراء (PO) بنجاح!'));
     }
 
 
@@ -867,7 +867,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.procurement.matching')->with('success', 'تم تسجيل سند الاستلام وإتمام التدقيق الثلاثي بنجاح!');
+        return redirect()->route('erp.procurement.matching')->with('success', t('تم تسجيل سند الاستلام وإتمام التدقيق الثلاثي بنجاح!'));
     }
 
     // §06-01 — the sourcing chain: requisition → RFQ → quote → award → PO.
@@ -903,7 +903,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', "تم رفع طلب الشراء {$req->req_no} للاعتماد.");
+        return redirect()->route('erp.procurement.chain')->with('success', t('تم رفع طلب الشراء :no للاعتماد.', ['no' => $req->req_no]));
     }
 
     public function approveRequisition(Request $request, $id, \App\Services\Procurement\ProcurementService $procurement)
@@ -918,7 +918,7 @@ trait HasProcurementAndOperationsActions
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', "تم اعتماد طلب الشراء {$req->req_no}.");
+        return redirect()->route('erp.procurement.chain')->with('success', t('تم اعتماد طلب الشراء :no.', ['no' => $req->req_no]));
     }
 
     public function storeRfq(Request $request, \App\Services\Procurement\ProcurementService $procurement)
@@ -943,7 +943,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', "تم فتح المنافسة {$rfq->rfq_no} ودعوة الموردين.");
+        return redirect()->route('erp.procurement.chain')->with('success', t('تم فتح المنافسة :no ودعوة الموردين.', ['no' => $rfq->rfq_no]));
     }
 
     public function storeSupplierQuote(Request $request, \App\Services\Procurement\ProcurementService $procurement)
@@ -969,7 +969,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', 'تم تسجيل عرض المورد على المنافسة.');
+        return redirect()->route('erp.procurement.chain')->with('success', t('تم تسجيل عرض المورد على المنافسة.'));
     }
 
     public function awardSupplierQuote($id, \App\Services\Procurement\ProcurementService $procurement)
@@ -980,7 +980,7 @@ trait HasProcurementAndOperationsActions
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', 'تمت ترسية المنافسة على العرض المختار.');
+        return redirect()->route('erp.procurement.chain')->with('success', t('تمت ترسية المنافسة على العرض المختار.'));
     }
 
     public function quoteToPurchaseOrder($id, \App\Services\Procurement\ProcurementService $procurement)
@@ -991,7 +991,7 @@ trait HasProcurementAndOperationsActions
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.procurement.chain')->with('success', "تم إصدار أمر الشراء {$po->po_no} من العرض المرسّى.");
+        return redirect()->route('erp.procurement.chain')->with('success', t('تم إصدار أمر الشراء :no من العرض المرسّى.', ['no' => $po->po_no]));
     }
 
     // §11-05 — document attachments (private disk, streamed through an authorised route).
@@ -1027,7 +1027,7 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.attachments')->with('success', 'تم رفع المرفق وربطه بالمستند.');
+        return redirect()->route('erp.attachments')->with('success', t('تم رفع المرفق وربطه بالمستند.'));
     }
 
     public function downloadAttachment($id, \App\Services\Documents\AttachmentService $attachments)
@@ -1045,7 +1045,7 @@ trait HasProcurementAndOperationsActions
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.attachments')->with('success', 'تم حذف المرفق وملفه من التخزين.');
+        return redirect()->route('erp.attachments')->with('success', t('تم حذف المرفق وملفه من التخزين.'));
     }
 
     // 3. Fixed Assets Hub & Auto-Depreciation Engine (Section 11)
@@ -1069,7 +1069,7 @@ trait HasProcurementAndOperationsActions
         $tenant = $this->getTenant();
         try {
             $run = $postingService->runDepreciation((int)$tenant->id, date('Y-m-d'));
-            return redirect()->route('erp.assets.hub')->with('success', 'تم تشغيل محرك الإهلاك الآلي وترحيل القيد المحاسبي (' . $run['run_no'] . ') بقيمة ' . number_format($run['total'], 3) . ' د.أ بنجاح!');
+            return redirect()->route('erp.assets.hub')->with('success', t('تم تشغيل محرك الإهلاك الآلي وترحيل القيد المحاسبي (:run) بقيمة :amount د.أ بنجاح!', ['run' => $run['run_no'], 'amount' => number_format($run['total'], 3)]));
         } catch (AccountingException $e) {
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
         } catch (\Throwable $e) {
@@ -1096,7 +1096,7 @@ trait HasProcurementAndOperationsActions
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.hr.biometric')->with('success', 'تم استيراد ومعالجة حركة البصمة في سجل الدوام بنجاح!');
+        return redirect()->route('erp.hr.biometric')->with('success', t('تم استيراد ومعالجة حركة البصمة في سجل الدوام بنجاح!'));
     }
 
     // 4. Bank Reconciliation & Clearing Engine (Section 3 - Banking & Reconciliation)
@@ -1162,7 +1162,7 @@ trait HasProcurementAndOperationsActions
 
         $account = DB::table('accounts')->where('tenant_id', $tenantId)->where('id', $validated['account_id'])->first();
         if (!$account) {
-            return redirect()->back()->with('error', 'الحساب البنكي غير موجود');
+            return redirect()->back()->with('error', t('الحساب البنكي غير موجود'));
         }
 
         $bookBalance = (float) $account->balance;
@@ -1184,7 +1184,7 @@ trait HasProcurementAndOperationsActions
         ]);
 
         return redirect()->route('erp.banking.reconciliation', ['account_id' => $account->id])
-            ->with('success', 'تم حفظ مذكرة التسوية والمطابقة البنكية بنجاح!');
+            ->with('success', t('تم حفظ مذكرة التسوية والمطابقة البنكية بنجاح!'));
     }
 
     // 5. Executive AI Financial Assistant (Section 16 - Reporting, UX and AI)

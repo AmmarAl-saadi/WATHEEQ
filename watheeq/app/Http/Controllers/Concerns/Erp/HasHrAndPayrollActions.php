@@ -95,7 +95,7 @@ trait HasHrAndPayrollActions
             );
         }
 
-        return redirect()->route('erp.hr.payroll')->with('success', 'تم حفظ نسب الضمان الاجتماعي وضريبة الدخل المعتمدة.');
+        return redirect()->route('erp.hr.payroll')->with('success', t('تم حفظ نسب الضمان الاجتماعي وضريبة الدخل المعتمدة.'));
     }
 
     /** §09-02: record a statutory payroll rule with the period it applies to. */
@@ -117,7 +117,7 @@ trait HasHrAndPayrollActions
         }
 
         return redirect()->route('erp.hr.payroll')
-            ->with('success', 'تم حفظ قاعدة الرواتب السارية؛ سيُحتسب المسير بها عن الأشهر الواقعة داخل مدتها.');
+            ->with('success', t('تم حفظ قاعدة الرواتب السارية؛ سيُحتسب المسير بها عن الأشهر الواقعة داخل مدتها.'));
     }
 
     /** Post a previewed payroll month (run + lines + journal + audit, atomic). */
@@ -133,7 +133,7 @@ trait HasHrAndPayrollActions
         $run = DB::table('payroll_runs')->where('id', $runId)->first();
 
         return redirect()->route('erp.hr.payroll', ['run' => $runId])
-            ->with('success', "تم اعتماد مسير رواتب {$run->month} بصافي " . number_format($run->net, 3) . ' وترحيل القيد المحاسبي.');
+            ->with('success', t('تم اعتماد مسير رواتب :month بصافي :net وترحيل القيد المحاسبي.', ['month' => $run->month, 'net' => number_format($run->net, 3)]));
     }
     // Store Employee
 
@@ -175,7 +175,7 @@ trait HasHrAndPayrollActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.hr')->with('success', 'تم حفظ بطاقة الموظف بنجاح في سجلات شؤون الموظفين!');
+        return redirect()->route('erp.hr')->with('success', t('تم حفظ بطاقة الموظف بنجاح في سجلات شؤون الموظفين!'));
     }
 
     // Hesabate Hotels
@@ -211,7 +211,7 @@ trait HasHrAndPayrollActions
             'updated_at' => now()
         ]));
 
-        return redirect()->route('erp.hr.salary_editor')->with('success', 'تم حفظ تعديل راتب الموظف في بطاقة الرواتب بنجاح!');
+        return redirect()->route('erp.hr.salary_editor')->with('success', t('تم حفظ تعديل راتب الموظف في بطاقة الرواتب بنجاح!'));
     }
 
     // 7. Hotel Guests Registry & Blacklist (سجل النزلاء واستعلام الفنادق - hotel/h0_8ii.php)
@@ -274,12 +274,12 @@ trait HasHrAndPayrollActions
 
         if ($request->filled('id')) {
             DB::table('employees')->where('id', $request->id)->update($validated);
-            $msg = 'تم تحديث بيانات بطاقة الموظف بنجاح!';
+            $msg = t('تم تحديث بيانات بطاقة الموظف بنجاح!');
         } else {
             $validated['tenant_id'] = (int) (session('active_tenant_id') ?: optional($this->getTenant())->id ?: 1);
             $validated['created_at'] = now();
             DB::table('employees')->insert($validated);
-            $msg = 'تم حفظ الموظف الجديد في بطاقات حساباتي HR بنجاح!';
+            $msg = t('تم حفظ الموظف الجديد في بطاقات حساباتي HR بنجاح!');
         }
 
         return redirect()->route('erp.hr')->with('success', $msg);
@@ -311,7 +311,7 @@ trait HasHrAndPayrollActions
             DB::table('hr_settings')->insert($data);
         }
 
-        return redirect()->route('erp.hr.settings')->with('success', 'تم تحديث معايير وخصائص ضبط الدوام والإجازات بنجاح!');
+        return redirect()->route('erp.hr.settings')->with('success', t('تم تحديث معايير وخصائص ضبط الدوام والإجازات بنجاح!'));
     }
 
     // Hesabate HR Employee Service Termination (إنهاء خدمة موظف)
@@ -349,7 +349,7 @@ trait HasHrAndPayrollActions
             'stop_work_date' => $validated['termination_date']
         ]);
 
-        return redirect()->route('erp.hr.termination')->with('success', 'تم حفظ سند إنهاء خدمة الموظف وتحديث حالته في السجلات بنجاح!');
+        return redirect()->route('erp.hr.termination')->with('success', t('تم حفظ سند إنهاء خدمة الموظف وتحديث حالته في السجلات بنجاح!'));
     }
 
     // Hesabate POS Options (خيارات الـ POS المتقدمة)

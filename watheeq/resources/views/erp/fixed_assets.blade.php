@@ -50,7 +50,7 @@
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
             <h3 class="font-bold text-gray-900 text-sm">{{ t('قائمة الأصول الثابتة') }}</h3>
-            <span class="text-xs text-gray-500 font-mono">{{ count($assets ?? []) }} أصل مسجل</span>
+            <span class="text-xs text-gray-500 font-mono">{{ count($assets ?? []) }} {{ t('أصل مسجل') }}</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-right text-xs">
@@ -78,7 +78,7 @@
                             <td class="p-3 font-mono font-bold text-[#1F2E4A]">{{ $asset->asset_code }}</td>
                             <td class="p-3 font-bold text-gray-900">{{ $asset->name }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $asset->purchase_date }}</td>
-                            <td class="p-3 text-gray-700">{{ $asset->location ?? 'المقر الرئيسي' }}</td>
+                            <td class="p-3 text-gray-700">{{ $asset->location ?? t('المقر الرئيسي') }}</td>
                             <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($cost, 3) }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $asset->depreciation_rate }}%</td>
                             <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($bookVal, 3) }}</td>

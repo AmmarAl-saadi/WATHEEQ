@@ -50,7 +50,7 @@
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 bg-gray-50/70 flex justify-between items-center">
             <h2 class="text-sm font-black text-gray-800">{{ t('قائمة المهام والمذكرات المحاسبية') }}</h2>
-            <span class="text-xs text-gray-500 font-mono">العدد: {{ count($notes) }}</span>
+            <span class="text-xs text-gray-500 font-mono">{{ t('العدد:') }} {{ count($notes) }}</span>
         </div>
 
         <div class="divide-y divide-gray-100">
@@ -59,7 +59,7 @@
                     <div class="space-y-1.5 flex-1">
                         <div class="flex items-center gap-2">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $note->priority === 'urgent' ? 'bg-rose-100 text-rose-800' : ($note->priority === 'high' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800') }}">
-                                {{ $note->priority === 'urgent' ? 'عاجل وهام' : ($note->priority === 'high' ? 'أولوية مرتفعة' : 'أولوية عادية') }}
+                                {{ $note->priority === 'urgent' ? t('عاجل وهام') : ($note->priority === 'high' ? t('أولوية مرتفعة') : t('أولوية عادية')) }}
                             </span>
                             <h3 class="text-sm font-bold text-gray-900 {{ $note->is_completed ? 'line-through text-gray-500' : '' }}">
                                 {{ $note->title }}
@@ -79,7 +79,7 @@
                         <form method="POST" action="{{ route('erp.notepad.toggle', $note->id) }}">
                             @csrf
                             <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold transition {{ $note->is_completed ? 'bg-gray-200 hover:bg-gray-300 text-gray-700' : 'bg-emerald-600 hover:bg-emerald-700 text-white' }}">
-                                {{ $note->is_completed ? 'إعادة للتعليق' : 'تعيين كمنجز' }}
+                                {{ $note->is_completed ? t('إعادة للتعليق') : t('تعيين كمنجز') }}
                             </button>
                         </form>
                     </div>
@@ -127,7 +127,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('تفاصيل الملاحظة والإجراء المطلوب') }}</label>
-                <textarea name="content" rows="3" required placeholder="{{ t('اكتب التفاصيل والمبالغ والأرقام المراد متابعتها...') }}" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="content" rows="3" required placeholder="49" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

@@ -49,19 +49,19 @@ class AttachmentService
         $table = $this->tableFor($type);
 
         if (!$file->isValid()) {
-            throw new AccountingException('تعذّر رفع الملف، أعد المحاولة.');
+            throw new AccountingException(t('تعذّر رفع الملف، أعد المحاولة.'));
         }
         if ($file->getSize() > self::MAX_BYTES) {
-            throw new AccountingException('حجم الملف يتجاوز الحد المسموح (10 ميغابايت).');
+            throw new AccountingException(t('حجم الملف يتجاوز الحد المسموح (10 ميغابايت).'));
         }
 
         $mime = (string) $file->getMimeType();
         if (!in_array($mime, self::ALLOWED_MIMES, true)) {
-            throw new AccountingException('نوع الملف غير مسموح. المسموح: PDF، صور، Word، Excel، CSV، نص.');
+            throw new AccountingException(t('نوع الملف غير مسموح. المسموح: PDF، صور، Word، Excel، CSV، نص.'));
         }
 
         if (!DB::table($table)->where('tenant_id', $tenantId)->where('id', $documentId)->exists()) {
-            throw new ModelNotFoundException('المستند غير موجود.');
+            throw new ModelNotFoundException(t('المستند غير موجود.'));
         }
 
         $original = $this->safeName($file->getClientOriginalName());
@@ -102,7 +102,7 @@ class AttachmentService
     {
         $row = DB::table('attachments')->where('tenant_id', $tenantId)->where('id', $id)->first();
         if (!$row) {
-            throw new ModelNotFoundException('المرفق غير موجود.');
+            throw new ModelNotFoundException(t('المرفق غير موجود.'));
         }
 
         return $row;
@@ -112,7 +112,7 @@ class AttachmentService
     {
         $path = Storage::disk('local')->path($attachment->storage_path);
         if (!is_file($path)) {
-            throw new ModelNotFoundException('ملف المرفق مفقود من التخزين.');
+            throw new ModelNotFoundException(t('ملف المرفق مفقود من التخزين.'));
         }
 
         return $path;
@@ -129,7 +129,7 @@ class AttachmentService
     public function tableFor(string $type): string
     {
         if (!isset(self::ATTACHABLE[$type])) {
-            throw new AccountingException('نوع المستند غير مدعوم للمرفقات.');
+            throw new AccountingException(t('نوع المستند غير مدعوم للمرفقات.'));
         }
 
         return self::ATTACHABLE[$type]['table'];

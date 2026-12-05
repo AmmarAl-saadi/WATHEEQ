@@ -52,19 +52,19 @@ class WatheeqAuthMiddleware
         // 4. Verify Active User Session
         $activeUserId = session('active_user_id');
         if (!$activeUserId) {
-            return redirect()->route('login')->with('error', 'يرجى تسجيل الدخول للوصول إلى منظومة وثيق.');
+            return redirect()->route('login')->with('error', t('يرجى تسجيل الدخول للوصول إلى منظومة وثيق.'));
         }
 
         $currentUser = DB::table('users')->where('id', $activeUserId)->first();
         if (!$currentUser || !$currentUser->is_active) {
             session()->forget('active_user_id');
-            return redirect()->route('login')->with('error', 'جلسة الدخول منتهية أو تم تعطيل هذا الحساب. يرجى تسجيل الدخول مجدداً.');
+            return redirect()->route('login')->with('error', t('جلسة الدخول منتهية أو تم تعطيل هذا الحساب. يرجى تسجيل الدخول مجدداً.'));
         }
 
         // 5. Restrict Admin Panel to Super Admin role
         if ($request->is('admin*') || $request->is('customizer*')) {
             if ($currentUser->role !== 'admin') {
-                return redirect()->route('erp.dashboard')->with('error', 'عذراً، لوحة الإدارة وتخصيص الحسابات مخصصة لمدير النظام فقط.');
+                return redirect()->route('erp.dashboard')->with('error', t('عذراً، لوحة الإدارة وتخصيص الحسابات مخصصة لمدير النظام فقط.'));
             }
         }
 

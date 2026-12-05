@@ -44,7 +44,7 @@ class DashboardMetricsService
         $inventoryValue = (float) DB::table('products')->where('tenant_id', $tenantId)
             ->sum(DB::raw('quantity * cost_price'));
 
-        $monthLabels = [1 => 'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+        $monthLabels = [1 => t('كانون الثاني'), t('شباط'), t('آذار'), t('نيسان'), t('أيار'), t('حزيران'), t('تموز'), t('آب'), t('أيلول'), t('تشرين الأول'), t('تشرين الثاني'), t('كانون الأول')];
         $monthlySales = [];
         for ($i = 5; $i >= 0; $i--) {
             $start = now()->startOfMonth()->subMonths($i);

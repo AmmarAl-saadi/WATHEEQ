@@ -193,7 +193,7 @@
 
         <!-- The Printable Sticker Area -->
         <div id="printableLabelCard" class="p-4 border-2 border-dashed border-gray-300 rounded-xl bg-white space-y-2">
-            <div class="text-[11px] font-bold text-gray-500">{{ $tenant->name ?? 'وثيق ERP' }}</div>
+            <div class="text-[11px] font-bold text-gray-500">{{ $tenant->name ?? t('وثيق ERP') }}</div>
             <div id="modalItemName" class="font-bold text-sm text-gray-900 leading-snug"></div>
             <div class="flex justify-center py-2">
                 <img id="modalQrImg" src="" alt="QR" class="w-36 h-36 border border-gray-200 p-1.5 rounded-lg bg-white shadow-sm">

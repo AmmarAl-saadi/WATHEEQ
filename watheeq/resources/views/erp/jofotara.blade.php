@@ -11,7 +11,7 @@
             <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('دائرة ضريبة الدخل والمبيعات الأردنية (ISTD)') }}</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold {{ ($tenant->jofotara_environment ?? 'sandbox') === 'production' ? 'bg-[#343A40] text-white' : 'bg-amber-100 text-amber-800' }}">
-                    {{ ($tenant->jofotara_environment ?? 'sandbox') === 'production' ? 'بيئة الإنتاج المباشرة (Live ISTD)' : 'البيئة التجريبية (Sandbox Test)' }}
+                    {{ ($tenant->jofotara_environment ?? 'sandbox') === 'production' ? t('بيئة الإنتاج المباشرة (Live ISTD)') : t('البيئة التجريبية (Sandbox Test)') }}
                 </span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('نظام الفوترة الوطني الأردني (JoFotara) - نموذج الاعتماد الفوري (CTC)') }}</h1>
@@ -41,7 +41,7 @@
         <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('الفواتير المعتمدة ضريبياً (SUBMITTED)') }}</div>
             <div class="text-2xl font-black text-[#1F2E4A]">{{ $submittedCount }} <span class="text-xs font-normal text-gray-500">{{ t('معتمدة') }}</span></div>
-            <div class="text-[11px] text-gray-500 mt-1">نسبة الامتثال {{ $totalSalesCount > 0 ? round(($submittedCount / $totalSalesCount) * 100) : 0 }}%</div>
+            <div class="text-[11px] text-gray-500 mt-1">{{ t('نسبة الامتثال') }} {{ $totalSalesCount > 0 ? round(($submittedCount / $totalSalesCount) * 100) : 0 }}%</div>
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm">
@@ -53,7 +53,7 @@
         <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('الرقم الضريبي للمكلف (TIN)') }}</div>
             <div class="text-lg font-mono font-black text-[#1F2E4A] truncate">{{ $tenant->tax_number ?? '1004829103' }}</div>
-            <div class="text-[11px] text-gray-400 mt-1">السجل التجاري: {{ $tenant->commercial_record ?? '29381-CR' }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">{{ t('السجل التجاري:') }} {{ $tenant->commercial_record ?? '29381-CR' }}</div>
         </div>
     </div>
 

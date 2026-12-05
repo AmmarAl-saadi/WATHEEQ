@@ -67,7 +67,7 @@ class BankingController extends Controller
 
         $account = DB::table('accounts')->where('tenant_id', $tenantId)->where('id', $validated['account_id'])->first();
         if (!$account) {
-            return redirect()->back()->with('error', 'الحساب البنكي غير موجود');
+            return redirect()->back()->with('error', t('الحساب البنكي غير موجود'));
         }
 
         $bookBalance = (float) $account->balance;
@@ -89,6 +89,6 @@ class BankingController extends Controller
         ]);
 
         return redirect()->route('erp.banking.reconciliation', ['account_id' => $account->id])
-            ->with('success', 'تم حفظ مذكرة التسوية والمطابقة البنكية بنجاح!');
+            ->with('success', t('تم حفظ مذكرة التسوية والمطابقة البنكية بنجاح!'));
     }
 }

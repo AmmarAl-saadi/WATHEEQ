@@ -33,17 +33,17 @@
                 <div class="card-body p-4">
                     <div class="mb-4 p-3 rounded border-start border-primary border-4 bg-light">
                         <h6 class="fw-bold text-primary mb-1"><i class="bi bi-cash-stack me-2"></i>{{ t('موقف السيولة النقدية والمقبوضات المتوقعة:') }}</h6>
-                        <p class="small text-muted mb-0">{{ t('إجمالي النقدية والبنوك الحالية يبلغ') }} <strong class="text-dark font-mono">{{ number_format($totalCash, 3) }} د.أ</strong>{{ t('. يوجد في محفظة الشيكات أوراق قبض بقيمة إجمالية') }} <strong class="text-dark font-mono">{{ number_format($pendingChequesTotal, 3) }} د.أ</strong> {{ t('تستحق خلال الأيام القادمة، مما يعزز الملاءة المالية للمؤسسة لتغطية التزامات الموردين.') }}</p>
+                        <p class="small text-muted mb-0">{{ t('إجمالي النقدية والبنوك الحالية يبلغ') }} <strong class="text-dark font-mono">{{ number_format($totalCash, 3) }} {{ t('د.أ') }}</strong>{{ t('. يوجد في محفظة الشيكات أوراق قبض بقيمة إجمالية') }} <strong class="text-dark font-mono">{{ number_format($pendingChequesTotal, 3) }} {{ t('د.أ') }}</strong> {{ t('تستحق خلال الأيام القادمة، مما يعزز الملاءة المالية للمؤسسة لتغطية التزامات الموردين.') }}</p>
                     </div>
 
                     <div class="mb-4 p-3 rounded border-start border-success border-4 bg-light">
                         <h6 class="fw-bold text-success mb-1"><i class="bi bi-graph-up-arrow me-2"></i>{{ t('تحليل المبيعات والضريبة 16% (ISTD / JoFotara):') }}</h6>
-                        <p class="small text-muted mb-0">{{ t('تم إصدار فواتير مبيعات بقيمة إجمالية') }} <strong class="text-dark font-mono">{{ number_format($totalSales, 3) }} د.أ</strong> {{ t('مع احتساب ضريبة المبيعات الأردنية (16%) بصورة مطابقة لأنظمة الفوترة الوطنية، ومعدل التحصيل النقدي والآجل يسير ضمن الحدود الائتمانية الآمنة.') }}</p>
+                        <p class="small text-muted mb-0">{{ t('تم إصدار فواتير مبيعات بقيمة إجمالية') }} <strong class="text-dark font-mono">{{ number_format($totalSales, 3) }} {{ t('د.أ') }}</strong> {{ t('مع احتساب ضريبة المبيعات الأردنية (16%) بصورة مطابقة لأنظمة الفوترة الوطنية، ومعدل التحصيل النقدي والآجل يسير ضمن الحدود الائتمانية الآمنة.') }}</p>
                     </div>
 
                     <div class="mb-0 p-3 rounded border-start border-warning border-4 bg-light">
                         <h6 class="fw-bold text-warning text-dark mb-1"><i class="bi bi-box-seam me-2"></i>{{ t('حركة المخزون وإعادة الطلب:') }}</h6>
-                        <p class="small text-muted mb-0">{{ t('تم رصد') }} <strong class="text-dark">{{ $lowStockCount }} أصناف</strong> {{ t('وصلت إلى حد الأمان أو الحد الأدنى لإعادة الطلب. يُوصى بإنشاء أوامر شراء (PO) جديدة لتفادي نفاد المخزون التشغيلي.') }}</p>
+                        <p class="small text-muted mb-0">{{ t('تم رصد') }} <strong class="text-dark">{{ $lowStockCount }} {{ t('أصناف') }}</strong> {{ t('وصلت إلى حد الأمان أو الحد الأدنى لإعادة الطلب. يُوصى بإنشاء أوامر شراء (PO) جديدة لتفادي نفاد المخزون التشغيلي.') }}</p>
                     </div>
                 </div>
             </div>
@@ -74,23 +74,23 @@
                 <div class="card-body p-3">
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                         <span class="small text-muted">{{ t('إجمالي المبيعات:') }}</span>
-                        <span class="fw-bold font-mono text-dark">{{ number_format($totalSales, 3) }} د.أ</span>
+                        <span class="fw-bold font-mono text-dark">{{ number_format($totalSales, 3) }} {{ t('د.أ') }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                         <span class="small text-muted">{{ t('رصيد الذمم المدينة (العملاء):') }}</span>
-                        <span class="fw-bold font-mono text-primary">{{ number_format($totalReceivables, 3) }} د.أ</span>
+                        <span class="fw-bold font-mono text-primary">{{ number_format($totalReceivables, 3) }} {{ t('د.أ') }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                         <span class="small text-muted">{{ t('رصيد الذمم الدائنة (الموردين):') }}</span>
-                        <span class="fw-bold font-mono text-danger">{{ number_format($totalPayables, 3) }} د.أ</span>
+                        <span class="fw-bold font-mono text-danger">{{ number_format($totalPayables, 3) }} {{ t('د.أ') }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                         <span class="small text-muted">{{ t('النقد والبنوك المتاحة:') }}</span>
-                        <span class="fw-bold font-mono text-success">{{ number_format($totalCash, 3) }} د.أ</span>
+                        <span class="fw-bold font-mono text-success">{{ number_format($totalCash, 3) }} {{ t('د.أ') }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center py-2">
                         <span class="small text-muted">{{ t('شيكات برسم التحصيل:') }}</span>
-                        <span class="fw-bold font-mono text-info">{{ number_format($pendingChequesTotal, 3) }} د.أ</span>
+                        <span class="fw-bold font-mono text-info">{{ number_format($pendingChequesTotal, 3) }} {{ t('د.أ') }}</span>
                     </div>
                 </div>
             </div>

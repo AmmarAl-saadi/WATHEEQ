@@ -31,7 +31,7 @@ class PostingService
 
         $contact = DB::table('contacts')->where('id', $v['contact_id'])->where('tenant_id', $tenantId)->first();
         if (!$contact) {
-            throw new AccountingException('العميل/المورد غير موجود.');
+            throw new AccountingException(t('العميل/المورد غير موجود.'));
         }
 
         // §03-05: the rate effective on the document date wins over today's tenant default,
@@ -44,8 +44,11 @@ class PostingService
 
         if ($type === 'sale' && $method === 'credit' && (float) $contact->credit_limit > 0
             && ((float) $contact->balance + $calc['grand']) > (float) $contact->credit_limit + 0.0005) {
-            throw new AccountingException('تجاوز الحد الائتماني للعميل (' . number_format((float) $contact->credit_limit, 3)
-                . '): الرصيد الحالي ' . number_format((float) $contact->balance, 3) . ' + الفاتورة ' . number_format($calc['grand'], 3) . '.');
+            throw new AccountingException(t('تجاوز الحد الائتماني للعميل (:limit): الرصيد الحالي :balance + الفاتورة :invoice.', [
+                'limit' => number_format((float) $contact->credit_limit, 3),
+                'balance' => number_format((float) $contact->balance, 3),
+                'invoice' => number_format($calc['grand'], 3),
+            ]));
         }
 
         return DB::transaction(function () use ($tenantId, $type, $method, $date, $contact, $calc, $v, $taxRule) {
@@ -140,23 +143,23 @@ class PostingService
     public function reverseInvoice(int $invoiceId, string $reason): int
     {
         if (trim($reason) === '') {
-            throw new AccountingException('سبب العكس إلزامي.');
+            throw new AccountingException(t('سبب العكس إلزامي.'));
         }
 
         return DB::transaction(function () use ($invoiceId, $reason) {
             $inv = DB::table('invoices')->where('id', $invoiceId)->lockForUpdate()->first();
             if (!$inv) {
-                throw new AccountingException('الفاتورة غير موجودة.');
+                throw new AccountingException(t('الفاتورة غير موجودة.'));
             }
             if ($inv->reversed_at) {
-                throw new AccountingException('تم عكس هذه الفاتورة سابقاً.');
+                throw new AccountingException(t('تم عكس هذه الفاتورة سابقاً.'));
             }
             if (!empty($inv->jofotara_uuid)) {
-                throw new AccountingException('هذه الفاتورة أُرسلت إلى منظومة الفوترة الوطنية (JoFotara) ولا يجوز إلغاؤها محلياً؛ أصدر إشعاراً دائناً بدلاً من ذلك.');
+                throw new AccountingException(t('هذه الفاتورة أُرسلت إلى منظومة الفوترة الوطنية (JoFotara) ولا يجوز إلغاؤها محلياً؛ أصدر إشعاراً دائناً بدلاً من ذلك.'));
             }
             $entry = DB::table('journal_entries')->where('source_posting_key', "invoice:{$invoiceId}")->first();
             if (!$entry) {
-                throw new AccountingException('هذه فاتورة قديمة بلا قيد محاسبي مرتبط، لا يمكن عكسها آلياً.');
+                throw new AccountingException(t('هذه فاتورة قديمة بلا قيد محاسبي مرتبط، لا يمكن عكسها آلياً.'));
             }
 
             $today = date('Y-m-d');
@@ -198,7 +201,7 @@ class PostingService
         $date = $v['date'] ?? date('Y-m-d');
         $amount = Money::round($v['amount']);
         if ($amount <= 0) {
-            throw new AccountingException('مبلغ السند يجب أن يكون أكبر من صفر.');
+            throw new AccountingException(t('مبلغ السند يجب أن يكون أكبر من صفر.'));
         }
 
         return DB::transaction(function () use ($tenant, $tenantId, $v, $date, $amount) {
@@ -245,20 +248,20 @@ class PostingService
     public function reverseVoucher(int $voucherId, string $reason): int
     {
         if (trim($reason) === '') {
-            throw new AccountingException('سبب العكس إلزامي.');
+            throw new AccountingException(t('سبب العكس إلزامي.'));
         }
 
         return DB::transaction(function () use ($voucherId, $reason) {
             $v = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
             if (!$v) {
-                throw new AccountingException('السند غير موجود.');
+                throw new AccountingException(t('السند غير موجود.'));
             }
             if ($v->reversed_at) {
-                throw new AccountingException('تم عكس هذا السند سابقاً.');
+                throw new AccountingException(t('تم عكس هذا السند سابقاً.'));
             }
             $entry = DB::table('journal_entries')->where('source_posting_key', "voucher:{$voucherId}")->first();
             if (!$entry) {
-                throw new AccountingException('هذا سند قديم بلا قيد محاسبي مرتبط، لا يمكن عكسه آلياً.');
+                throw new AccountingException(t('هذا سند قديم بلا قيد محاسبي مرتبط، لا يمكن عكسه آلياً.'));
             }
             $today = date('Y-m-d');
             $reversalId = $this->journals->reverse((int) $entry->id, $reason, $today, true);
@@ -314,7 +317,7 @@ class PostingService
         return DB::transaction(function () use ($tenantId, $date, $period) {
             PeriodGuard::assertOpen($date, $tenantId);
             if (DB::table('journal_entries')->where('source_posting_key', "depreciation:{$tenantId}:{$period}")->exists()) {
-                throw new AccountingException("تم تشغيل إهلاك الفترة {$period} مسبقاً ولا يمكن تشغيله مرتين.");
+                throw new AccountingException(t('تم تشغيل إهلاك الفترة :period مسبقاً ولا يمكن تشغيله مرتين.', ['period' => $period]));
             }
 
             $totalFils = 0;
@@ -337,7 +340,7 @@ class PostingService
                 $count++;
             }
             if ($totalFils === 0) {
-                throw new AccountingException('لا توجد أصول قابلة للإهلاك في هذه الفترة.');
+                throw new AccountingException(t('لا توجد أصول قابلة للإهلاك في هذه الفترة.'));
             }
             $total = Money::fromFils($totalFils);
 
@@ -371,10 +374,10 @@ class PostingService
             $qty = (float) ($it['qty'] ?? 0);
             $price = (float) ($it['price'] ?? 0);
             if ($qty <= 0) {
-                throw new AccountingException('كمية البند ' . ($i + 1) . ' يجب أن تكون أكبر من صفر.');
+                throw new AccountingException(t('كمية البند :line يجب أن تكون أكبر من صفر.', ['line' => $i + 1]));
             }
             if ($price < 0) {
-                throw new AccountingException('سعر البند ' . ($i + 1) . ' لا يمكن أن يكون سالباً.');
+                throw new AccountingException(t('سعر البند :line لا يمكن أن يكون سالباً.', ['line' => $i + 1]));
             }
             $gross = Money::toFils($qty * $price);
             $grossTotal += $gross;
@@ -382,7 +385,7 @@ class PostingService
                 'product' => $this->inventory->findProduct($tenantId, $it)];
         }
         if ($grossTotal <= 0) {
-            throw new AccountingException('إجمالي الفاتورة يجب أن يكون أكبر من صفر.');
+            throw new AccountingException(t('إجمالي الفاتورة يجب أن يكون أكبر من صفر.'));
         }
 
         $discFils = min(max(Money::toFils($docDiscount), 0), $grossTotal);
@@ -417,7 +420,7 @@ class PostingService
             if ($r['product'] && InventoryService::pref('sell_below_cost_action', 'warning', $tenantId) === 'prevent'
                 && ($r['it']['__type'] ?? 'sale') === 'sale'
                 && ($net / 1000) / $r['qty'] < (float) $r['product']->cost_price - 0.0005) {
-                throw new AccountingException("لا يسمح بالبيع بأقل من التكلفة للصنف ({$r['product']->name}) حسب إعدادات النظام.");
+                throw new AccountingException(t('لا يسمح بالبيع بأقل من التكلفة للصنف (:product) حسب إعدادات النظام.', ['product' => $r['product']->name]));
             }
 
             $lines[] = [

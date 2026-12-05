@@ -13,7 +13,7 @@
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('وثيق ERP') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('العملات وأسعار الصرف الرسمية') }}</h1>
-            <p class="text-xs text-gray-500">إدارة العملات المعتمدة، أسعار الصرف مقابل العملة الأساسية ({{ $tenant->currency ?? 'JOD' }})، وفروقات تقييم العملات</p>
+            <p class="text-xs text-gray-500">{{ t('إدارة العملات المعتمدة، أسعار الصرف مقابل العملة الأساسية (') }}{{ $tenant->currency ?? 'JOD' }}{{ t(')، وفروقات تقييم العملات') }}</p>
         </div>
         <div class="flex gap-2">
             <button type="button" onclick="document.getElementById('addCurrencyModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
@@ -28,7 +28,7 @@
     <!-- Currencies Table -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-            <h2 class="text-xs font-bold text-gray-700">قائمة العملات وأسعار التحويل المعتمدة في النظام ({{ count($currencies) }})</h2>
+            <h2 class="text-xs font-bold text-gray-700">{{ t('قائمة العملات وأسعار التحويل المعتمدة في النظام (') }}{{ count($currencies) }})</h2>
             <span class="text-[11px] text-gray-500">{{ t('العملة الأساسية للنظام:') }} <strong class="text-[#1F2E4A] font-bold">{{ $tenant->currency ?? 'JOD' }}</strong></span>
         </div>
 
@@ -41,7 +41,7 @@
                         <th class="p-3.5">{{ t('اسم العملة بالعربية') }}</th>
                         <th class="p-3.5">{{ t('الاسم بالإنجليزية') }}</th>
                         <th class="p-3.5">{{ t('الرمز المختصر') }}</th>
-                        <th class="p-3.5 font-mono">سعر الصرف (مقابل {{ $tenant->currency ?? 'JOD' }})</th>
+                        <th class="p-3.5 font-mono">{{ t('سعر الصرف (مقابل') }} {{ $tenant->currency ?? 'JOD' }})</th>
                         <th class="p-3.5">{{ t('النوع') }}</th>
                         <th class="p-3.5">{{ t('الحالة') }}</th>
                         <th class="p-3.5 text-center">{{ t('إجراءات') }}</th>
@@ -146,7 +146,7 @@
                     <input type="text" name="symbol" id="modal_curr_symbol" placeholder="{{ t('$, €, د.أ') }}" required class="w-full p-2.5 border rounded-xl bg-gray-50">
                 </div>
                 <div>
-                    <label class="block font-bold text-gray-700 mb-1">سعر الصرف (مقابل {{ $tenant->currency ?? 'JOD' }})</label>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الصرف (مقابل') }} {{ $tenant->currency ?? 'JOD' }})</label>
                     <input type="number" step="0.0001" min="0.0001" name="exchange_rate" id="modal_curr_rate" value="1.0000" required class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono font-bold">
                 </div>
             </div>

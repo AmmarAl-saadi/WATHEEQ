@@ -60,11 +60,11 @@
                     @forelse($grnRecords as $g)
                         <tr>
                             <td class="fw-bold font-mono text-primary">{{ $g->grn_no }}</td>
-                            <td class="fw-bold font-mono">{{ $g->po_no ?? 'بدون أمر شراء' }}</td>
+                            <td class="fw-bold font-mono">{{ $g->po_no ?? t('بدون أمر شراء') }}</td>
                             <td>{{ $g->supplier_name ?? '—' }}</td>
                             <td>{{ $g->receipt_date }}</td>
                             <td>{{ $g->delivery_note_no ?? '—' }}</td>
-                            <td>{{ $g->warehouse_name ?? 'المستودع الرئيسي' }}</td>
+                            <td>{{ $g->warehouse_name ?? t('المستودع الرئيسي') }}</td>
                             <td class="fw-bold font-mono">{{ number_format($g->total_received_value, 3) }}</td>
                             <td>
                                 @if($g->matching_status == 'matched')
@@ -122,7 +122,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">{{ t('شروط التوريد والملاحظات:') }}</label>
-                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="{{ t('مكان التسليم، شروط الفحص، الموعد الأقصى للتوريد...') }}"></textarea>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="47"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer py-2">
@@ -154,7 +154,7 @@
                         <select name="purchase_order_id" class="form-select form-select-sm">
                             <option value="">{{ t('(اختياري) ربط بأمر شراء') }}</option>
                             @foreach($purchaseOrders as $po)
-                                <option value="{{ $po->id }}">{{ $po->po_no }} - {{ number_format($po->total_amount, 3) }} د.أ</option>
+                                <option value="{{ $po->id }}">{{ $po->po_no }} - {{ number_format($po->total_amount, 3) }} {{ t('د.أ') }}</option>
                             @endforeach
                         </select>
                     </div>

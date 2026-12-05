@@ -21,8 +21,8 @@
             <form method="GET" action="{{ route('erp.taxes') }}" class="flex items-center gap-1.5">
                 <select name="period" onchange="this.form.submit()" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:ring-1 focus:ring-[#1F2E4A]">
                     <option value="all" {{ $period === 'all' ? 'selected' : '' }}>{{ t('كامل السجلات الضريبية') }}</option>
-                    <option value="{{ date('Y-m') }}" {{ $period === date('Y-m') ? 'selected' : '' }}>الشهر الحالي ({{ date('Y-m') }})</option>
-                    <option value="{{ date('Y') }}" {{ $period === date('Y') ? 'selected' : '' }}>السنة المالية الحالية ({{ date('Y') }})</option>
+                    <option value="{{ date('Y-m') }}" {{ $period === date('Y-m') ? 'selected' : '' }}>{{ t('الشهر الحالي (') }}{{ date('Y-m') }})</option>
+                    <option value="{{ date('Y') }}" {{ $period === date('Y') ? 'selected' : '' }}>{{ t('السنة المالية الحالية (') }}{{ date('Y') }})</option>
                 </select>
             </form>
 
@@ -67,13 +67,13 @@
         @endphp
         <div class="bg-white p-4 rounded-2xl border {{ $isPayable ? 'border-[#1F2E4A]/30 bg-[#1F2E4A]/5' : 'border-emerald-200 bg-emerald-50/50' }} shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-700 block">
-                {{ $isPayable ? 'صافي الضريبة المستحقة للدائرة' : 'رصيد دائن مدور للفترة القادمة' }}
+                {{ $isPayable ? t('صافي الضريبة المستحقة للدائرة') : t('رصيد دائن مدور للفترة القادمة') }}
             </span>
             <div class="text-2xl font-black {{ $isPayable ? 'text-[#1F2E4A]' : 'text-emerald-700' }} font-mono">
                 {{ number_format(abs($netTaxPayable), 2) }} <span class="text-xs font-bold">{{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <div class="text-[11px] font-bold {{ $isPayable ? 'text-rose-700' : 'text-emerald-700' }}">
-                {{ $isPayable ? 'واجبة التوريد لضريبة الدخل والمبيعات' : 'فائض ضريبي مدور للاسترداد أو الخصم' }}
+                {{ $isPayable ? t('واجبة التوريد لضريبة الدخل والمبيعات') : t('فائض ضريبي مدور للاسترداد أو الخصم') }}
             </div>
         </div>
     </div>
@@ -109,9 +109,9 @@
 
                 <div class="text-left space-y-1 bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs">
                     <div>{{ t('الرقم الضريبي للمكلف (TIN):') }} <strong class="font-mono text-sm text-[#1F2E4A]">{{ $tenant->tax_number ?? '1004829103' }}</strong></div>
-                    <div>{{ t('اسم المكلف / المنشأة:') }} <strong class="text-gray-900">{{ $tenant->name ?? 'وثيق لإدارة الأعمال' }}</strong></div>
+                    <div>{{ t('اسم المكلف / المنشأة:') }} <strong class="text-gray-900">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</strong></div>
                     <div>{{ t('السجل التجاري:') }} <strong class="font-mono text-gray-800">{{ $tenant->commercial_register ?? 'CR-29381' }}</strong></div>
-                    <div>{{ t('الفترة الضريبية:') }} <strong class="text-[#1F2E4A]">{{ $period === 'all' ? 'كامل الحركات حتى تاريخه' : $period }}</strong></div>
+                    <div>{{ t('الفترة الضريبية:') }} <strong class="text-[#1F2E4A]">{{ $period === 'all' ? t('كامل الحركات حتى تاريخه') : $period }}</strong></div>
                     <div>{{ t('تاريخ تحرير الإقرار:') }} <strong class="font-mono text-gray-600">{{ date('Y-m-d') }}</strong></div>
                 </div>
             </div>
@@ -232,7 +232,7 @@
                     </p>
                 </div>
                 <div class="space-y-4 text-left border-r sm:pr-6 border-gray-200">
-                    <div>{{ t('اسم المفوض بالتوقيع:') }} <strong class="text-gray-900">{{ $tenant->signatory_name ?? 'المدير العام' }}</strong></div>
+                    <div>{{ t('اسم المفوض بالتوقيع:') }} <strong class="text-gray-900">{{ $tenant->signatory_name ?? t('المدير العام') }}</strong></div>
                     <div>{{ t('التوقيع والخاتم الرسمي: ___________________________') }}</div>
                     <div>{{ t('التاريخ:') }} <strong class="font-mono text-gray-700">{{ date('Y-m-d') }}</strong></div>
                 </div>
@@ -250,7 +250,7 @@
                     <p class="text-[11px] text-gray-500">{{ t('الفواتير المحملة بضريبة المبيعات 16% الصادرة للعملاء خلال الفترة') }}</p>
                 </div>
                 <span class="font-mono font-bold text-xs bg-[#1F2E4A]/10 text-[#1F2E4A] px-2.5 py-1 rounded-lg">
-                    العدد: {{ count($salesInvoices) }} فاتورة
+                    {{ t('العدد:') }} {{ count($salesInvoices) }} {{ t('فاتورة') }}
                 </span>
             </div>
 
@@ -311,7 +311,7 @@
                 <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
                     <span class="text-xs font-bold text-gray-600 block">{{ t('2. صافي ضريبة المبيعات المستحقة للدائرة:') }}</span>
                     <div class="text-xl font-black {{ $declaration['net_vat'] < 0 ? 'text-emerald-700' : 'text-[#1F2E4A]' }} font-mono">{{ number_format($declaration['net_vat'], 3) }} {{ $tenant->currency ?? 'JOD' }}</div>
-                    <p class="text-[11px] text-gray-500">المخرجات {{ number_format($declaration['output_tax'], 3) }} − المدخلات {{ number_format($declaration['input_tax'], 3) }}{{ $declaration['refundable'] > 0 ? ' (رصيد قابل للاسترداد)' : '' }}.</p>
+                    <p class="text-[11px] text-gray-500">{{ t('المخرجات') }} {{ number_format($declaration['output_tax'], 3) }} {{ t('− المدخلات') }} {{ number_format($declaration['input_tax'], 3) }}{{ $declaration['refundable'] > 0 ? t(' (رصيد قابل للاسترداد)') : '' }}.</p>
                 </div>
 
                 <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
@@ -323,9 +323,9 @@
 
             <div class="rounded-xl border border-gray-200 overflow-hidden">
                 <div class="px-4 py-2 bg-gray-100 flex flex-wrap justify-between gap-2 text-[11px] font-bold text-gray-600">
-                    <span>مصدر أرقام الإقرار: {{ $declaration['sales']['source'] === 'snapshots' ? 'لقطات ضريبية مجمّدة عند الترحيل' : 'سجلات الفواتير (لم تُجمّد لقطات لهذه الفترة)' }}</span>
-                    <span>فترة الإقرار: {{ $declaration['from'] }} ← {{ $declaration['to'] }}</span>
-                    <span>فواتير البيع: {{ $declaration['sales']['documents'] }} · فواتير الشراء: {{ $declaration['purchases']['documents'] }}</span>
+                    <span>{{ t('مصدر أرقام الإقرار:') }} {{ $declaration['sales']['source'] === 'snapshots' ? t('لقطات ضريبية مجمّدة عند الترحيل') : t('سجلات الفواتير (لم تُجمّد لقطات لهذه الفترة)') }}</span>
+                    <span>{{ t('فترة الإقرار:') }} {{ $declaration['from'] }} ← {{ $declaration['to'] }}</span>
+                    <span>{{ t('فواتير البيع:') }} {{ $declaration['sales']['documents'] }} {{ t('· فواتير الشراء:') }} {{ $declaration['purchases']['documents'] }}</span>
                 </div>
                 <table class="w-full text-xs text-right">
                     <thead class="bg-gray-50 font-bold text-gray-600">
@@ -349,7 +349,7 @@
                         @foreach($declaration['sales']['by_rate'] as $rate => $bucket)
                             @if((float) $rate > 0)
                                 <tr class="text-gray-600">
-                                    <td class="p-2">شريحة {{ $rate }}% (من اللقطات) — وعاء {{ number_format($bucket['base'], 3) }} / ضريبة {{ number_format($bucket['tax'], 3) }}</td>
+                                    <td class="p-2">{{ t('شريحة') }} {{ $rate }}{{ t('% (من اللقطات) — وعاء') }} {{ number_format($bucket['base'], 3) }} {{ t('/ ضريبة') }} {{ number_format($bucket['tax'], 3) }}</td>
                                     <td colspan="4" class="text-[11px]">{{ t('تفصيل مساعد لإعداد إقرار ISTD حسب كل نسبة سارية.') }}</td>
                                 </tr>
                             @endif

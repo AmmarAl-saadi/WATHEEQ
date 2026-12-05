@@ -74,7 +74,7 @@
             <div>
                 <label class="block text-gray-700 mb-1">{{ t('الفارق (الفرق بين الكشف والدفاتر):') }}</label>
                 <div id="diffDisplay" class="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg font-mono font-black text-emerald-700 text-center">
-                    0.000 {{ $tenant->currency ?? 'JOD' }} (متطابق)
+                    0.000 {{ $tenant->currency ?? 'JOD' }} {{ t('(متطابق)') }}
                 </div>
             </div>
 
@@ -118,7 +118,7 @@
                             <td class="p-3 font-mono font-bold text-[#1F2E4A]">{{ $chq->cheque_no ?? $chq->cheque_number ?? $chq->id }}</td>
                             <td class="p-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ ($chq->type ?? '') === 'received' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
-                                    {{ ($chq->type ?? '') === 'received' ? 'وارد (قبض)' : 'صادر (دفع)' }}
+                                    {{ ($chq->type ?? '') === 'received' ? t('وارد (قبض)') : t('صادر (دفع)') }}
                                 </span>
                             </td>
                             <td class="p-3 font-bold text-gray-900">{{ $chq->drawer_name ?? $chq->beneficiary ?? '-' }}</td>
@@ -126,7 +126,7 @@
                             <td class="p-3 font-mono font-bold text-left text-gray-900">{{ number_format($chq->amount, 3) }}</td>
                             <td class="p-3 text-center">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                                    {{ $chq->status === 'under_collection' ? 'برسم التحصيل' : 'معلق' }}
+                                    {{ $chq->status === 'under_collection' ? t('برسم التحصيل') : t('معلق') }}
                                 </span>
                             </td>
                         </tr>
@@ -170,7 +170,7 @@
                             </td>
                             <td class="p-3 text-center">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $rec->status === 'balanced' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                                    {{ $rec->status === 'balanced' ? 'مطابق ومقفل' : 'معلق بفارق' }}
+                                    {{ $rec->status === 'balanced' ? t('مطابق ومقفل') : t('معلق بفارق') }}
                                 </span>
                             </td>
                             <td class="p-3 text-gray-600">{{ $rec->notes ?? '-' }}</td>

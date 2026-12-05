@@ -50,7 +50,7 @@
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 bg-gray-50/70 flex justify-between items-center">
             <h2 class="text-sm font-black text-gray-800">{{ t('سجل الإرساليات ومناقلات المخزون') }}</h2>
-            <span class="text-xs text-gray-500 font-mono">العدد: {{ count($dispatches) }}</span>
+            <span class="text-xs text-gray-500 font-mono">{{ t('العدد:') }} {{ count($dispatches) }}</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -85,10 +85,10 @@
                             <td class="py-3 px-4 font-bold text-gray-900">{{ $dsp->party_name }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $dsp->date }}</td>
                             <td class="py-3 px-4 text-gray-700">
-                                {{ $dsp->driver_name ?? '-' }} <span class="text-[10px] text-gray-400 font-mono">({{ $dsp->vehicle_no ?? 'بدون مركبة' }})</span>
+                                {{ $dsp->driver_name ?? '-' }} <span class="text-[10px] text-gray-400 font-mono">({{ $dsp->vehicle_no ?? t('بدون مركبة') }})</span>
                             </td>
                             <td class="py-3 px-4 text-gray-600 text-[11px]">
-                                {{ $dsp->source_warehouse }} &larr; {{ $dsp->dest_warehouse ?? 'العميل' }}
+                                {{ $dsp->source_warehouse }} &larr; {{ $dsp->dest_warehouse ?? t('العميل') }}
                             </td>
                             <td class="py-3 px-4 text-center font-mono font-bold text-gray-900">{{ number_format($dsp->total_qty, 0) }}</td>
                             <td class="py-3 px-4 text-center">
@@ -175,7 +175,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات الإرسالية وموقع التفريغ') }}</label>
-                <textarea name="notes" rows="2" placeholder="{{ t('أي تعليمات خاصة بالسائق والتسليم...') }}" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="70" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

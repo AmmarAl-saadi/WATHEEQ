@@ -211,7 +211,7 @@
                         </button>
                         <div class="w-full mt-2">
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('ملاحظات عامة:') }}</label>
-                            <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ $employee->notes ?? '' }}</textarea>
+                            <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-1.5 text-xs">91</textarea>
                         </div>
                     </div>
                 </div>

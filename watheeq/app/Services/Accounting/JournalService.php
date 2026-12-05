@@ -41,24 +41,26 @@ class JournalService
                 $d = Money::toFils($line['debit'] ?? 0);
                 $c = Money::toFils($line['credit'] ?? 0);
                 if ($d < 0 || $c < 0) {
-                    throw new AccountingException('لا يسمح بمبالغ سالبة في سطور القيد.');
+                    throw new AccountingException(t('لا يسمح بمبالغ سالبة في سطور القيد.'));
                 }
                 if (($d > 0) === ($c > 0)) {
-                    throw new AccountingException('كل سطر قيد يجب أن يحتوي على مبلغ مدين أو دائن واحد فقط (السطر ' . ($i + 1) . ').');
+                    throw new AccountingException(t('كل سطر قيد يجب أن يحتوي على مبلغ مدين أو دائن واحد فقط (السطر :line).', ['line' => $i + 1]));
                 }
                 $debitFils += $d;
                 $creditFils += $c;
                 $resolved[] = ['acc' => $acc, 'd' => $d, 'c' => $c, 'line' => $line];
             }
             if ($debitFils === 0 || $debitFils !== $creditFils) {
-                throw new AccountingException('القيد غير متوازن: إجمالي المدين ' . number_format(Money::fromFils($debitFils), 3)
-                    . ' لا يساوي إجمالي الدائن ' . number_format(Money::fromFils($creditFils), 3) . '.');
+                throw new AccountingException(t('القيد غير متوازن: إجمالي المدين :debit لا يساوي إجمالي الدائن :credit.', [
+                    'debit' => number_format(Money::fromFils($debitFils), 3),
+                    'credit' => number_format(Money::fromFils($creditFils), 3),
+                ]));
             }
 
             $entryNo = $this->numbers->next($tenantId, 'journal', $date);
             $createdBy = $opts['created_by'] ?? (session('active_user_id')
                 ? DB::table('users')->where('id', session('active_user_id'))->value('name')
-                : null) ?? 'النظام';
+                : null) ?? t('النظام');
 
             $entryId = DB::table('journal_entries')->insertGetId([
                 'tenant_id' => $tenantId,
@@ -113,25 +115,25 @@ class JournalService
     public function reverse(int $entryId, string $reason, ?string $date = null, bool $allowSourced = false): int
     {
         if (trim($reason) === '') {
-            throw new AccountingException('سبب العكس إلزامي.');
+            throw new AccountingException(t('سبب العكس إلزامي.'));
         }
 
         return DB::transaction(function () use ($entryId, $reason, $date, $allowSourced) {
             $e = DB::table('journal_entries')->where('id', $entryId)->lockForUpdate()->first();
             if (!$e) {
-                throw new AccountingException('القيد غير موجود.');
+                throw new AccountingException(t('القيد غير موجود.'));
             }
             if ($e->status === 'reversed') {
-                throw new AccountingException('تم عكس هذا القيد سابقاً ولا يمكن عكسه مرتين.');
+                throw new AccountingException(t('تم عكس هذا القيد سابقاً ولا يمكن عكسه مرتين.'));
             }
             if ($e->reversal_of_id) {
-                throw new AccountingException('لا يمكن عكس قيد عكسي.');
+                throw new AccountingException(t('لا يمكن عكس قيد عكسي.'));
             }
             if ($e->status !== 'posted') {
-                throw new AccountingException('يمكن عكس القيود المرحلة فقط.');
+                throw new AccountingException(t('يمكن عكس القيود المرحلة فقط.'));
             }
             if (!$allowSourced && $e->source_type) {
-                throw new AccountingException("هذا القيد مولّد تلقائياً من مستند ({$e->source_type}). اعكس المستند الأصلي ليتم عكس المخزون والأرصدة معاً.");
+                throw new AccountingException(t('هذا القيد مولّد تلقائياً من مستند (:type). اعكس المستند الأصلي ليتم عكس المخزون والأرصدة معاً.', ['type' => $e->source_type]));
             }
 
             $mirror = [];
@@ -168,10 +170,10 @@ class JournalService
             $byRole = AccountResolver::account($tenantId, $line['role']);
             // A line must never name a role AND a different explicit account: fail loudly.
             if (!empty($line['account_code']) && (string) $line['account_code'] !== (string) $byRole->code) {
-                throw new AccountingException("تعارض في سطر القيد: الدور ({$line['role']}) يشير للحساب {$byRole->code} بينما الحساب المحدد {$line['account_code']}.");
+                throw new AccountingException(t('تعارض في سطر القيد: الدور (:role) يشير للحساب :byrole بينما الحساب المحدد :chosen.', ['role' => $line['role'], 'byrole' => $byRole->code, 'chosen' => $line['account_code']]));
             }
             if (!empty($line['account_id']) && (int) $line['account_id'] !== (int) $byRole->id) {
-                throw new AccountingException("تعارض في سطر القيد: الدور ({$line['role']}) لا يطابق الحساب المحدد.");
+                throw new AccountingException(t('تعارض في سطر القيد: الدور (:role) لا يطابق الحساب المحدد.', ['role' => $line['role']]));
             }
 
             return $byRole;
@@ -185,7 +187,7 @@ class JournalService
             $acc = null;
         }
         if (!$acc) {
-            throw new AccountingException('حساب غير صالح في أحد أسطر القيد.');
+            throw new AccountingException(t('حساب غير صالح في أحد أسطر القيد.'));
         }
 
         return $acc;

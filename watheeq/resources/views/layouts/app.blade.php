@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title($__env->yieldContent('title', 'منظومة وثيق لإدارة الأعمال | Watheeq ERP')) }}</title>
+    <title>{{ page_title($__env->yieldContent('title', t('منظومة وثيق لإدارة الأعمال | Watheeq ERP'))) }}</title>
     <!-- Local Fast Cached Tailwind Engine -->
     <script src="/js/tailwind.js"></script>
     <!-- Instant Page Prefetcher for Instant Navigation -->
@@ -283,7 +283,7 @@
                     <h1 class="text-xl font-bold tracking-tight text-white">{{ t('وثيق | Watheeq') }}</h1>
                     <span class="bg-white/15 text-[10px] text-white font-bold px-2 py-0.5 rounded border border-white/20 font-mono">ERP Suite</span>
                 </div>
-                <p class="text-xs text-[#CED4DA] font-medium">{{ $tenant->name ?? 'وثيق لإدارة الأعمال' }}</p>
+                <p class="text-xs text-[#CED4DA] font-medium">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</p>
             </a>
 
             <!-- User Account Profile Dropdown & Tenant Switcher -->
@@ -292,7 +292,7 @@
                 @if(isset($allTenants) && count($allTenants) > 1)
                 <div class="relative">
                     <button type="button" onclick="document.getElementById('tenantSwitchMenu').classList.toggle('hidden')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-lg border border-white/20 transition text-xs font-bold" title="{{ t('تبديل المنشأة / الفرع') }}">
-                        <span class="text-[11px]">🏢 {{ $tenant->name ?? 'المنشأة' }}</span>
+                        <span class="text-[11px]">🏢 {{ $tenant->name ?? t('المنشأة') }}</span>
                         <span class="text-[8px] text-white/70">▼</span>
                     </button>
                     <div id="tenantSwitchMenu" class="hidden absolute left-0 mt-2 w-56 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
@@ -317,8 +317,8 @@
                 <div class="relative">
                     <button type="button" onclick="document.getElementById('userSwitchMenu').classList.toggle('hidden')" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 text-white px-3.5 py-1.5 rounded-lg border border-white/15 transition text-xs">
                         <div class="text-right">
-                            <span class="block font-bold text-xs leading-none text-white">{{ $currentUser->name ?? 'المدير العام' }}</span>
-                            <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ t($currentUser->role_name_ar ?? 'مدير النظام') }}</span>
+                            <span class="block font-bold text-xs leading-none text-white">{{ $currentUser->name ?? t('المدير العام') }}</span>
+                            <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ t($currentUser->role_name_ar ?? t('مدير النظام')) }}</span>
                         </div>
                         <span class="text-[9px] text-white/70">▼</span>
                     </button>
@@ -345,8 +345,8 @@
                             </div>
                         @else
                             <div class="px-3.5 py-2 border-b border-gray-100 bg-gray-50/70">
-                                <div class="font-bold text-gray-800">{{ $currentUser->name ?? 'المستخدم' }}</div>
-                                <div class="text-[10px] text-gray-500">{{ t($currentUser->role_name_ar ?? 'مدير') }}</div>
+                                <div class="font-bold text-gray-800">{{ $currentUser->name ?? t('المستخدم') }}</div>
+                                <div class="text-[10px] text-gray-500">{{ t($currentUser->role_name_ar ?? t('مدير')) }}</div>
                             </div>
                         @endif
                         <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1.5">
@@ -365,7 +365,7 @@
                 <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
                 <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
                     <span class="text-xs">🌐</span>
-                    <span id="langLabel">{{ app()->getLocale() === 'en' ? 'العربية' : 'English' }}</span>
+                    <span id="langLabel">{{ app()->getLocale() === 'en' ? t('العربية') : 'English' }}</span>
                 </a>
 
                 <!-- Admin Panel Direct Shortcut -->
@@ -565,7 +565,7 @@
     <footer class="bg-[#1F2E4A] text-white/80 py-5 border-t-4 border-[#1F2E4A] mt-auto no-print">
         <div class="w-full px-4 sm:px-8 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs">
             <div>
-                <p class="font-semibold text-white">منظومة وثيق لإدارة الأعمال (Watheeq ERP) © {{ date('Y') }}</p>
+                <p class="font-semibold text-white">{{ t('منظومة وثيق لإدارة الأعمال (Watheeq ERP) ©') }} {{ date('Y') }}</p>
                 <p class="text-[11px] text-[#CED4DA]">{{ t('نظام محاسبي وإداري متكامل معتمد للامتثال الضريبي والفوترة الوطنية الأردنية') }}</p>
             </div>
             <div class="flex items-center gap-4 text-xs font-medium">

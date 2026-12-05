@@ -219,7 +219,7 @@
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div class="md:col-span-8 flex flex-col gap-1.5">
                 <label class="font-bold text-gray-700">{{ t('ملاحظات السند:') }}</label>
-                <textarea name="notes" rows="2" placeholder="{{ t('أدخل أي ملاحظات إدارية أو محاسبية هنا...') }}" class="w-full border border-gray-300 rounded p-2 text-xs"></textarea>
+                <textarea name="notes" rows="2" placeholder="71" class="w-full border border-gray-300 rounded p-2 text-xs"></textarea>
             </div>
             <div class="md:col-span-4 bg-[#F8F9FA] p-3 rounded-xl border border-gray-200 space-y-2">
                 <div class="flex justify-between items-center text-xs">

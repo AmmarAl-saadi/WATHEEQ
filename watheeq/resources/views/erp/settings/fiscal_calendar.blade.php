@@ -11,7 +11,7 @@
             <p class="text-[11px] text-gray-500 mt-0.5">{{ t('إقفال الفترات يمنع أي ترحيل بتاريخ يقع داخلها (PeriodGuard)؛ إقفال السنة يثبّت صافي الربح المرحّل.') }}</p>
         </div>
         <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">
-            {{ $tenant->name ?? 'المنشأة' }} — {{ $tenant->currency ?? 'JOD' }}
+            {{ $tenant->name ?? t('المنشأة') }} — {{ $tenant->currency ?? 'JOD' }}
         </span>
     </div>
 
@@ -53,7 +53,7 @@
                                 <td class="py-2 px-3 font-mono font-bold {{ $tot['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($tot['net'], 3) }}</td>
                                 <td class="py-2 px-3">
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $year->status === 'open' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700' }}">
-                                        {{ $year->status === 'open' ? 'مفتوحة' : 'مقفلة' }}
+                                        {{ $year->status === 'open' ? t('مفتوحة') : t('مقفلة') }}
                                     </span>
                                 </td>
                                 <td class="py-2 px-3 text-center">
@@ -132,7 +132,7 @@
                             <td class="py-2 px-3 font-mono text-gray-600">{{ $period->end_date }}</td>
                             <td class="py-2 px-3">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $period->status === 'open' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                    {{ $period->status === 'open' ? 'مفتوحة' : 'مقفلة' }}
+                                    {{ $period->status === 'open' ? t('مفتوحة') : t('مقفلة') }}
                                 </span>
                             </td>
                             <td class="py-2 px-3 text-center">

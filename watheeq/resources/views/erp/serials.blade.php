@@ -108,7 +108,7 @@
                             <td class="py-3 px-4">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold
                                     {{ $row->status === 'available' ? 'bg-emerald-100 text-emerald-800' : ($row->status === 'sold' ? 'bg-[#1F2E4A]/10 text-[#1F2E4A]' : 'bg-amber-100 text-amber-800') }}">
-                                    {{ $row->status === 'available' ? 'متاح' : ($row->status === 'sold' ? 'مباع' : 'محجوز') }}
+                                    {{ $row->status === 'available' ? t('متاح') : ($row->status === 'sold' ? t('مباع') : t('محجوز')) }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-gray-600">{{ $row->reference_type ? $row->reference_type . ' #' . $row->reference_id : '—' }}</td>

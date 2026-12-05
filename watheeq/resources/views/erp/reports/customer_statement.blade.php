@@ -100,7 +100,7 @@
         <div class="border-b pb-3 flex justify-between items-center">
             <div>
                 <h3 class="font-black text-sm text-[#1F2E4A]">{{ t('كشف حساب العميل والذمم المدينة') }}</h3>
-                <span class="text-gray-500">الفترة من {{ date('Y-01-01') }} إلى {{ date('Y-m-d') }}</span>
+                <span class="text-gray-500">{{ t('الفترة من') }} {{ date('Y-01-01') }} {{ t('إلى') }} {{ date('Y-m-d') }}</span>
             </div>
             <div class="text-left font-mono">
                 <span class="text-xs text-gray-500 block">{{ t('الرصيد القائم:') }}</span>

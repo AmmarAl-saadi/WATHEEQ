@@ -61,7 +61,7 @@ trait HasHospitalityAndContactsActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.contacts')->with('success', 'تم تسجيل بطاقة العميل / المورد بنجاح!');
+        return redirect()->route('erp.contacts')->with('success', t('تم تسجيل بطاقة العميل / المورد بنجاح!'));
     }
 
     // Vouchers & Checks
@@ -98,7 +98,7 @@ trait HasHospitalityAndContactsActions
 
         $room = DB::table('hotel_rooms')->where('id', $validated['room_id'])->first();
         if (!$room) {
-            return back()->withErrors(['room_id' => 'الغرفة غير موجودة']);
+            return back()->withErrors(['room_id' => t('الغرفة غير موجودة')]);
         }
 
         $cin = new \DateTime($validated['check_in']);
@@ -132,7 +132,7 @@ trait HasHospitalityAndContactsActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.hotels')->with('success', 'تم تثبيت حجز الغرفة الفندقية وتسكين النزيل بنجاح!');
+        return redirect()->route('erp.hotels')->with('success', t('تم تثبيت حجز الغرفة الفندقية وتسكين النزيل بنجاح!'));
     }
 
     // Customizer
@@ -161,7 +161,7 @@ trait HasHospitalityAndContactsActions
         ]);
 
         DB::table('tenants')->where('id', 1)->update($validated);
-        return redirect()->route('erp.customizer')->with('success', 'تم حفظ إعدادات المنشأة وتحديث الهوية بنجاح!');
+        return redirect()->route('erp.customizer')->with('success', t('تم حفظ إعدادات المنشأة وتحديث الهوية بنجاح!'));
     }
 
     // Live SSE Concurrency Stream
@@ -244,7 +244,7 @@ trait HasHospitalityAndContactsActions
             "updated_at" => now()
         ]));
 
-        return redirect()->route("erp.phonebook")->with("success", "تم حفظ جهة الاتصال في دليل الهاتف بنجاح!");
+        return redirect()->route("erp.phonebook")->with("success", t("تم حفظ جهة الاتصال في دليل الهاتف بنجاح!"));
     }
 
     // 3. Notepad / Daily Tasks (المفكرة)
@@ -276,7 +276,7 @@ trait HasHospitalityAndContactsActions
             "updated_at" => now()
         ]));
 
-        return redirect()->route("erp.notepad")->with("success", "تم تدوين الملاحظة بنجاح في المفكرة المحاسبية!");
+        return redirect()->route("erp.notepad")->with("success", t("تم تدوين الملاحظة بنجاح في المفكرة المحاسبية!"));
     }
 
 
@@ -289,7 +289,7 @@ trait HasHospitalityAndContactsActions
                 "updated_at" => now()
             ]);
         }
-        return redirect()->route("erp.notepad")->with("success", "تم تحديث حالة الملاحظة بنجاح!");
+        return redirect()->route("erp.notepad")->with("success", t("تم تحديث حالة الملاحظة بنجاح!"));
     }
 
     // 4. Logistics & Dispatches (الإرساليات والطلبيات)
@@ -337,7 +337,7 @@ trait HasHospitalityAndContactsActions
             'updated_at' => now()
         ]));
 
-        return redirect()->route('erp.hotels.guests')->with('success', 'تم حفظ بيانات النزيل في سجل النزلاء بنجاح!');
+        return redirect()->route('erp.hotels.guests')->with('success', t('تم حفظ بيانات النزيل في سجل النزلاء بنجاح!'));
     }
 
     // 8. Tax Exemption Voucher (سند الإعفاءات)

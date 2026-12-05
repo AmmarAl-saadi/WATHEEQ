@@ -34,7 +34,7 @@ class SerialNumberService
                 continue;
             }
             if (mb_strlen($serial) > 100) {
-                throw new AccountingException('الرقم التسلسلي أطول من 100 حرف: ' . mb_substr($serial, 0, 40) . '…');
+                throw new AccountingException(t('الرقم التسلسلي أطول من 100 حرف: :serial', ['serial' => mb_substr($serial, 0, 40) . '…']));
             }
             $out[$serial] = $serial;
         }
@@ -64,7 +64,7 @@ class SerialNumberService
         $mine = [];
         foreach ($existing as $row) {
             if ((int) $row->product_id !== $productId) {
-                throw new AccountingException("الرقم التسلسلي ({$row->serial_no}) مسجّل لصنف آخر ولا يمكن إضافته لهذا الصنف.");
+                throw new AccountingException(t('الرقم التسلسلي (:serial) مسجّل لصنف آخر ولا يمكن إضافته لهذا الصنف.', ['serial' => $row->serial_no]));
             }
             $mine[$row->serial_no] = true;
         }
@@ -110,10 +110,10 @@ class SerialNumberService
     public function issue(int $tenantId, int $productId, float $qty, string $referenceType, int $referenceId, array|string|null $explicit = null): array
     {
         if ($qty <= 0) {
-            throw new AccountingException('كمية البند يجب أن تكون أكبر من صفر لسحب الأرقام التسلسلية.');
+            throw new AccountingException(t('كمية البند يجب أن تكون أكبر من صفر لسحب الأرقام التسلسلية.'));
         }
         if (abs($qty - round($qty)) > 0.0005) {
-            throw new AccountingException('الأصناف المسلسَلة تُباع بكميات صحيحة فقط؛ الكمية المطلوبة: ' . number_format($qty, 3));
+            throw new AccountingException(t('الأصناف المسلسَلة تُباع بكميات صحيحة فقط؛ الكمية المطلوبة: :qty', ['qty' => number_format($qty, 3)]));
         }
         $needed = (int) round($qty);
 
@@ -130,10 +130,10 @@ class SerialNumberService
         $rows = $query->orderBy('id')->limit($needed)->lockForUpdate()->get();
 
         if (count($rows) < $needed) {
-            $label = $requested !== []
-                ? 'لم يتم العثور على كل الأرقام التسلسلية المحددة كمتاحة لهذا الصنف.'
-                : 'لا توجد أرقام تسلسلية متاحة كافية للصنف.';
-            throw new AccountingException($label . ' المطلوب ' . $needed . ' والمتاح ' . count($rows) . '.');
+            $key = $requested !== []
+                ? 'لم يتم العثور على كل الأرقام التسلسلية المحددة كمتاحة لهذا الصنف. المطلوب :needed والمتاح :available.'
+                : 'لا توجد أرقام تسلسلية متاحة كافية للصنف. المطلوب :needed والمتاح :available.';
+            throw new AccountingException(t($key, ['needed' => $needed, 'available' => count($rows)]));
         }
 
         $issued = [];

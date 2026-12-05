@@ -61,7 +61,7 @@ class FiscalCalendarController extends Controller
             ->first();
 
         if (!$year) {
-            return back()->with('error', 'السنة المالية المحددة لا تنتمي لهذه المنشأة.');
+            return back()->with('error', t('السنة المالية المحددة لا تنتمي لهذه المنشأة.'));
         }
 
         $overlap = DB::table('fiscal_periods')
@@ -71,7 +71,7 @@ class FiscalCalendarController extends Controller
             ->exists();
 
         if ($overlap) {
-            return back()->with('error', 'الفترة المتاحة تتداخل مع فترة محاسبية قائمة للمنشأة نفسها.');
+            return back()->with('error', t('الفترة المتاحة تتداخل مع فترة محاسبية قائمة للمنشأة نفسها.'));
         }
 
         DB::table('fiscal_periods')->insert([
@@ -85,17 +85,17 @@ class FiscalCalendarController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.fiscal.index')->with('success', 'تم إنشاء الفترة المحاسبية بنجاح.');
+        return redirect()->route('erp.fiscal.index')->with('success', t('تم إنشاء الفترة المحاسبية بنجاح.'));
     }
 
     public function closePeriod(int $id)
     {
-        return $this->setPeriodStatus($id, 'closed', 'تم إقفال الفترة المحاسبية. لن يُسمح بأي ترحيل داخلها.');
+        return $this->setPeriodStatus($id, 'closed', t('تم إقفال الفترة المحاسبية. لن يُسمح بأي ترحيل داخلها.'));
     }
 
     public function reopenPeriod(int $id)
     {
-        return $this->setPeriodStatus($id, 'open', 'تم إعادة فتح الفترة المحاسبية.');
+        return $this->setPeriodStatus($id, 'open', t('تم إعادة فتح الفترة المحاسبية.'));
     }
 
     public function closeYear(int $id)
@@ -109,7 +109,7 @@ class FiscalCalendarController extends Controller
             ->first();
 
         if (!$year) {
-            return back()->with('error', 'السنة المالية غير موجودة لهذه المنشأة.');
+            return back()->with('error', t('السنة المالية غير موجودة لهذه المنشأة.'));
         }
 
         $totals = $this->totalsForYear($tenantId, $year->start_date, $year->end_date);
@@ -122,7 +122,7 @@ class FiscalCalendarController extends Controller
 
         return redirect()->route('erp.fiscal.index')->with(
             'success',
-            'تم إقفال السنة المالية. صافي الربح المرحّل: ' . number_format($net, 3) . ' د.أ'
+            t('تم إقفال السنة المالية. صافي الربح المرحّل: :net د.أ', ['net' => number_format($net, 3)])
         );
     }
 
@@ -159,7 +159,7 @@ class FiscalCalendarController extends Controller
 
         $period = DB::table('fiscal_periods')->where('id', $id)->where('tenant_id', $tenantId)->first();
         if (!$period) {
-            return back()->with('error', 'الفترة المحاسبية غير موجودة لهذه المنشأة.');
+            return back()->with('error', t('الفترة المحاسبية غير موجودة لهذه المنشأة.'));
         }
 
         DB::table('fiscal_periods')->where('id', $id)->where('tenant_id', $tenantId)->update([

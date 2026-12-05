@@ -61,7 +61,7 @@ class ReportsController extends Controller
             ->first();
 
         if (!$account) {
-            return redirect()->route('erp.reports')->with('error', 'الحساب المالي غير موجود أو لا ينتمي لهذه المنشأة');
+            return redirect()->route('erp.reports')->with('error', t('الحساب المالي غير موجود أو لا ينتمي لهذه المنشأة'));
         }
 
         $startDate = $request->get('start_date', date('Y-01-01'));
@@ -229,9 +229,9 @@ class ReportsController extends Controller
         $callback = function () use ($accounts) {
             $file = fopen('php://output', 'w');
             fputs($file, "\xEF\xBB\xBF");
-            fputcsv($file, ['كود الحساب', 'اسم الحساب', 'التبويب', 'طبيعة الحساب', 'الرصيد القائم']);
+            fputcsv($file, [t('كود الحساب'), t('اسم الحساب'), t('التبويب'), t('طبيعة الحساب'), t('الرصيد القائم')]);
             foreach ($accounts as $a) {
-                fputcsv($file, [$a->code, $a->name, $a->type, in_array($a->type, ['asset', 'expense']) ? 'مدين' : 'دائن', $a->balance]);
+                fputcsv($file, [$a->code, $a->name, $a->type, in_array($a->type, ['asset', 'expense']) ? t('مدين') : t('دائن'), $a->balance]);
             }
             fclose($file);
         };

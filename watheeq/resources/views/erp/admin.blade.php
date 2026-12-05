@@ -31,10 +31,10 @@
     <!-- Interactive Navigation Tabs -->
     <div class="flex items-center gap-2 border-b border-gray-200 pb-2">
         <button type="button" onclick="switchAdminTab('usersTab')" id="tabBtn_usersTab" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-[#1F2E4A] text-white">
-            حسابات المستخدمين ({{ $users->count() }})
+            {{ t('حسابات المستخدمين (') }}{{ $users->count() }})
         </button>
         <button type="button" onclick="switchAdminTab('myInterfaceTab')" id="tabBtn_myInterfaceTab" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
-            تخصيص واجهتي الحالية ({{ $currentUser->name ?? 'المدير' }})
+            {{ t('تخصيص واجهتي الحالية (') }}{{ $currentUser->name ?? t('المدير') }})
         </button>
         <button type="button" onclick="switchAdminTab('companyTab')" id="tabBtn_companyTab" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
             {{ t('بيانات المنشأة والضريبة') }}
@@ -73,7 +73,7 @@
 
                         <!-- User Active Modules Summary -->
                         <div class="mt-4 pt-3 border-t border-gray-100 space-y-2">
-                            <span class="text-[10px] text-gray-400 font-bold block">الأقسام المتاحة في واجهته ({{ count($uMods) }} أقسام):</span>
+                            <span class="text-[10px] text-gray-400 font-bold block">{{ t('الأقسام المتاحة في واجهته (') }}{{ count($uMods) }} {{ t('أقسام):') }}</span>
                             <div class="flex flex-wrap gap-1">
                                 @forelse($uMods as $mKey)
                                     <span class="text-[10px] bg-gray-100 text-gray-700 font-bold px-2 py-0.5 rounded">
@@ -123,7 +123,7 @@
             @csrf
             <div class="border-b pb-4 flex justify-between items-center">
                 <div>
-                    <h2 class="text-base font-bold text-[#1F2E4A]">تخصيص الواجهة للمستخدم الحالي: {{ $currentUser->name ?? 'المدير' }}</h2>
+                    <h2 class="text-base font-bold text-[#1F2E4A]">{{ t('تخصيص الواجهة للمستخدم الحالي:') }} {{ $currentUser->name ?? t('المدير') }}</h2>
                     <p class="text-xs text-gray-500">{{ t('حدد بالضبط التبويبات والأدوات التي ترغب بظهورها في شاشتك اليومية') }}</p>
                 </div>
                 <input type="hidden" name="name" value="{{ $currentUser->name ?? 'المدير' }}">
@@ -243,7 +243,7 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="block font-semibold mb-1">{{ t('شروط وملاحظات الفاتورة الثابتة أسفل الصفحة') }}</label>
-                    <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-xl bg-gray-50">{{ $tenant->invoice_notes }}</textarea>
+                    <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-xl bg-gray-50">103</textarea>
                 </div>
             </div>
 

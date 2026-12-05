@@ -162,7 +162,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2">
             <label class="block font-bold text-gray-700">{{ t('بيان وأسباب المناقلة:') }}</label>
-            <textarea name="notes" rows="2" placeholder="{{ t('وذلك لتزويد فرع المعرض بالبضائع المطلوبة...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+            <textarea name="notes" rows="2" placeholder="52" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
         </div>
 
     </form>

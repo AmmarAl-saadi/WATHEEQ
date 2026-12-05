@@ -12,7 +12,7 @@
                 <span class="text-xs text-gray-400">/</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('كشف حساب أستاذ عام تفصيلي') }}</span>
             </div>
-            <h1 class="text-xl font-black text-gray-900 mt-1">كشف حساب: [{{ $account->code }}] {{ $account->name }}</h1>
+            <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('كشف حساب: [') }}{{ $account->code }}] {{ $account->name }}</h1>
             <p class="text-xs text-gray-500">{{ t('نوع الحساب:') }} <span class="font-bold text-gray-700">{{ strtoupper($account->type) }}</span> {{ t('| العملة:') }} <span class="font-bold text-gray-700">{{ $account->currency ?? ($tenant->currency ?? 'JOD') }}</span></p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
@@ -61,7 +61,7 @@
     <!-- Detailed Ledger Lines Table -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
-            <h2 class="font-black text-sm text-[#1F2E4A]">الحركات المحاسبية المسجلة بسندات القيد ({{ $lines->count() }} حركة)</h2>
+            <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('الحركات المحاسبية المسجلة بسندات القيد (') }}{{ $lines->count() }} {{ t('حركة)') }}</h2>
             <span class="text-xs text-gray-500">{{ t('محققة وفق شروط القيد المزدوج الإلزامي') }}</span>
         </div>
         <div class="overflow-x-auto">

@@ -49,7 +49,7 @@
                         <select name="invoice_id" class="form-select form-select-sm">
                             <option value="">{{ t('(اختياري) ربط بفاتورة') }}</option>
                             @foreach($invoices as $inv)
-                                <option value="{{ $inv->id }}">{{ $inv->invoice_no ?? ('INV-' . $inv->id) }} - {{ number_format($inv->grand_total ?? ($inv->total ?? 0), 3) }} د.أ</option>
+                                <option value="{{ $inv->id }}">{{ $inv->invoice_no ?? ('INV-' . $inv->id) }} - {{ number_format($inv->grand_total ?? ($inv->total ?? 0), 3) }} {{ t('د.أ') }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -127,7 +127,7 @@
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-body">
                 <label class="form-label small fw-bold">{{ t('ملاحظات السند:') }}</label>
-                <textarea name="notes" class="form-control" rows="2" placeholder="{{ t('ملاحظات وشروط سداد الأقساط...') }}"></textarea>
+                <textarea name="notes" class="form-control" rows="2" placeholder="50"></textarea>
             </div>
         </div>
     </form>

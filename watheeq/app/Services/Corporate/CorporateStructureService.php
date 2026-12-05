@@ -52,14 +52,14 @@ class CorporateStructureService
     {
         $name = trim((string) ($data['name'] ?? ''));
         if ($name === '') {
-            throw new AccountingException('اسم الشركة إلزامي.');
+            throw new AccountingException(t('اسم الشركة إلزامي.'));
         }
         $taxNumber = trim((string) ($data['tax_number'] ?? ''));
         if ($taxNumber !== '' && !preg_match('/^\d{5,20}$/', $taxNumber)) {
-            throw new AccountingException('الرقم الضريبي يجب أن يتكون من أرقام فقط (5 إلى 20 رقماً).');
+            throw new AccountingException(t('الرقم الضريبي يجب أن يتكون من أرقام فقط (5 إلى 20 رقماً).'));
         }
         if ($taxNumber !== '' && DB::table('companies')->where('tenant_id', $tenantId)->where('tax_number', $taxNumber)->exists()) {
-            throw new AccountingException('الرقم الضريبي مسجّل لشركة أخرى في هذه المنشأة.');
+            throw new AccountingException(t('الرقم الضريبي مسجّل لشركة أخرى في هذه المنشأة.'));
         }
 
         $isFirst = !DB::table('companies')->where('tenant_id', $tenantId)->exists();
@@ -96,11 +96,11 @@ class CorporateStructureService
     {
         $name = trim((string) ($data['name'] ?? ''));
         if ($name === '') {
-            throw new AccountingException('اسم الفرع إلزامي.');
+            throw new AccountingException(t('اسم الفرع إلزامي.'));
         }
         $companyId = (int) ($data['company_id'] ?? 0);
         if (!DB::table('companies')->where('id', $companyId)->where('tenant_id', $tenantId)->exists()) {
-            throw new AccountingException('الشركة المحددة لا تنتمي لهذه المنشأة.');
+            throw new AccountingException(t('الشركة المحددة لا تنتمي لهذه المنشأة.'));
         }
 
         $code = trim((string) ($data['code'] ?? ''));
@@ -109,7 +109,7 @@ class CorporateStructureService
             $code = 'BR-' . str_pad((string) $next, 3, '0', STR_PAD_LEFT);
         }
         if (DB::table('branches')->where('tenant_id', $tenantId)->where('code', $code)->exists()) {
-            throw new AccountingException("كود الفرع ({$code}) مستخدم مسبقاً.");
+            throw new AccountingException(t('كود الفرع (:code) مستخدم مسبقاً.', ['code' => $code]));
         }
 
         return (int) DB::table('branches')->insertGetId([
@@ -129,7 +129,7 @@ class CorporateStructureService
     public function setDefaultCompany(int $tenantId, int $companyId): void
     {
         if (!DB::table('companies')->where('id', $companyId)->where('tenant_id', $tenantId)->exists()) {
-            throw new AccountingException('الشركة المحددة لا تنتمي لهذه المنشأة.');
+            throw new AccountingException(t('الشركة المحددة لا تنتمي لهذه المنشأة.'));
         }
 
         DB::transaction(function () use ($tenantId, $companyId) {

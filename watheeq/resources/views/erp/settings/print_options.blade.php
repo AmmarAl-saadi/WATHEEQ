@@ -89,7 +89,7 @@
             <div class="card-body">
                 <div class="mb-2">
                     <label class="form-label small text-muted">{{ t('محتوى وترويسة السند (نص ترحيبي، شعار، أسماء الفروع، أرقام السجلات التجارية، آيات قرآنية أو ترويسة مخصصة):') }}</label>
-                    <textarea name="header_html" id="headerHtml" class="form-control" rows="4" placeholder="{{ t('اكتب ترويسة الفاتورة هنا أو استخدم كود HTML مخصص...') }}">{{ $template->header_html ?? '' }}</textarea>
+                    <textarea name="header_html" id="headerHtml" class="form-control" rows="4" placeholder="84">85</textarea>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertHeaderTag('[COMPANY_NAME]')">{{ t('+ اسم الشركة') }}</button>
@@ -279,7 +279,7 @@
             <div class="card-body">
                 <div class="mb-3">
                     <label class="form-label small text-muted">{{ t('ملاحظات السند المطبوعة أسفل الفاتورة (شروط البيع، سياسة التبديل والإرجاع 3 أيام، الضمان، شروط التحصيل):') }}</label>
-                    <textarea name="notes_html" id="notesHtml" class="form-control" rows="3" placeholder="{{ t('البضاعة المباعة لا ترد ولا تستبدل بعد 3 أيام / يشترط وجود الفاتورة الأصلية...') }}">{{ $template->notes_html ?? '' }}</textarea>
+                    <textarea name="notes_html" id="notesHtml" class="form-control" rows="3" placeholder="304">305</textarea>
                 </div>
 
                 <div class="row g-3">
@@ -299,7 +299,7 @@
                                 </select>
                                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertTag('smsTemplate', 'smsInsertTag')">{{ t('إدراج المتغير') }}</button>
                             </div>
-                            <textarea name="sms_template" id="smsTemplate" class="form-control" rows="2" placeholder="{{ t('عزيزي [CUSTOMER_NAME]، تم إصدار الفاتورة رقم [INVOICE_NO] بقيمة [TOTAL_AMOUNT] دينار. شكراً لتعاملكم معنا.') }}">{{ $template->sms_template ?? '' }}</textarea>
+                            <textarea name="sms_template" id="smsTemplate" class="form-control" rows="2" placeholder="314">315</textarea>
                         </div>
                     </div>
 
@@ -318,7 +318,7 @@
                                 </select>
                                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertTag('emailTemplate', 'emailInsertTag')">{{ t('إدراج المتغير') }}</button>
                             </div>
-                            <textarea name="email_template" id="emailTemplate" class="form-control" rows="2" placeholder="{{ t('مرحباً [CUSTOMER_NAME]، تجدون طياً تفاصيل الفاتورة رقم [INVOICE_NO] بمبلغ [TOTAL_AMOUNT] دينار.') }}">{{ $template->email_template ?? '' }}</textarea>
+                            <textarea name="email_template" id="emailTemplate" class="form-control" rows="2" placeholder="323">324</textarea>
                         </div>
                     </div>
                 </div>

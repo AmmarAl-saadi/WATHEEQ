@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>التحقق الثنائي (MFA) | {{ $tenant->system_name ?? 'وثيق' }}</title>
+    <title>{{ t('التحقق الثنائي (MFA) |') }} {{ $tenant->system_name ?? t('وثيق') }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Cairo', sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; }
@@ -20,7 +20,7 @@
 <body>
     <div class="card">
         <h1>{{ t('🔐 التحقق الثنائي (MFA)') }}</h1>
-        <p>أدخل رمز التحقق المكون من 6 أرقام للمتابعة إلى منظومة {{ $tenant->system_name ?? 'وثيق' }}</p>
+        <p>{{ t('أدخل رمز التحقق المكون من 6 أرقام للمتابعة إلى منظومة') }} {{ $tenant->system_name ?? t('وثيق') }}</p>
 
         @if(session('error'))
             <div class="alert">{{ session('error') }}</div>

@@ -65,7 +65,7 @@ class JoFotaraController extends Controller
         ]));
 
         return redirect()->route('erp.jofotara.hub')
-            ->with('success', 'تم حفظ إعدادات الربط مع نظام الفوترة الوطني الأردني (JoFotara) بنجاح!');
+            ->with('success', t('تم حفظ إعدادات الربط مع نظام الفوترة الوطني الأردني (JoFotara) بنجاح!'));
     }
 
     public function submitInvoice($id, JoFotaraService $jofotara)
@@ -100,7 +100,7 @@ class JoFotaraController extends Controller
         }
 
         return redirect()->route('erp.jofotara.hub')
-            ->with('success', "تم اعتماد {$count} فاتورة بنجاح لدى نظام الفوترة الوطني الأردني!");
+            ->with('success', t('تم اعتماد :count فاتورة بنجاح لدى نظام الفوترة الوطني الأردني!', ['count' => $count]));
     }
 
     public function retryFailed(JoFotaraService $jofotara)
@@ -137,7 +137,7 @@ class JoFotaraController extends Controller
         }
 
         return redirect()->route('erp.jofotara.hub')
-            ->with('success', "تمت إعادة محاولة {$retried} فاتورة، ونجح اعتماد {$succeeded} منها.");
+            ->with('success', t('تمت إعادة محاولة :retried فاتورة، ونجح اعتماد :succeeded منها.', ['retried' => $retried, 'succeeded' => $succeeded]));
     }
 
     /**
@@ -156,7 +156,7 @@ class JoFotaraController extends Controller
             ->first();
 
         if (!$invoice) {
-            abort(404, 'الفاتورة غير موجودة');
+            abort(404, t('الفاتورة غير موجودة'));
         }
 
         $result = $jofotara->fetchSubmissionStatus((int) $invoice->id, $tenantId);
@@ -198,7 +198,7 @@ class JoFotaraController extends Controller
             ->first();
 
         if (!$invoice) {
-            abort(404, 'الفاتورة غير موجودة');
+            abort(404, t('الفاتورة غير موجودة'));
         }
 
         $items = DB::table('invoice_items')->where('invoice_id', $id)->get();

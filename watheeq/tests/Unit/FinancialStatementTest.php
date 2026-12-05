@@ -112,6 +112,9 @@ class FinancialStatementTest extends TestCase
 
     public function test_the_balance_sheet_balances_and_includes_the_current_period_profit(): void
     {
+        // The row labels are looked up by their Arabic source text.
+        app()->setLocale('ar');
+
         $bs = $this->statements->balanceSheet(1, '2026-12-31');
 
         $this->assertTrue($bs['balanced'], 'Assets must equal liabilities plus equity.');

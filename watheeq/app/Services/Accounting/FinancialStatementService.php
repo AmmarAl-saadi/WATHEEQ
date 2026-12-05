@@ -97,7 +97,7 @@ class FinancialStatementService
         if (abs($profit) >= 0.0005) {
             $equity[] = [
                 'code' => '—',
-                'name' => 'أرباح الفترة غير الموزعة (حتى ' . $asOf . ')',
+                'name' => t('أرباح الفترة غير الموزعة (حتى :date)', ['date' => $asOf]),
                 'amount' => $profit,
             ];
         }

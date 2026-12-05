@@ -91,6 +91,9 @@ class SerialNumberServiceTest extends TestCase
     {
         $this->serials->register(1, 10, 'SN-1');
 
+        // Exception text is Arabic in the Arabic interface.
+        app()->setLocale('ar');
+
         try {
             $this->serials->issue(1, 10, 3, 'invoice', 1);
             $this->fail('Issuing more serials than exist must fail.');

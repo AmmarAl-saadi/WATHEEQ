@@ -37,10 +37,10 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-white/20 pb-3">
                 <div>
                     <span class="text-xs text-[#CED4DA] font-bold block">{{ t('الوردية المفتوحة حالياً') }}</span>
-                    <h2 class="text-lg font-black">{{ $currentShift->shift_no }} - الكاشير: {{ $currentShift->cashier_name }}</h2>
+                    <h2 class="text-lg font-black">{{ $currentShift->shift_no }} {{ t('- الكاشير:') }} {{ $currentShift->cashier_name }}</h2>
                 </div>
                 <div class="bg-white/20 px-3 py-1 rounded-lg text-xs font-bold">
-                    وقت الفتح: {{ $currentShift->opened_at }}
+                    {{ t('وقت الفتح:') }} {{ $currentShift->opened_at }}
                 </div>
             </div>
 
@@ -69,7 +69,7 @@
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 bg-gray-50/70 flex justify-between items-center">
             <h2 class="text-sm font-black text-gray-800">{{ t('سجل ورديات الكاشير وتسليم العهدة') }}</h2>
-            <span class="text-xs text-gray-500 font-mono">العدد: {{ count($shifts) }}</span>
+            <span class="text-xs text-gray-500 font-mono">{{ t('العدد:') }} {{ count($shifts) }}</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -94,7 +94,7 @@
                             <td class="py-3 px-4 font-mono font-bold text-[#1F2E4A]">{{ $s->shift_no }}</td>
                             <td class="py-3 px-4 font-bold text-gray-900">{{ $s->cashier_name }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $s->opened_at }}</td>
-                            <td class="py-3 px-4 font-mono text-gray-600">{{ $s->closed_at ?? 'قيد العمل' }}</td>
+                            <td class="py-3 px-4 font-mono text-gray-600">{{ $s->closed_at ?? t('قيد العمل') }}</td>
                             <td class="py-3 px-4 text-left font-mono">{{ number_format($s->opening_cash, 3) }}</td>
                             <td class="py-3 px-4 text-left font-mono text-emerald-600 font-bold">{{ number_format($s->cash_sales, 3) }}</td>
                             <td class="py-3 px-4 text-left font-mono font-bold text-gray-800">{{ number_format($s->expected_cash, 3) }}</td>
@@ -147,7 +147,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات الإقفال وفروقات الجرد') }}</label>
-                <textarea name="notes" rows="2" placeholder="{{ t('أي توضيحات بخصوص العجز أو الزيادة...') }}" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="61" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">
@@ -175,7 +175,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات فتح الوردية') }}</label>
-                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات حول استلام الصندوق أو نقطة البيع...') }}" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="69" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

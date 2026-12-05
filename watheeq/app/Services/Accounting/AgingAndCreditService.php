@@ -28,7 +28,7 @@ class AgingAndCreditService
     public static function checkCreditLimit(float $currentBalance, float $newAmount, float $creditLimit): void
     {
         if ($creditLimit > 0 && ($currentBalance + $newAmount) > $creditLimit) {
-            throw new AccountingException('تجاوز حد الائتمان المسموح به للعميل.');
+            throw new AccountingException(t('تجاوز حد الائتمان المسموح به للعميل.'));
         }
     }
 }

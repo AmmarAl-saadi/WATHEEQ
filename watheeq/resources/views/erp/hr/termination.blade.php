@@ -93,7 +93,7 @@
 
             <div class="pt-2 border-t border-gray-100">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('ملاحظات وسبب إنهاء الخدمة / مستحقات مكافأة نهاية الخدمة:') }}</label>
-                <textarea name="notes" rows="3" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('تسوية رصيد الإجازات ومكافأة نهاية الخدمة وفقاً لقانون العمل الأردني...') }}"></textarea>
+                <textarea name="notes" rows="3" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="29"></textarea>
             </div>
         </div>
     </form>

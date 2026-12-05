@@ -104,11 +104,11 @@ class AccountResolver
             ->where('tenant_id', $tenantId)->where('role', $role)->value('account_code');
 
         if (!$code) {
-            throw new UnmappedPostingRoleException('لم يتم ربط الدور المحاسبي (' . (self::ROLE_LABELS[$role] ?? $role) . ') بحساب. راجع قواعد الترحيل في شاشة الضوابط المحاسبية.');
+            throw new UnmappedPostingRoleException(t('لم يتم ربط الدور المحاسبي (:role) بحساب. راجع قواعد الترحيل في شاشة الضوابط المحاسبية.', ['role' => self::ROLE_LABELS[$role] ?? $role]));
         }
         $acc = DB::table('accounts')->where('tenant_id', $tenantId)->where('code', $code)->first();
         if (!$acc) {
-            throw new UnmappedPostingRoleException("الحساب رقم {$code} المرتبط بالدور (" . (self::ROLE_LABELS[$role] ?? $role) . ') غير موجود في دليل الحسابات.');
+            throw new UnmappedPostingRoleException(t('الحساب رقم :code المرتبط بالدور (:role) غير موجود في دليل الحسابات.', ['code' => $code, 'role' => self::ROLE_LABELS[$role] ?? $role]));
         }
 
         return $acc;

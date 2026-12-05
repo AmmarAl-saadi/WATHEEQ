@@ -35,7 +35,7 @@ class SalesOrderController extends Controller
             'updated_at' => now(),
         ]);
 
-        return back()->with('success', "تم إنشاء عرض السعر ({$quoteNo}) بنجاح.");
+        return back()->with('success', t('تم إنشاء عرض السعر (:no) بنجاح.', ['no' => $quoteNo]));
     }
 
     public function convertToOrder(int $quotationId)
@@ -63,6 +63,6 @@ class SalesOrderController extends Controller
 
         DB::table('quotations')->where('id', $quote->id)->update(['status' => 'converted', 'updated_at' => now()]);
 
-        return back()->with('success', "تم تحويل عرض السعر إلى أمر بيع ({$orderNo}).");
+        return back()->with('success', t('تم تحويل عرض السعر إلى أمر بيع (:no).', ['no' => $orderNo]));
     }
 }

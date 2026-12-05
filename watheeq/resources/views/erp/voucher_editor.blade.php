@@ -48,7 +48,7 @@
                     {{ t('جديد') }}
                 </span>
                 <span class="font-bold text-gray-800 text-sm">
-                    {{ $type === 'receipt' ? 'سند قبض مالي (وارد)' : 'سند دفع وصرف (صادر)' }}
+                    {{ $type === 'receipt' ? t('سند قبض مالي (وارد)') : t('سند دفع وصرف (صادر)') }}
                 </span>
             </div>
         </div>
@@ -68,10 +68,10 @@
                 </div>
 
                 <div class="md:col-span-6 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ $type === 'receipt' ? 'وصلنا من:' : 'ادفعوا إلى:' }}</span>
+                    <span class="w-20 font-bold text-gray-600 text-left">{{ $type === 'receipt' ? t('وصلنا من:') : t('ادفعوا إلى:') }}</span>
                     <select name="contact_name" id="voucherContactSelect" onchange="updateContactBalance()" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                         @foreach($contacts as $c)
-                            <option value="{{ $c->name }}" data-balance="{{ $c->balance }}">{{ $c->name }} (رصيد: {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            <option value="{{ $c->name }}" data-balance="{{ $c->balance }}">{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
                         @endforeach
                     </select>
                     <input type="text" id="voucherContactBalance" placeholder="{{ t('الرصيد...') }}" readonly class="w-28 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
@@ -220,7 +220,7 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                 <div class="md:col-span-6 space-y-1">
                     <label class="block font-bold text-gray-700">{{ t('البيان العام للسند:') }}</label>
-                    <textarea name="statement" rows="2" placeholder="{{ t('وذلك لقاء تسديد دفعة من الحساب / مصاريف...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+                    <textarea name="statement" rows="2" placeholder="70" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
                 </div>
 
                 <div class="md:col-span-6 bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 space-y-2">

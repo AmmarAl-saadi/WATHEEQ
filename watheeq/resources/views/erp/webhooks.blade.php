@@ -13,7 +13,7 @@
         <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('الويبهوك الموقّع (Signed Webhooks)') }}</h1>
         <p class="text-xs text-gray-500">
             {{ t('كل إرسال يحمل الترويسة') }} <code class="font-mono bg-gray-100 px-1 rounded">X-Watheeq-Signature: t=&lt;unix&gt;,v1=&lt;hmac&gt;</code>
-            {{ t('حيث HMAC-SHA256 على') }} <code class="font-mono bg-gray-100 px-1 rounded">&lt;t&gt;.&lt;body&gt;</code> بمفتاح السر. نافذة القبول ±{{ 300 }} ثانية.
+            {{ t('حيث HMAC-SHA256 على') }} <code class="font-mono bg-gray-100 px-1 rounded">&lt;t&gt;.&lt;body&gt;</code> {{ t('بمفتاح السر. نافذة القبول ±') }}{{ 300 }} {{ t('ثانية.') }}
         </p>
     </div>
 
@@ -48,11 +48,11 @@
                             <td class="py-2.5 px-3 font-mono text-[10px] text-gray-600 break-all max-w-[220px]">{{ $endpoint->url }}</td>
                             <td class="py-2.5 px-3 text-[10px] text-gray-600">
                                 @php $evts = json_decode((string) $endpoint->events, true) ?: []; @endphp
-                                {{ $evts === [] ? 'كل الأحداث' : count($evts) . ' حدث' }}
+                                {{ $evts === [] ? t('كل الأحداث') : count($evts) . t(' حدث') }}
                             </td>
                             <td class="py-2.5 px-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $endpoint->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500' }}">
-                                    {{ $endpoint->is_active ? 'نشط' : 'موقوف' }}
+                                    {{ $endpoint->is_active ? t('نشط') : t('موقوف') }}
                                 </span>
                             </td>
                             <td class="py-2.5 px-3">
@@ -63,7 +63,7 @@
                                     </form>
                                     <form method="POST" action="{{ route('erp.webhooks.toggle', $endpoint->id) }}">
                                         @csrf
-                                        <button class="px-2 py-1 rounded bg-gray-200 text-gray-700 text-[10px] font-bold">{{ $endpoint->is_active ? 'إيقاف' : 'تنشيط' }}</button>
+                                        <button class="px-2 py-1 rounded bg-gray-200 text-gray-700 text-[10px] font-bold">{{ $endpoint->is_active ? t('إيقاف') : t('تنشيط') }}</button>
                                     </form>
                                 </div>
                             </td>
@@ -97,7 +97,7 @@
                             <td class="py-2.5 px-3">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold
                                     {{ $delivery->status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : ($delivery->status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
-                                    {{ $delivery->status === 'delivered' ? 'تم التسليم' : ($delivery->status === 'failed' ? 'فشل' : 'بالانتظار') }}
+                                    {{ $delivery->status === 'delivered' ? t('تم التسليم') : ($delivery->status === 'failed' ? t('فشل') : t('بالانتظار')) }}
                                 </span>
                                 @if($delivery->error)
                                     <div class="text-[10px] text-gray-400 mt-0.5 max-w-[240px] truncate" title="{{ $delivery->error }}">{{ $delivery->error }}</div>
@@ -124,7 +124,7 @@
                     @foreach($events as $key => $label)
                         <label class="flex items-center gap-2 text-[11px] text-gray-700">
                             <input type="checkbox" name="events[]" value="{{ $key }}" class="rounded">
-                            <span>{{ $label }} <code class="text-[9px] text-gray-400 font-mono">{{ $key }}</code></span>
+                            <span>{{ t($label) }} <code class="text-[9px] text-gray-400 font-mono">{{ $key }}</code></span>
                         </label>
                     @endforeach
                 </div>

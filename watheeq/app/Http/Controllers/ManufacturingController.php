@@ -46,6 +46,6 @@ class ManufacturingController extends Controller
             'updated_at' => now(),
         ]));
 
-        return redirect()->route('erp.manufacturing.bom')->with('success', 'تم تسجيل أمر الإنتاج وقائمة المواد (BOM) بنجاح!');
+        return redirect()->route('erp.manufacturing.bom')->with('success', t('تم تسجيل أمر الإنتاج وقائمة المواد (BOM) بنجاح!'));
     }
 }

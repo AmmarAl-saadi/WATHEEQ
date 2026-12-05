@@ -55,7 +55,7 @@
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('مساهمة المنشأة في الضمان الاجتماعي') }}</div>
             @if($sscConfigured && $companySscShare !== null)
                 <div class="text-2xl font-black text-emerald-600">{{ number_format($companySscShare, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
-                <div class="text-[11px] text-gray-400 mt-1">حصة الموظف {{ number_format($employeeSscShare, 3) }} · الإجمالي المستحق {{ number_format($totalSscLiability, 3) }}</div>
+                <div class="text-[11px] text-gray-400 mt-1">{{ t('حصة الموظف') }} {{ number_format($employeeSscShare, 3) }} {{ t('· الإجمالي المستحق') }} {{ number_format($totalSscLiability, 3) }}</div>
             @else
                 <div class="text-sm font-bold text-amber-600">{{ t('النسب غير مضبوطة') }}</div>
                 <div class="text-[11px] text-gray-400 mt-1"><a href="{{ route('erp.hr.payroll') }}" class="underline">{{ t('أدخل النسب المعتمدة من شاشة مسير الرواتب') }}</a></div>
@@ -208,7 +208,7 @@
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden" id="employeesTableSection">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
             <h3 class="font-bold text-gray-900 text-sm">{{ t('سجل الكادر الوظيفي والرواتب الشهرية') }}</h3>
-            <span class="text-xs text-gray-500 font-mono">{{ $employees->count() }} موظف مسجل</span>
+            <span class="text-xs text-gray-500 font-mono">{{ $employees->count() }} {{ t('موظف مسجل') }}</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-right text-xs">
@@ -237,7 +237,7 @@
                             <td class="p-3 font-bold text-gray-900">{{ $emp->name }}</td>
                             <td class="p-3 font-mono text-gray-600">{{ $emp->national_id }}</td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[11px]">{{ $emp->department }}</span></td>
-                            <td class="p-3 text-gray-700">{{ $emp->job_title ?? $emp->position ?? 'موظف' }}</td>
+                            <td class="p-3 text-gray-700">{{ $emp->job_title ?? $emp->position ?? t('موظف') }}</td>
                             <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($sal, 3) }}</td>
                             <td class="p-3 font-mono text-red-600 font-semibold">{{ number_format($deduction, 3) }}</td>
                             <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($net, 3) }}</td>

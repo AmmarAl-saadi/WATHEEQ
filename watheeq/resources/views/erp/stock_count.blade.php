@@ -65,7 +65,7 @@
         <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="p-3 border-b bg-gray-50 flex justify-between items-center">
                 <h2 class="font-bold text-gray-800">{{ t('بيانات الجرد الفعلي للأصناف') }}</h2>
-                <span class="font-mono text-gray-500">المستودع: الرئيسي - عمان | التاريخ: {{ date('Y-m-d') }}</span>
+                <span class="font-mono text-gray-500">{{ t('المستودع: الرئيسي - عمان | التاريخ:') }} {{ date('Y-m-d') }}</span>
             </div>
 
             <div class="overflow-x-auto">
@@ -126,7 +126,7 @@
             @foreach($products as $p)
                 <div class="p-3 border rounded-xl bg-gray-50/50 flex flex-col items-center text-center space-y-2">
                     <div class="font-bold text-xs text-gray-800">{{ $p->name }}</div>
-                    <div class="text-[11px] font-mono text-[#1F2E4A]">{{ $p->code }} | باركود: {{ $p->barcode ?? 'لا يوجد' }}</div>
+                    <div class="text-[11px] font-mono text-[#1F2E4A]">{{ $p->code }} {{ t('| باركود:') }} {{ $p->barcode ?? t('لا يوجد') }}</div>
                     <div class="bg-white p-2 rounded border border-gray-200">
                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data={{ urlencode($p->barcode ?? $p->code) }}" alt="QR" class="w-24 h-24">
                     </div>

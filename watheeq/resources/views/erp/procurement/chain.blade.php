@@ -39,7 +39,7 @@
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
             <span class="text-xs font-bold text-gray-500 block">{{ t('أوامر شراء مفتوحة') }}</span>
             <div class="text-2xl font-black text-emerald-700 font-mono">{{ number_format($stats['open_order_value'], 3) }}</div>
-            <div class="text-[11px] text-gray-400">{{ $stats['open_orders'] }} أمر · {{ $tenant->currency ?? 'JOD' }}</div>
+            <div class="text-[11px] text-gray-400">{{ $stats['open_orders'] }} {{ t('أمر ·') }} {{ $tenant->currency ?? 'JOD' }}</div>
         </div>
     </div>
 
@@ -210,7 +210,7 @@
                             <td>{{ $q->supplier_name ?? '—' }}</td>
                             <td class="font-mono font-bold">{{ number_format((float) $q->quoted_total, 3) }}</td>
                             <td>{{ $q->lead_days ?? '—' }}</td>
-                            <td>{{ $q->selected ? 'نعم' : 'لا' }}</td>
+                            <td>{{ $q->selected ? t('نعم') : t('لا') }}</td>
                             <td class="font-mono">{{ $q->purchase_order_id ?? '—' }}</td>
                             <td class="space-x-1 space-x-reverse">
                                 @if(!$q->selected)

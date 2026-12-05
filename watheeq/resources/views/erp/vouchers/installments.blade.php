@@ -38,9 +38,9 @@
                             <td class="fw-bold">{{ $v->voucher_no }}</td>
                             <td>{{ $v->voucher_date }}</td>
                             <td>{{ $v->customer_name ?? '—' }}</td>
-                            <td><span class="badge {{ $v->invoice_type == 'debit' ? 'bg-danger' : 'bg-success' }}">{{ $v->invoice_type == 'debit' ? 'مدين' : 'دائن' }}</span></td>
+                            <td><span class="badge {{ $v->invoice_type == 'debit' ? 'bg-danger' : 'bg-success' }}">{{ $v->invoice_type == 'debit' ? t('مدين') : t('دائن') }}</span></td>
                             <td class="fw-bold text-primary">{{ number_format($v->total_amount, 3) }}</td>
-                            <td>{{ $v->recurrence_type == 'monthly' ? 'شهري' : ($v->recurrence_type == 'weekly' ? 'أسبوعي' : 'سنوي') }}</td>
+                            <td>{{ $v->recurrence_type == 'monthly' ? t('شهري') : ($v->recurrence_type == 'weekly' ? t('أسبوعي') : t('سنوي')) }}</td>
                             <td><span class="badge bg-info text-dark">{{ $v->status }}</span></td>
                             <td class="small text-muted">{{ $v->notes ?? '—' }}</td>
                         </tr>

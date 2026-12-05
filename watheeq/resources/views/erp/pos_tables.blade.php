@@ -65,15 +65,15 @@
                             {{ $t->table_number }}
                         </span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded {{ $t->status === 'available' ? 'bg-emerald-200 text-emerald-900' : ($t->status === 'occupied' ? 'bg-rose-200 text-rose-900' : 'bg-amber-200 text-amber-900') }}">
-                            {{ $t->status === 'available' ? 'متاحة' : ($t->status === 'occupied' ? 'مشغولة' : 'محجوزة') }}
+                            {{ $t->status === 'available' ? t('متاحة') : ($t->status === 'occupied' ? t('مشغولة') : t('محجوزة')) }}
                         </span>
                     </div>
 
                     <div class="text-xs font-bold text-gray-800 mt-2">{{ $t->section }}</div>
-                    <div class="text-[11px] text-gray-500 mt-0.5">سعة: {{ $t->capacity }} مقاعد</div>
+                    <div class="text-[11px] text-gray-500 mt-0.5">{{ t('سعة:') }} {{ $t->capacity }} {{ t('مقاعد') }}</div>
 
                     @if($t->current_waiter)
-                        <div class="text-[11px] text-gray-700 font-medium mt-1">الويتر: {{ $t->current_waiter }}</div>
+                        <div class="text-[11px] text-gray-700 font-medium mt-1">{{ t('الويتر:') }} {{ $t->current_waiter }}</div>
                     @endif
 
                     @if($t->current_order_total > 0)

@@ -64,7 +64,7 @@ trait HasEnterpriseGapActions
 
         $product = DB::table('products')->where('id', (int) $validated['product_id'])->where('tenant_id', $tenantId)->value('name');
         if (!$product) {
-            return back()->withInput()->withErrors(['error' => 'الصنف المحدد لا ينتمي لهذه المنشأة.']);
+            return back()->withInput()->withErrors(['error' => t('الصنف المحدد لا ينتمي لهذه المنشأة.')]);
         }
 
         try {
@@ -81,8 +81,13 @@ trait HasEnterpriseGapActions
 
         $skipped = count($serials->normalise($validated['serials'])) - count($created);
 
-        return redirect()->route('erp.serials')->with('success',
-            'تم تسجيل ' . count($created) . ' رقماً تسلسلياً للصنف (' . $product . ')' . ($skipped > 0 ? ' وتجاهل ' . $skipped . ' مسجّلاً مسبقاً.' : '.'));
+        $message = $skipped > 0
+            ? 'تم تسجيل :created رقماً تسلسلياً للصنف (:product) وتجاهل :skipped مسجّلاً مسبقاً.'
+            : 'تم تسجيل :created رقماً تسلسلياً للصنف (:product).';
+
+        return redirect()->route('erp.serials')->with('success', t($message, [
+            'created' => count($created), 'product' => $product, 'skipped' => $skipped,
+        ]));
     }
 
     // ------------------------------------------------------ §02-05 financial statements
@@ -154,7 +159,7 @@ trait HasEnterpriseGapActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.companies')->with('success', 'تمت إضافة الشركة.');
+        return redirect()->route('erp.companies')->with('success', t('تمت إضافة الشركة.'));
     }
 
     public function storeBranch(Request $request, CorporateStructureService $corporate)
@@ -176,7 +181,7 @@ trait HasEnterpriseGapActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.companies')->with('success', 'تمت إضافة الفرع.');
+        return redirect()->route('erp.companies')->with('success', t('تمت إضافة الفرع.'));
     }
 
     public function storeExchangeRate(Request $request, ExchangeRateService $fx)
@@ -194,7 +199,7 @@ trait HasEnterpriseGapActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
 
-        return redirect()->route('erp.companies')->with('success', 'تم تسجيل سعر الصرف بتاريخ سريانه.');
+        return redirect()->route('erp.companies')->with('success', t('تم تسجيل سعر الصرف بتاريخ سريانه.'));
     }
 
     // ------------------------------------------------------------- §14-04 webhooks
@@ -238,7 +243,7 @@ trait HasEnterpriseGapActions
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e, 'webhook.store')]);
         }
 
-        return redirect()->route('erp.webhooks')->with('success', "تم تسجيل نقطة الويبهوك #{$id}. استخدم السر للتحقق من التوقيع.");
+        return redirect()->route('erp.webhooks')->with('success', t('تم تسجيل نقطة الويبهوك #:id. استخدم السر للتحقق من التوقيع.', ['id' => $id]));
     }
 
     public function testWebhook(Request $request, $id, WebhookService $webhooks)
@@ -262,7 +267,7 @@ trait HasEnterpriseGapActions
 
         return redirect()->route('erp.webhooks')->with(
             $ok ? 'success' : 'error',
-            $ok ? 'تم إرسال الحدث التجريبي وتوقيعه بنجاح.' : 'فشل إرسال الحدث التجريبي؛ راجع سجل التسليم للأسباب.'
+            $ok ? t('تم إرسال الحدث التجريبي وتوقيعه بنجاح.') : t('فشل إرسال الحدث التجريبي؛ راجع سجل التسليم للأسباب.')
         );
     }
 
@@ -275,6 +280,6 @@ trait HasEnterpriseGapActions
             abort(404);
         }
 
-        return redirect()->route('erp.webhooks')->with('success', $active ? 'تم تنشيط نقطة الويبهوك.' : 'تم إيقاف نقطة الويبهوك.');
+        return redirect()->route('erp.webhooks')->with('success', $active ? t('تم تنشيط نقطة الويبهوك.') : t('تم إيقاف نقطة الويبهوك.'));
     }
 }

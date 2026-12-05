@@ -25,13 +25,13 @@ class PeriodGuard
 
         if (!$fy) {
             if ((string) InventoryService::pref('require_fiscal_year', '0', $tenantId) === '1') {
-                throw new PeriodClosedException("لا توجد سنة مالية تغطي التاريخ {$date}. أنشئ السنة المالية من: التعريفات ← السنوات المالية، ثم أعد المحاولة.");
+                throw new PeriodClosedException(t('لا توجد سنة مالية تغطي التاريخ :date. أنشئ السنة المالية من: التعريفات ← السنوات المالية، ثم أعد المحاولة.', ['date' => $date]));
             }
 
             return;
         }
         if ($fy->status !== 'open') {
-            throw new PeriodClosedException("الفترة المالية ({$fy->title}) مقفلة، ولا يمكن الترحيل بتاريخ {$date}.");
+            throw new PeriodClosedException(t('الفترة المالية (:title) مقفلة، ولا يمكن الترحيل بتاريخ :date.', ['title' => $fy->title, 'date' => $date]));
         }
 
         if (\Illuminate\Support\Facades\Schema::hasTable('fiscal_periods')) {
@@ -42,7 +42,7 @@ class PeriodGuard
                 ->orderByDesc('id')
                 ->first();
             if ($fp && $fp->status !== 'open') {
-                throw new PeriodClosedException("الفترة المحاسبية ({$fp->name}) مقفلة، ولا يمكن الترحيل بتاريخ {$date}.");
+                throw new PeriodClosedException(t('الفترة المحاسبية (:name) مقفلة، ولا يمكن الترحيل بتاريخ :date.', ['name' => $fp->name, 'date' => $date]));
             }
         }
     }

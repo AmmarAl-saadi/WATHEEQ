@@ -22,13 +22,13 @@ class ExchangeRateService
     {
         $currency = strtoupper(trim($currency));
         if ($currency === '') {
-            throw new AccountingException('رمز العملة إلزامي.');
+            throw new AccountingException(t('رمز العملة إلزامي.'));
         }
         if ($rate <= 0) {
-            throw new AccountingException('سعر الصرف يجب أن يكون أكبر من صفر.');
+            throw new AccountingException(t('سعر الصرف يجب أن يكون أكبر من صفر.'));
         }
         if ($currency === $this->baseCurrency($tenantId)) {
-            throw new AccountingException('لا يمكن تسجيل سعر صرف للعملة الأساسية للمنشأة.');
+            throw new AccountingException(t('لا يمكن تسجيل سعر صرف للعملة الأساسية للمنشأة.'));
         }
 
         $effectiveFrom = $effectiveFrom ?: date('Y-m-d');
@@ -44,7 +44,7 @@ class ExchangeRateService
                 return (int) $existing->id;
             }
             throw new AccountingException(
-                "يوجد سعر صرف مسجّل للعملة {$currency} بتاريخ {$effectiveFrom}؛ لا يُعدّل سعر تاريخي. سجّل سعراً بتاريخ لاحق."
+                t('يوجد سعر صرف مسجّل للعملة :currency بتاريخ :date؛ لا يُعدّل سعر تاريخي. سجّل سعراً بتاريخ لاحق.', ['currency' => $currency, 'date' => $effectiveFrom])
             );
         }
 
@@ -76,7 +76,7 @@ class ExchangeRateService
             ->first();
 
         if (!$row) {
-            throw new AccountingException("لا يوجد سعر صرف للعملة {$currency} بتاريخ " . ($date ?: date('Y-m-d')) . '.');
+            throw new AccountingException(t('لا يوجد سعر صرف للعملة :currency بتاريخ :date.', ['currency' => $currency, 'date' => $date ?: date('Y-m-d')]));
         }
 
         return (float) $row->rate;
@@ -90,7 +90,7 @@ class ExchangeRateService
         $fromRate = $this->rate($tenantId, $from, $date);
         $toRate = $this->rate($tenantId, $to, $date);
         if ($toRate <= 0) {
-            throw new AccountingException('سعر صرف العملة الهدف غير صالح.');
+            throw new AccountingException(t('سعر صرف العملة الهدف غير صالح.'));
         }
 
         return round($amount * $fromRate / $toRate, 3);

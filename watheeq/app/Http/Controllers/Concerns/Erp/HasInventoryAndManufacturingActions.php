@@ -65,7 +65,7 @@ trait HasInventoryAndManufacturingActions
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.products')->with('success', 'تم إضافة الصنف بنجاح إلى المستودع!');
+        return redirect()->route('erp.products')->with('success', t('تم إضافة الصنف بنجاح إلى المستودع!'));
     }
 
     // Contacts
@@ -110,16 +110,16 @@ trait HasInventoryAndManufacturingActions
         foreach ($validated['items'] as $item) {
             DB::table('stock_transfer_items')->insert([
                 'stock_transfer_id' => $transferId,
-                'product_name' => $item['name'] ?? 'مادة منقولة',
+                'product_name' => $item['name'] ?? t('مادة منقولة'),
                 'quantity' => $item['qty'] ?? 1,
-                'unit_name' => $item['unit'] ?? 'قطعة',
+                'unit_name' => $item['unit'] ?? t('قطعة'),
                 'expiry_date' => $item['expiry_date'] ?? null,
                 'created_at' => now(),
                 'updated_at' => now()
             ]);
         }
 
-        return redirect()->route('erp.transfers')->with('success', 'تم حفظ وترحيل سند المناقلة الداخلية بنجاح.');
+        return redirect()->route('erp.transfers')->with('success', t('تم حفظ وترحيل سند المناقلة الداخلية بنجاح.'));
     }
 
     // Manufacturing & Production (سند إنتاج وتصنيع)
@@ -160,7 +160,7 @@ trait HasInventoryAndManufacturingActions
             "updated_at" => now()
         ]));
 
-        return redirect()->route("erp.dispatches")->with("success", "تم إصدار وتوثيق الإرسالية بنجاح!");
+        return redirect()->route("erp.dispatches")->with("success", t("تم إصدار وتوثيق الإرسالية بنجاح!"));
     }
 
     // 5. Cheques Management (إدارة الشيكات)
@@ -197,7 +197,7 @@ trait HasInventoryAndManufacturingActions
             ]);
         }
 
-        return redirect()->route("erp.stock_count")->with("success", "تمت مطابقة الجرد الفعلي للمستودع وتوليد سند التسوية آلياً!");
+        return redirect()->route("erp.stock_count")->with("success", t("تمت مطابقة الجرد الفعلي للمستودع وتوليد سند التسوية آلياً!"));
     }
 
     // 3. Fixed Assets & Depreciation Card (بطاقة الأصول الثابتة واحتساب الإهلاك)
@@ -209,7 +209,7 @@ trait HasInventoryAndManufacturingActions
 
         $query = trim($request->get('q', ''));
         if (!$query) {
-            return response()->json(['found' => false, 'message' => 'الباركود أو رمز QR فارغ']);
+            return response()->json(['found' => false, 'message' => t('الباركود أو رمز QR فارغ')]);
         }
 
         // Clean query: in case QR code contains JSON payload
@@ -263,9 +263,9 @@ trait HasInventoryAndManufacturingActions
                     'name' => $product->name,
                     'sale_price' => (float) $product->sale_price,
                     'cost_price' => (float) ($product->cost_price ?? 0),
-                    'unit' => $product->unit ?? 'قطعة',
+                    'unit' => $product->unit ?? t('قطعة'),
                     'quantity' => (int) $product->quantity,
-                    'warehouse' => $product->warehouse ?? 'المستودع الرئيسي'
+                    'warehouse' => $product->warehouse ?? t('المستودع الرئيسي')
                 ]
             ]);
         }
@@ -273,7 +273,7 @@ trait HasInventoryAndManufacturingActions
         return response()->json([
             'found' => false,
             'scanned_code' => $query,
-            'message' => 'لم يتم العثور على صنف مطابق بالباركود أو رمز الـ QR: ' . $query
+            'message' => t('لم يتم العثور على صنف مطابق بالباركود أو رمز الـ QR: :code', ['code' => $query])
         ]);
     }
 

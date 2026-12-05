@@ -31,7 +31,7 @@
                     {{ t('تعريف') }}
                 </span>
                 <span class="font-bold text-gray-700 text-sm">
-                    {{ $type === 'customer' ? 'بطاقة عميل (زبون مدين)' : 'بطاقة مورد (ذمة دائنة)' }}
+                    {{ $type === 'customer' ? t('بطاقة عميل (زبون مدين)') : t('بطاقة مورد (ذمة دائنة)') }}
                 </span>
             </div>
         </div>

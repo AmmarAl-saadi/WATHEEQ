@@ -31,7 +31,7 @@
             <div class="card shadow-sm border-0 border-start border-primary border-4 p-3 bg-white">
                 <div class="text-muted small fw-bold mb-1">{{ t('إجمالي تكلفة شراء الأصول') }}</div>
                 <div class="fs-4 fw-bold text-dark font-mono">{{ number_format($totalPurchaseCost, 3) }} <small class="fs-7 text-muted">{{ t('د.أ') }}</small></div>
-                <div class="text-muted small mt-1">{{ count($assets) }} أصل مسجل بالنظام</div>
+                <div class="text-muted small mt-1">{{ count($assets) }} {{ t('أصل مسجل بالنظام') }}</div>
             </div>
         </div>
         <div class="col-md-3">

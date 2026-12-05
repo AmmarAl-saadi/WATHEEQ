@@ -29,7 +29,7 @@ class ProjectCostService
     {
         $amount = Money::round($v['amount'] ?? 0);
         if ($amount <= 0) {
-            throw new AccountingException('قيمة كلفة المشروع يجب أن تكون أكبر من صفر.');
+            throw new AccountingException(t('قيمة كلفة المشروع يجب أن تكون أكبر من صفر.'));
         }
 
         $date = (string) ($v['cost_date'] ?? date('Y-m-d'));
@@ -93,7 +93,7 @@ class ProjectCostService
 
         $project = $query->first();
         if (!$project) {
-            throw new AccountingException('المشروع غير موجود أو لا ينتمي لهذه المنشأة.');
+            throw new AccountingException(t('المشروع غير موجود أو لا ينتمي لهذه المنشأة.'));
         }
 
         return $project;

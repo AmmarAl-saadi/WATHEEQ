@@ -37,9 +37,9 @@
         <div class="flex justify-between items-center">
             <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('قواعد الرواتب القانونية (سارية المفعول)') }}</h2>
             @if($activeRule)
-                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold">السارية عن {{ $month }}: {{ $activeRule->rule_name }} (موظف {{ rtrim(rtrim(number_format((float)$activeRule->employee_ssc_pct, 3), '0'), '.') }}% / منشأة {{ rtrim(rtrim(number_format((float)$activeRule->employer_ssc_pct, 3), '0'), '.') }}%)</span>
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold">{{ t('السارية عن') }} {{ $month }}: {{ $activeRule->rule_name }} {{ t('(موظف') }} {{ rtrim(rtrim(number_format((float)$activeRule->employee_ssc_pct, 3), '0'), '.') }}{{ t('% / منشأة') }} {{ rtrim(rtrim(number_format((float)$activeRule->employer_ssc_pct, 3), '0'), '.') }}%)</span>
             @else
-                <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">لا توجد قاعدة تغطي {{ $month }} — سيُستخدم ما هو محفوظ في النسب أعلاه.</span>
+                <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">{{ t('لا توجد قاعدة تغطي') }} {{ $month }} {{ t('— سيُستخدم ما هو محفوظ في النسب أعلاه.') }}</span>
             @endif
         </div>
         <form method="POST" action="{{ route('erp.hr.payroll.rules.store') }}" class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
@@ -60,9 +60,9 @@
                         <td class="p-2 font-sans">{{ $r->rule_name }}</td>
                         <td>{{ rtrim(rtrim(number_format((float)$r->employee_ssc_pct, 3), '0'), '.') }}</td>
                         <td>{{ rtrim(rtrim(number_format((float)$r->employer_ssc_pct, 3), '0'), '.') }}</td>
-                        <td>{{ $r->ssc_cap === null ? 'بلا سقف' : number_format((float)$r->ssc_cap, 3) }}</td>
+                        <td>{{ $r->ssc_cap === null ? t('بلا سقف') : number_format((float)$r->ssc_cap, 3) }}</td>
                         <td>{{ $r->effective_from }}</td>
-                        <td>{{ $r->effective_to ?: 'سارية' }}</td>
+                        <td>{{ $r->effective_to ?: t('سارية') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="p-3 text-center text-gray-400 font-sans">{{ t('لم تُسجل قواعد قانونية بعد؛ النسب أعلاه هي المرجع.') }}</td></tr>
@@ -97,7 +97,7 @@
                 </tbody>
                 @php $d = $preview['totals_display']; @endphp
                 <tfoot class="bg-gray-50 font-black font-mono">
-                    <tr><td class="p-2" colspan="2">الإجمالي (إجمالي الرواتب {{ number_format($d['gross'], 3) }})</td><td></td><td></td>
+                    <tr><td class="p-2" colspan="2">{{ t('الإجمالي (إجمالي الرواتب') }} {{ number_format($d['gross'], 3) }})</td><td></td><td></td>
                         <td>{{ number_format($d['ssc_employee'], 3) }}</td><td>{{ number_format($d['ssc_employer'], 3) }}</td>
                         <td>{{ number_format($d['income_tax'], 3) }}</td><td>{{ number_format($d['other_deductions'], 3) }}</td>
                         <td>{{ number_format($d['net'], 3) }}</td></tr>

@@ -53,7 +53,7 @@ class FieldServiceController extends Controller
             'updated_at' => now(),
         ]);
 
-        return back()->with('success', "تم إنشاء أمر الخدمة الميدانية ({$orderNo}) بنجاح.");
+        return back()->with('success', t('تم إنشاء أمر الخدمة الميدانية (:no) بنجاح.', ['no' => $orderNo]));
     }
 
     public function updateStatus(Request $request, int $id)
@@ -70,6 +70,6 @@ class FieldServiceController extends Controller
             ->where('tenant_id', $tenantId)
             ->update(['status' => $v['status'], 'updated_at' => now()]);
 
-        return back()->with('success', 'تم تحديث حالة أمر الخدمة.');
+        return back()->with('success', t('تم تحديث حالة أمر الخدمة.'));
     }
 }

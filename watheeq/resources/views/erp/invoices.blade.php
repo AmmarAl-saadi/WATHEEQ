@@ -42,18 +42,18 @@
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $inv->invoice_no }}</td>
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $inv->type === 'sale' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
-                                {{ $inv->type === 'sale' ? 'فاتورة بيع' : 'فاتورة شراء' }}
+                                {{ $inv->type === 'sale' ? t('فاتورة بيع') : t('فاتورة شراء') }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-bold text-gray-800">{{ $inv->contact_name }}</td>
                         <td class="py-3.5 px-4 text-gray-500">{{ $inv->date }}</td>
                         <td class="py-3.5 px-4">
-                            {{ $inv->payment_method === 'cash' ? 'نقداً (كاش)' : ($inv->payment_method === 'credit' ? 'آجل على الحساب' : 'شيك / بطاقة') }}
+                            {{ $inv->payment_method === 'cash' ? t('نقداً (كاش)') : ($inv->payment_method === 'credit' ? t('آجل على الحساب') : t('شيك / بطاقة')) }}
                         </td>
                         <td class="py-3.5 px-4 font-bold text-gray-900">{{ number_format($inv->grand_total, 3) }} {{ $tenant->currency }}</td>
                         <td class="py-3.5 px-4">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $inv->status === 'paid' ? 'bg-[#1F2E4A]/10 text-[#1F2E4A]' : 'bg-amber-100 text-amber-800' }}">
-                                {{ $inv->status === 'paid' ? 'مدفوعة' : 'غير مدفوعة' }}
+                                {{ $inv->status === 'paid' ? t('مدفوعة') : t('غير مدفوعة') }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 text-center">
@@ -63,20 +63,20 @@
                                         {{ t('معتمدة رسمياً (ISTD)') }}
                                     </span>
                                 @elseif(($inv->jofotara_status ?? '') === 'SIMULATED')
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300" title="{{ $inv->jofotara_message ?? 'وضع المحاكاة التجريبي' }}">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300" title="{{ $inv->jofotara_message ?? t('وضع المحاكاة التجريبي') }}">
                                         {{ t('محاكاة تجريبية') }}
                                     </span>
                                 @elseif(($inv->jofotara_status ?? '') === 'CONNECTION_FAILED')
                                     <form action="{{ route('erp.invoices.jofotara.submit', $inv->id) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition" title="{{ $inv->jofotara_message ?? 'تعذر الاتصال بخادم الضريبة، انقر لإعادة المحاولة' }}">
+                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition" title="{{ $inv->jofotara_message ?? t('تعذر الاتصال بخادم الضريبة، انقر لإعادة المحاولة') }}">
                                             {{ t('إعادة محاولة ↺') }}
                                         </button>
                                     </form>
                                 @elseif(($inv->jofotara_status ?? '') === 'REJECTED')
                                     <form action="{{ route('erp.invoices.jofotara.submit', $inv->id) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition" title="{{ $inv->jofotara_message ?? 'مرفوضة من الضريبة، انقر لإعادة الإرسال' }}">
+                                        <button type="submit" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 transition" title="{{ $inv->jofotara_message ?? t('مرفوضة من الضريبة، انقر لإعادة الإرسال') }}">
                                             {{ t('مرفوضة ↺') }}
                                         </button>
                                     </form>
@@ -133,10 +133,10 @@
                 <div>
                     <h2 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name }}</h2>
                     <p class="text-xs text-gray-500 font-semibold">{{ $tenant->name_en }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ $tenant->address }} - هاتف: {{ $tenant->phone }}</p>
+                    <p class="text-xs text-gray-400 mt-0.5">{{ $tenant->address }} {{ t('- هاتف:') }} {{ $tenant->phone }}</p>
                     <div class="flex gap-4 mt-1.5 text-xs font-bold text-[#1F2E4A]">
-                        <span>الرقم الضريبي: {{ $tenant->tax_number }}</span>
-                        <span>السجل التجاري: {{ $tenant->commercial_record }}</span>
+                        <span>{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number }}</span>
+                        <span>{{ t('السجل التجاري:') }} {{ $tenant->commercial_record }}</span>
                     </div>
                 </div>
                 <div class="text-left font-mono">
@@ -197,7 +197,7 @@
                         <span id="a4Subtotal" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-gray-600">
-                        <span>ضريبة المبيعات ({{ $tenant->tax_rate }}%):</span>
+                        <span>{{ t('ضريبة المبيعات (') }}{{ $tenant->tax_rate }}%):</span>
                         <span id="a4Tax" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t">
@@ -229,7 +229,7 @@
             <div class="text-center pb-2 border-b border-dashed border-gray-400">
                 <h4 class="font-black text-sm text-gray-900">{{ $tenant->name }}</h4>
                 <p class="text-[10px] text-gray-500">{{ $tenant->address }}</p>
-                <p class="text-[10px] text-gray-600 font-bold">رقم ضريبي: {{ $tenant->tax_number }}</p>
+                <p class="text-[10px] text-gray-600 font-bold">{{ t('رقم ضريبي:') }} {{ $tenant->tax_number }}</p>
                 <span class="inline-block px-2 py-0.5 bg-gray-100 text-[9px] font-bold rounded mt-1">{{ t('فاتورة مبيعات كاشير مبسطة') }}</span>
             </div>
 
@@ -259,7 +259,7 @@
 
             <div class="space-y-1 text-[11px] pt-1">
                 <div class="flex justify-between"><span>{{ t('الصافي:') }}</span><span id="thSubtotal"></span></div>
-                <div class="flex justify-between"><span>الضريبة ({{ $tenant->tax_rate }}%):</span><span id="thTax"></span></div>
+                <div class="flex justify-between"><span>{{ t('الضريبة (') }}{{ $tenant->tax_rate }}%):</span><span id="thTax"></span></div>
                 <div class="flex justify-between text-sm font-black pt-1 border-t border-gray-800">
                     <span>{{ t('الإجمالي المستحق:') }}</span>
                     <span id="thGrand"></span>
@@ -334,7 +334,7 @@
                             <span id="invFormSubtotalDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600">
-                            <span>ضريبة المبيعات ({{ $tenant->tax_rate }}%):</span>
+                            <span>{{ t('ضريبة المبيعات (') }}{{ $tenant->tax_rate }}%):</span>
                             <span id="invFormTaxDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-sm font-black text-[#1F2E4A] pt-2 border-t">
@@ -351,7 +351,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('ملاحظات وشروط الفاتورة') }}</label>
-                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="{{ t('شروط إضافية تظهر على الفاتورة المطبوعة...') }}"></textarea>
+                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="115"></textarea>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

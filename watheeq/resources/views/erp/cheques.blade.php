@@ -120,7 +120,7 @@
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-xs">
         <div class="p-3 border-b border-gray-200 bg-gray-50/70 flex justify-between items-center">
             <h2 class="text-xs font-black text-gray-800">{{ t('قائمة الشيكات وسجلات الصرف') }}</h2>
-            <span class="text-[11px] text-gray-500 font-mono">العدد الإجمالي: {{ count($cheques) }}</span>
+            <span class="text-[11px] text-gray-500 font-mono">{{ t('العدد الإجمالي:') }} {{ count($cheques) }}</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -152,7 +152,7 @@
                                 @endif
                             </td>
                             <td class="py-2 px-3 text-gray-800">
-                                {{ $chq->bank_name }} <span class="text-[10px] text-gray-400">({{ $chq->branch ?? 'الرئيسي' }})</span>
+                                {{ $chq->bank_name }} <span class="text-[10px] text-gray-400">({{ $chq->branch ?? t('الرئيسي') }})</span>
                             </td>
                             <td class="py-2 px-3 text-gray-700">{{ $chq->drawer_name }}</td>
                             <td class="py-2 px-3 text-gray-700 font-medium">{{ $chq->beneficiary }}</td>

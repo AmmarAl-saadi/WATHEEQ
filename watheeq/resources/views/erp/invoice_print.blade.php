@@ -27,7 +27,7 @@
         <!-- Header -->
         <div class="border-b-2 border-[#1F2E4A] pb-4 flex justify-between items-start">
             <div>
-                <h1 class="text-2xl font-black text-[#1F2E4A]">{{ $tenant->name ?? 'وثيق لإدارة الأعمال' }}</h1>
+                <h1 class="text-2xl font-black text-[#1F2E4A]">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</h1>
                 <p class="text-xs text-gray-600 font-medium">{{ $tenant->name_en ?? 'National ERP System' }}</p>
                 <div class="text-[11px] text-gray-500 mt-2 space-y-0.5">
                     <div>{{ t('الرقم الضريبي الموحد:') }} <span class="font-bold font-mono text-gray-800">{{ $tenant->tax_number ?? '1004829103' }}</span></div>
@@ -38,12 +38,12 @@
 
             <div class="text-left">
                 <span class="px-3 py-1 bg-[#1F2E4A] text-white font-bold rounded text-xs block mb-2 text-center">
-                    {{ $invoice->type === 'sale' ? 'فاتورة مبيعات ضريبية' : 'فاتورة مشتريات وتوريد' }}
+                    {{ $invoice->type === 'sale' ? t('فاتورة مبيعات ضريبية') : t('فاتورة مشتريات وتوريد') }}
                 </span>
                 <div class="font-mono text-xs space-y-1">
                     <div>{{ t('رقم الفاتورة:') }} <span class="font-bold text-gray-900">{{ $invoice->invoice_no }}</span></div>
                     <div>{{ t('تاريخ الإصدار:') }} <span class="text-gray-700">{{ $invoice->date }}</span></div>
-                    <div>{{ t('طريقة الدفع:') }} <span class="font-bold text-gray-800">{{ $invoice->payment_method === 'cash' ? 'نقداً' : 'آجل' }}</span></div>
+                    <div>{{ t('طريقة الدفع:') }} <span class="font-bold text-gray-800">{{ $invoice->payment_method === 'cash' ? t('نقداً') : t('آجل') }}</span></div>
                 </div>
             </div>
         </div>
@@ -57,7 +57,7 @@
             <div>
                 <span class="text-gray-500 block text-[10px] font-bold">{{ t('حالة السداد:') }}</span>
                 <span class="font-bold font-mono text-xs text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full inline-block mt-0.5">
-                    {{ $invoice->status === 'paid' ? 'مدفوعة بالكامل' : 'غير مدفوعة' }}
+                    {{ $invoice->status === 'paid' ? t('مدفوعة بالكامل') : t('غير مدفوعة') }}
                 </span>
             </div>
         </div>
@@ -130,7 +130,7 @@
                     <span class="font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600">ضريبة المبيعات العامة ({{ $tenant->tax_rate ?? 16 }}%):</span>
+                    <span class="text-gray-600">{{ t('ضريبة المبيعات العامة (') }}{{ $tenant->tax_rate ?? 16 }}%):</span>
                     <span class="font-mono font-bold text-[#1F2E4A]">{{ number_format($invoice->tax_total, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="border-t border-[#CED4DA] pt-2 flex justify-between items-center text-sm font-black">
@@ -143,7 +143,7 @@
         <!-- Invoice Terms & Footer -->
         <div class="border-t pt-4 text-[11px] text-gray-500 leading-relaxed">
             <p class="font-bold text-gray-700 mb-1">{{ t('الشروط والأحكام:') }}</p>
-            <p>{{ $tenant->invoice_notes ?? 'البضاعة المباعة خاضعة للشروط والضمان وسياسة الاستبدال خلال 3 أيام بموجب الفاتورة الرسمية.' }}</p>
+            <p>{{ $tenant->invoice_notes ?? t('البضاعة المباعة خاضعة للشروط والضمان وسياسة الاستبدال خلال 3 أيام بموجب الفاتورة الرسمية.') }}</p>
         </div>
 
     </div>

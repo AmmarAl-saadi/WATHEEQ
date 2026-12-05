@@ -77,7 +77,7 @@
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex justify-between items-center">
-        <span class="text-sm font-black text-[#1F2E4A]">صافي الربح / (الخسارة) عن الفترة {{ $from }} ← {{ $to }}</span>
+        <span class="text-sm font-black text-[#1F2E4A]">{{ t('صافي الربح / (الخسارة) عن الفترة') }} {{ $from }} ← {{ $to }}</span>
         <span class="text-lg font-black {{ $statement['totals']['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
             {{ number_format($statement['totals']['net'], 3) }} {{ $tenant->currency ?? 'JOD' }}
         </span>

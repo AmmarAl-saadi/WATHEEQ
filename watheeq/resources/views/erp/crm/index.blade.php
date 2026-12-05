@@ -50,7 +50,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-gray-700 mb-1">القيمة المتوقعة ({{ $tenant->currency ?? 'JOD' }}):</label>
+                <label class="block text-gray-700 mb-1">{{ t('القيمة المتوقعة (') }}{{ $tenant->currency ?? 'JOD' }}):</label>
                 <input type="number" step="0.001" name="expected_value" value="0.000" required class="w-full p-2 border rounded-lg font-mono">
             </div>
             <div>

@@ -50,16 +50,16 @@ class AuthController extends Controller
             'admin_password' => 'required|string|min:12|confirmed',
             'currency' => 'nullable|string|max:10'
         ], [
-            'company_name.required' => 'يرجى إدخال اسم المنشأة أو الشركة.',
-            'admin_name.required' => 'يرجى إدخال اسم مدير النظام الكامل.',
-            'admin_username.required' => 'يرجى تحديد اسم المستخدم للمدير.',
-            'admin_username.unique' => 'اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر.',
-            'admin_username.alpha_dash' => 'اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط بدون مسافات.',
-            'admin_email.required' => 'يرجى إدخال البريد الإلكتروني للمدير.',
-            'admin_email.unique' => 'البريد الإلكتروني مسجل مسبقاً.',
-            'admin_password.required' => 'يرجى تعيين كلمة المرور.',
-            'admin_password.min' => 'كلمة المرور يجب أن لا تقل عن 6 خانات.',
-            'admin_password.confirmed' => 'كلمتا المرور غير متطابقتين.'
+            'company_name.required' => t('يرجى إدخال اسم المنشأة أو الشركة.'),
+            'admin_name.required' => t('يرجى إدخال اسم مدير النظام الكامل.'),
+            'admin_username.required' => t('يرجى تحديد اسم المستخدم للمدير.'),
+            'admin_username.unique' => t('اسم المستخدم مستخدم مسبقاً، اختر اسماً آخر.'),
+            'admin_username.alpha_dash' => t('اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط بدون مسافات.'),
+            'admin_email.required' => t('يرجى إدخال البريد الإلكتروني للمدير.'),
+            'admin_email.unique' => t('البريد الإلكتروني مسجل مسبقاً.'),
+            'admin_password.required' => t('يرجى تعيين كلمة المرور.'),
+            'admin_password.min' => t('كلمة المرور يجب أن لا تقل عن 6 خانات.'),
+            'admin_password.confirmed' => t('كلمتا المرور غير متطابقتين.')
         ]);
 
         // 1. Update or create Tenant Profile
@@ -81,7 +81,7 @@ class AuthController extends Controller
                 && !DB::table('fiscal_years')->where('tenant_id', 1)->exists()) {
                 $y = (int) date('Y');
                 DB::table('fiscal_years')->insert([
-                    'tenant_id' => 1, 'title' => "السنة المالية {$y}",
+                    'tenant_id' => 1, 'title' => t('السنة المالية :year', ['year' => $y]),
                     'start_date' => "{$y}-01-01", 'end_date' => "{$y}-12-31",
                     'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
                 ]);
@@ -120,7 +120,7 @@ class AuthController extends Controller
         // 3. Log in the newly created Admin into Session
         $this->establishSession((object) ['id' => $adminId, 'tenant_id' => 1]);
 
-        return redirect()->route('erp.dashboard')->with('success', 'تم تفعيل وتهيئة المنظومة وإنشاء حساب المدير بنجاح! أهلاً بك.');
+        return redirect()->route('erp.dashboard')->with('success', t('تم تفعيل وتهيئة المنظومة وإنشاء حساب المدير بنجاح! أهلاً بك.'));
     }
 
     /**
@@ -158,8 +158,8 @@ class AuthController extends Controller
             'login' => 'required|string',
             'password' => 'required|string'
         ], [
-            'login.required' => 'يرجى إدخال اسم المستخدم أو البريد الإلكتروني.',
-            'password.required' => 'يرجى إدخال كلمة المرور.'
+            'login.required' => t('يرجى إدخال اسم المستخدم أو البريد الإلكتروني.'),
+            'password.required' => t('يرجى إدخال كلمة المرور.')
         ]);
 
         $loginInput = trim($validated['login']);
@@ -171,11 +171,11 @@ class AuthController extends Controller
             ->first();
 
         if (!$user || !Hash::check($validated['password'], $user->password)) {
-            return back()->withInput($request->only('login'))->with('error', 'اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التأكد وإعادة المحاولة.');
+            return back()->withInput($request->only('login'))->with('error', t('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التأكد وإعادة المحاولة.'));
         }
 
         if (!$user->is_active) {
-            return back()->withInput($request->only('login'))->with('error', 'هذا الحساب معطل حالياً من قبل الإدارة. يرجى مراجعة مدير النظام.');
+            return back()->withInput($request->only('login'))->with('error', t('هذا الحساب معطل حالياً من قبل الإدارة. يرجى مراجعة مدير النظام.'));
         }
 
         // MFA / OTP check if enabled for this user
@@ -195,7 +195,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $this->establishSession($user);
 
-        return redirect()->intended(route('erp.dashboard'))->with('success', "مرحباً بك مجدداً، {$user->name}!");
+        return redirect()->intended(route('erp.dashboard'))->with('success', t('مرحباً بك مجدداً، :name!', ['name' => $user->name]));
     }
 
     /**
@@ -221,12 +221,12 @@ class AuthController extends Controller
 
         if (!$userId || !$otpHash || now()->timestamp > $expiresAt) {
             session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
-            return redirect()->route('login')->with('error', 'انتهت صلاحية رمز التحقق. يرجى تسجيل الدخول مجدداً.');
+            return redirect()->route('login')->with('error', t('انتهت صلاحية رمز التحقق. يرجى تسجيل الدخول مجدداً.'));
         }
 
         $request->validate(['otp' => 'required|digits:6'], [
-            'otp.required' => 'يرجى إدخال رمز التحقق المكون من 6 أرقام.',
-            'otp.digits' => 'رمز التحقق يجب أن يكون 6 أرقام.',
+            'otp.required' => t('يرجى إدخال رمز التحقق المكون من 6 أرقام.'),
+            'otp.digits' => t('رمز التحقق يجب أن يكون 6 أرقام.'),
         ]);
 
         if (!Hash::check($request->otp, $otpHash)) {
@@ -234,21 +234,21 @@ class AuthController extends Controller
             session(['mfa_otp_attempts' => $attempts]);
             if ($attempts >= 5) {
                 session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
-                return redirect()->route('login')->with('error', 'تم تجاوز الحد الأقصى لمحاولات التحقق.');
+                return redirect()->route('login')->with('error', t('تم تجاوز الحد الأقصى لمحاولات التحقق.'));
             }
-            return back()->with('error', 'رمز التحقق غير صحيح.');
+            return back()->with('error', t('رمز التحقق غير صحيح.'));
         }
 
         $user = DB::table('users')->where('id', $userId)->where('is_active', true)->first();
         if (!$user) {
-            return redirect()->route('login')->with('error', 'الحساب غير موجود أو معطل.');
+            return redirect()->route('login')->with('error', t('الحساب غير موجود أو معطل.'));
         }
 
         session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
         $request->session()->regenerate();
         $this->establishSession($user);
 
-        return redirect()->intended(route('erp.dashboard'))->with('success', "مرحباً بك مجدداً، {$user->name}!");
+        return redirect()->intended(route('erp.dashboard'))->with('success', t('مرحباً بك مجدداً، :name!', ['name' => $user->name]));
     }
 
     /**
@@ -280,7 +280,7 @@ class AuthController extends Controller
         session()->flush();
         session()->regenerate();
 
-        return redirect()->route('login')->with('success', 'تم تسجيل الخروج بنجاح.');
+        return redirect()->route('login')->with('success', t('تم تسجيل الخروج بنجاح.'));
     }
 }
 

@@ -48,6 +48,6 @@ class CrmController extends Controller
             'updated_at' => now(),
         ]));
 
-        return redirect()->route('erp.crm.index')->with('success', 'تم إضافة الفرصة البيعية إلى مسار المبيعات (CRM) بنجاح!');
+        return redirect()->route('erp.crm.index')->with('success', t('تم إضافة الفرصة البيعية إلى مسار المبيعات (CRM) بنجاح!'));
     }
 }

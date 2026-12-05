@@ -49,7 +49,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-3 border-b bg-gray-50 text-xs font-black text-[#1F2E4A]">المرفقات المحفوظة ({{ $attachments->count() }})</div>
+        <div class="px-5 py-3 border-b bg-gray-50 text-xs font-black text-[#1F2E4A]">{{ t('المرفقات المحفوظة (') }}{{ $attachments->count() }})</div>
         <table class="w-full text-xs text-right">
             <thead class="bg-gray-50 font-bold text-gray-600">
                 <tr>
@@ -62,7 +62,7 @@
                     <tr>
                         <td class="p-2.5 font-bold text-[#1F2E4A]">{{ $a->file_name }}</td>
                         <td class="font-mono">{{ $a->attachable_id }}</td>
-                        <td>{{ $types[$a->attachable_type]['label'] ?? $a->attachable_type }}</td>
+                        <td>{{ t($types[$a->attachable_type]['label'] ?? $a->attachable_type) }}</td>
                         <td class="font-mono">{{ number_format($a->size_bytes / 1024, 1) }} KB</td>
                         <td>{{ \Illuminate\Support\Str::substr((string) $a->created_at, 0, 16) }}</td>
                         <td class="space-x-1 space-x-reverse">

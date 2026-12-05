@@ -93,7 +93,7 @@
                         <td class="py-2.5 px-3 text-gray-600">{{ $branch->company_name ?? '—' }}</td>
                         <td class="py-2.5 px-3">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $branch->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500' }}">
-                                {{ $branch->is_active ? 'نشط' : 'موقوف' }}
+                                {{ $branch->is_active ? t('نشط') : t('موقوف') }}
                             </span>
                         </td>
                     </tr>
@@ -134,7 +134,7 @@
                 <thead class="bg-gray-50 text-gray-500">
                     <tr>
                         <th class="py-2 px-3">{{ t('العملة') }}</th>
-                        <th class="py-2 px-3">السعر مقابل {{ $baseCurrency }}</th>
+                        <th class="py-2 px-3">{{ t('السعر مقابل') }} {{ $baseCurrency }}</th>
                         <th class="py-2 px-3">{{ t('تاريخ السريان') }}</th>
                     </tr>
                 </thead>
@@ -161,7 +161,7 @@
                 <input name="effective_from" type="date" value="{{ date('Y-m-d') }}" class="w-full text-xs p-2 border rounded-lg">
                 <button type="submit" class="w-full py-2 bg-[#35573E] text-white text-xs font-bold rounded-lg">{{ t('حفظ السعر') }}</button>
             </form>
-            <p class="text-[10px] text-gray-400 mt-2 leading-5">السعر = كم وحدة من {{ $baseCurrency }} تساوي وحدة واحدة من العملة الأجنبية.</p>
+            <p class="text-[10px] text-gray-400 mt-2 leading-5">{{ t('السعر = كم وحدة من') }} {{ $baseCurrency }} {{ t('تساوي وحدة واحدة من العملة الأجنبية.') }}</p>
         </div>
     </div>
 </div>

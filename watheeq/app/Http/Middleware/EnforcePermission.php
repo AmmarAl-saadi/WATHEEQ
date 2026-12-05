@@ -26,7 +26,7 @@ class EnforcePermission
         }
 
         if (!$userId || !$tenantId || !PermissionService::can($userId, $permission, $tenantId)) {
-            abort(403, 'ليس لديك صلاحية للوصول إلى هذا القسم.');
+            abort(403, t('ليس لديك صلاحية للوصول إلى هذا القسم.'));
         }
 
         return $next($request);

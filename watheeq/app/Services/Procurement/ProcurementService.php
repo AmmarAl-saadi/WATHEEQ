@@ -19,10 +19,10 @@ class ProcurementService
     {
         $title = trim((string) ($data['title'] ?? ''));
         if ($title === '') {
-            throw new AccountingException('عنوان طلب الشراء مطلوب.');
+            throw new AccountingException(t('عنوان طلب الشراء مطلوب.'));
         }
         if (count($lines) === 0) {
-            throw new AccountingException('طلب الشراء يحتاج بنداً واحداً على الأقل.');
+            throw new AccountingException(t('طلب الشراء يحتاج بنداً واحداً على الأقل.'));
         }
 
         $normalised = [];
@@ -32,13 +32,13 @@ class ProcurementService
             $qty = (float) ($line['qty'] ?? 0);
             $price = (float) ($line['unit_price'] ?? 0);
             if ($description === '') {
-                throw new AccountingException('كل بند يحتاج وصفاً.');
+                throw new AccountingException(t('كل بند يحتاج وصفاً.'));
             }
             if ($qty <= 0) {
-                throw new AccountingException('كمية البند يجب أن تكون أكبر من صفر.');
+                throw new AccountingException(t('كمية البند يجب أن تكون أكبر من صفر.'));
             }
             if ($price < 0) {
-                throw new AccountingException('سعر الوحدة لا يكون سالباً.');
+                throw new AccountingException(t('سعر الوحدة لا يكون سالباً.'));
             }
             $lineTotal = round($qty * $price, 3);
             $total += $lineTotal;
@@ -83,7 +83,7 @@ class ProcurementService
     {
         $req = $this->requisition($tenantId, $requisitionId);
         if ($req->status !== 'submitted') {
-            throw new AccountingException('لا يمكن اعتماد طلب بحالة "' . $req->status . '".');
+            throw new AccountingException(t('لا يمكن اعتماد طلب بحالة ":status".', ['status' => $req->status]));
         }
 
         DB::table('purchase_requisitions')->where('id', $req->id)->update([
@@ -101,15 +101,15 @@ class ProcurementService
     {
         $req = $this->requisition($tenantId, $requisitionId);
         if ($req->status !== 'approved') {
-            throw new AccountingException('لا يُطرح طلب غير معتمد للمنافسة.');
+            throw new AccountingException(t('لا يُطرح طلب غير معتمد للمنافسة.'));
         }
         if (DB::table('rfqs')->where('tenant_id', $tenantId)->where('requisition_id', $req->id)->exists()) {
-            throw new AccountingException('يوجد طلب تسعير مفتوح لهذا الطلب بالفعل.');
+            throw new AccountingException(t('يوجد طلب تسعير مفتوح لهذا الطلب بالفعل.'));
         }
 
         $supplierIds = array_values(array_unique(array_map('intval', $supplierIds)));
         if ($supplierIds === []) {
-            throw new AccountingException('اختر مورداً واحداً على الأقل للمنافسة.');
+            throw new AccountingException(t('اختر مورداً واحداً على الأقل للمنافسة.'));
         }
 
         $found = DB::table('contacts')
@@ -117,7 +117,7 @@ class ProcurementService
             ->whereIn('id', $supplierIds)
             ->pluck('id')->map(fn ($v) => (int) $v)->all();
         if (count($found) !== count($supplierIds)) {
-            throw new AccountingException('أحد الموردين المختارين لا يتبع هذه المنشأة.');
+            throw new AccountingException(t('أحد الموردين المختارين لا يتبع هذه المنشأة.'));
         }
 
         return DB::transaction(function () use ($tenantId, $req, $dueDate, $supplierIds, $notes) {
@@ -146,16 +146,16 @@ class ProcurementService
     {
         $rfq = $this->rfq($tenantId, $rfqId);
         if ($rfq->status !== 'open') {
-            throw new AccountingException('لا يُسجَّل عرض على منافسة بحالة "' . $rfq->status . '".');
+            throw new AccountingException(t('لا يُسجَّل عرض على منافسة بحالة ":status".', ['status' => $rfq->status]));
         }
         if ($quotedTotal < 0) {
-            throw new AccountingException('قيمة العرض لا تكون سالبة.');
+            throw new AccountingException(t('قيمة العرض لا تكون سالبة.'));
         }
         if (!DB::table('contacts')->where('tenant_id', $tenantId)->where('id', $supplierId)->exists()) {
-            throw new AccountingException('المورد لا يتبع هذه المنشأة.');
+            throw new AccountingException(t('المورد لا يتبع هذه المنشأة.'));
         }
         if (DB::table('supplier_quotes')->where('tenant_id', $tenantId)->where('rfq_id', $rfq->id)->where('supplier_id', $supplierId)->exists()) {
-            throw new AccountingException('لهذا المورد عرض مسجَّل بالفعل على المنافسة.');
+            throw new AccountingException(t('لهذا المورد عرض مسجَّل بالفعل على المنافسة.'));
         }
 
         $id = DB::table('supplier_quotes')->insertGetId([
@@ -178,7 +178,7 @@ class ProcurementService
         $quote = $this->quote($tenantId, $quoteId);
         $rfq = $this->rfq($tenantId, (int) $quote->rfq_id);
         if ($rfq->status !== 'open') {
-            throw new AccountingException('المنافسة ليست مفتوحة، لا يمكن ترسيتها.');
+            throw new AccountingException(t('المنافسة ليست مفتوحة، لا يمكن ترسيتها.'));
         }
 
         return DB::transaction(function () use ($tenantId, $quote, $rfq) {
@@ -204,10 +204,10 @@ class ProcurementService
     {
         $quote = $this->quote($tenantId, $quoteId);
         if (!$quote->selected) {
-            throw new AccountingException('لا يصدر أمر شراء إلا من عرض مُرسَّى.');
+            throw new AccountingException(t('لا يصدر أمر شراء إلا من عرض مُرسَّى.'));
         }
         if (!empty($quote->purchase_order_id)) {
-            throw new AccountingException('هذا العرض صدر له أمر شراء بالفعل.');
+            throw new AccountingException(t('هذا العرض صدر له أمر شراء بالفعل.'));
         }
 
         $rfq = $this->rfq($tenantId, (int) $quote->rfq_id);
@@ -227,7 +227,7 @@ class ProcurementService
                 'total_amount' => round((float) $quote->quoted_total, 3),
                 'tax_amount' => 0,
                 'status' => 'approved',
-                'notes' => $reqNo ? ('مرجع طلب الشراء ' . $reqNo) : null,
+                'notes' => $reqNo ? t('مرجع طلب الشراء :no', ['no' => $reqNo]) : null,
                 'requisition_id' => $requisitionId,
                 'quote_id' => $quote->id,
                 'created_at' => now(),
@@ -295,7 +295,7 @@ class ProcurementService
     {
         $row = DB::table('purchase_requisitions')->where('tenant_id', $tenantId)->where('id', $id)->first();
         if (!$row) {
-            throw new \Illuminate\Database\Eloquent\ModelNotFoundException('طلب الشراء غير موجود.');
+            throw new \Illuminate\Database\Eloquent\ModelNotFoundException(t('طلب الشراء غير موجود.'));
         }
 
         return $row;
@@ -305,7 +305,7 @@ class ProcurementService
     {
         $row = DB::table('rfqs')->where('tenant_id', $tenantId)->where('id', $id)->first();
         if (!$row) {
-            throw new \Illuminate\Database\Eloquent\ModelNotFoundException('المنافسة غير موجودة.');
+            throw new \Illuminate\Database\Eloquent\ModelNotFoundException(t('المنافسة غير موجودة.'));
         }
 
         return $row;
@@ -315,7 +315,7 @@ class ProcurementService
     {
         $row = DB::table('supplier_quotes')->where('tenant_id', $tenantId)->where('id', $id)->first();
         if (!$row) {
-            throw new \Illuminate\Database\Eloquent\ModelNotFoundException('عرض المورد غير موجود.');
+            throw new \Illuminate\Database\Eloquent\ModelNotFoundException(t('عرض المورد غير موجود.'));
         }
 
         return $row;

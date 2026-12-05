@@ -44,7 +44,7 @@ class InventoryService
     public function receive(int $tenantId, int $productId, float $qty, float $unitCost, string $type, ?string $sourceType, ?int $sourceId, string $date, ?string $notes = null): float
     {
         if ($qty <= 0) {
-            throw new AccountingException('كمية الإدخال يجب أن تكون أكبر من صفر.');
+            throw new AccountingException(t('كمية الإدخال يجب أن تكون أكبر من صفر.'));
         }
 
         return DB::transaction(function () use ($tenantId, $productId, $qty, $unitCost, $type, $sourceType, $sourceId, $date, $notes) {
@@ -73,7 +73,7 @@ class InventoryService
     public function issue(int $tenantId, int $productId, float $qty, string $type, ?string $sourceType, ?int $sourceId, string $date, ?string $notes = null, ?float $forceUnitCost = null): float
     {
         if ($qty <= 0) {
-            throw new AccountingException('كمية الإخراج يجب أن تكون أكبر من صفر.');
+            throw new AccountingException(t('كمية الإخراج يجب أن تكون أكبر من صفر.'));
         }
 
         return DB::transaction(function () use ($tenantId, $productId, $qty, $type, $sourceType, $sourceId, $date, $notes, $forceUnitCost) {
@@ -81,7 +81,7 @@ class InventoryService
             $onHand = (float) $p->quantity;
 
             if ($qty > $onHand + 0.0000001 && !self::allowNegativeStock($tenantId)) {
-                throw new InsufficientStockException("الكمية المتاحة من الصنف ({$p->name}) هي " . rtrim(rtrim(number_format($onHand, 3, '.', ''), '0'), '.') . ' فقط، ولا يسمح بالرصيد السالب.');
+                throw new InsufficientStockException(t('الكمية المتاحة من الصنف (:product) هي :qty فقط، ولا يسمح بالرصيد السالب.', ['product' => $p->name, 'qty' => rtrim(rtrim(number_format($onHand, 3, '.', ''), '0'), '.')]));
             }
 
             $unitCost = $forceUnitCost ?? (float) $p->cost_price;
@@ -114,7 +114,7 @@ class InventoryService
     {
         $p = DB::table('products')->where('id', $productId)->where('tenant_id', $tenantId)->lockForUpdate()->first();
         if (!$p) {
-            throw new AccountingException('الصنف غير موجود.');
+            throw new AccountingException(t('الصنف غير موجود.'));
         }
 
         return $p;

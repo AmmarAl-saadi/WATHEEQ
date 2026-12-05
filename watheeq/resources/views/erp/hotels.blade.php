@@ -39,7 +39,7 @@
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('الغرف المشغولة حالياً') }}</div>
             <div class="text-2xl font-black text-rose-600">{{ $occupiedCount }} <span class="text-xs font-normal text-gray-600">{{ t('مشغولة') }}</span></div>
-            <div class="text-[11px] text-gray-400 mt-1">نسبة الإشغال {{ count($rooms) > 0 ? round(($occupiedCount/count($rooms))*100) : 0 }}%</div>
+            <div class="text-[11px] text-gray-400 mt-1">{{ t('نسبة الإشغال') }} {{ count($rooms) > 0 ? round(($occupiedCount/count($rooms))*100) : 0 }}%</div>
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -145,17 +145,17 @@
                 @endphp
                 <div class="rounded-xl border p-3 flex flex-col justify-between transition hover:shadow-md {{ $isOccupied ? 'border-rose-300 bg-rose-50/50' : ($isMaintenance ? 'border-amber-300 bg-amber-50/50' : 'border-emerald-300 bg-emerald-50/50') }}">
                     <div class="flex justify-between items-start">
-                        <span class="font-mono font-black text-sm text-gray-900">غ {{ $roomNumber }}</span>
+                        <span class="font-mono font-black text-sm text-gray-900">{{ t('غ') }} {{ $roomNumber }}</span>
                         <span class="w-2 h-2 rounded-full {{ $isOccupied ? 'bg-rose-500' : ($isMaintenance ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
                     </div>
                     <div class="my-2">
                         <span class="text-[10px] block text-gray-500">{{ $roomType }}</span>
                         @if($isOccupied)
-                            <span class="text-xs font-bold text-rose-800 block truncate">{{ $currentGuest ?? 'نزيل نزيل' }}</span>
+                            <span class="text-xs font-bold text-rose-800 block truncate">{{ $currentGuest ?? t('نزيل نزيل') }}</span>
                             <span class="text-[10px] font-mono text-gray-500">{{ t('حالة: مشغولة') }}</span>
                         @else
-                            <span class="text-xs font-bold text-emerald-800 block">{{ $isMaintenance ? 'صيانة / تنظيف' : 'شاغرة وجاهزة' }}</span>
-                            <span class="text-[10px] font-mono text-gray-500">{{ $roomRate }} JOD / ليلة</span>
+                            <span class="text-xs font-bold text-emerald-800 block">{{ $isMaintenance ? t('صيانة / تنظيف') : t('شاغرة وجاهزة') }}</span>
+                            <span class="text-[10px] font-mono text-gray-500">{{ $roomRate }} {{ t('JOD / ليلة') }}</span>
                         @endif
                     </div>
                     <div>
@@ -210,7 +210,7 @@
                                     $rId = is_array($r) ? ($r['id'] ?? '') : ($r->id ?? '');
                                 @endphp
                                 @if($rStatus === 'available' || $rStatus === 'vacant')
-                                    <option value="{{ $rId }}">غرفة {{ $rNum }} ({{ $rType }} - {{ $rRate }} JOD)</option>
+                                    <option value="{{ $rId }}">{{ t('غرفة') }} {{ $rNum }} ({{ $rType }} - {{ $rRate }} JOD)</option>
                                 @endif
                             @endforeach
                         </select>

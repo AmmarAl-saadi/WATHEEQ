@@ -24,7 +24,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="font-black text-gray-800 text-sm">النزلاء ({{ $guests->count() }})</span>
+            <span class="font-black text-gray-800 text-sm">{{ t('النزلاء (') }}{{ $guests->count() }})</span>
         </div>
     </div>
 
@@ -148,7 +148,7 @@
 
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات خاصة:') }}</label>
-                    <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات الحجز أو العادات الخاصة...') }}" class="w-full border rounded p-2 text-xs"></textarea>
+                    <textarea name="notes" rows="2" placeholder="53" class="w-full border rounded p-2 text-xs"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t">

@@ -34,7 +34,7 @@
         @if($statement['balanced'])
             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">{{ t('الميزانية متوازنة') }}</span>
         @else
-            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">فرق غير مفسّر: {{ number_format($statement['totals']['difference'], 3) }}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">{{ t('فرق غير مفسّر:') }} {{ number_format($statement['totals']['difference'], 3) }}</span>
         @endif
     </div>
 

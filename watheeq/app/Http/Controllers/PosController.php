@@ -63,7 +63,7 @@ class PosController extends Controller
             'updated_at' => now()
         ]));
 
-        return redirect()->route('erp.pos.campaigns')->with('success', 'تم إنشاء وتفعيل الحملة الترويجية ونقاط البيع بنجاح!');
+        return redirect()->route('erp.pos.campaigns')->with('success', t('تم إنشاء وتفعيل الحملة الترويجية ونقاط البيع بنجاح!'));
     }
 
     public function tables()
@@ -97,7 +97,7 @@ class PosController extends Controller
             'updated_at' => now()
         ]));
 
-        return redirect()->route('erp.pos.tables')->with('success', 'تم تسجيل الطاولة في صالة المبيعات بنجاح!');
+        return redirect()->route('erp.pos.tables')->with('success', t('تم تسجيل الطاولة في صالة المبيعات بنجاح!'));
     }
 
     public function shifts()
@@ -119,7 +119,7 @@ class PosController extends Controller
 
         $existing = DB::table('pos_shifts')->where('tenant_id', $tenantId)->where('status', 'open')->first();
         if ($existing) {
-            return redirect()->route('erp.pos.shifts')->with('error', 'يوجد وردية مفتوحة بالفعل، يرجى إغلاقها أولاً قبل فتح وردية جديدة.');
+            return redirect()->route('erp.pos.shifts')->with('error', t('يوجد وردية مفتوحة بالفعل، يرجى إغلاقها أولاً قبل فتح وردية جديدة.'));
         }
 
         $validated = $request->validate([
@@ -132,7 +132,7 @@ class PosController extends Controller
         DB::table('pos_shifts')->insert([
             'tenant_id' => $tenantId,
             'shift_no' => 'SHF-' . date('Ymd') . '-' . rand(100, 999),
-            'cashier_name' => $user->name ?? 'الكاشير الرئيسي',
+            'cashier_name' => $user->name ?? t('الكاشير الرئيسي'),
             'opening_cash' => $openingBal,
             'cash_sales' => 0.00,
             'card_sales' => 0.00,
@@ -146,7 +146,7 @@ class PosController extends Controller
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.pos.shifts')->with('success', 'تم فتح وردية كاشير جديدة وتسجيل العهدة الافتتاحية بنجاح!');
+        return redirect()->route('erp.pos.shifts')->with('success', t('تم فتح وردية كاشير جديدة وتسجيل العهدة الافتتاحية بنجاح!'));
     }
 
     public function closeShift(Request $request)
@@ -184,7 +184,7 @@ class PosController extends Controller
             ]);
         }
 
-        return redirect()->route('erp.pos.shifts')->with('success', 'تم إقفال وتسليم عهدة وردية الكاشير واستخراج تقرير Z-Report بنجاح!');
+        return redirect()->route('erp.pos.shifts')->with('success', t('تم إقفال وتسليم عهدة وردية الكاشير واستخراج تقرير Z-Report بنجاح!'));
     }
 
     public function options()
@@ -195,7 +195,7 @@ class PosController extends Controller
 
     public function storeOptions(Request $request)
     {
-        return redirect()->route('erp.pos.options')->with('success', 'تم حفظ وتحديث خيارات وإعدادات حساباتي POS بنجاح!');
+        return redirect()->route('erp.pos.options')->with('success', t('تم حفظ وتحديث خيارات وإعدادات حساباتي POS بنجاح!'));
     }
 
     public function reports()

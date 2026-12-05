@@ -103,7 +103,7 @@
                     {{ t('3. الميزانية العمومية والمركز المالي') }}
                 </button>
             </div>
-            <span class="text-xs font-mono text-gray-500">الفترة المالية: {{ date('Y-01-01') }} إلى {{ date('Y-m-d') }}</span>
+            <span class="text-xs font-mono text-gray-500">{{ t('الفترة المالية:') }} {{ date('Y-01-01') }} {{ t('إلى') }} {{ date('Y-m-d') }}</span>
         </div>
 
         <!-- Tab 1: ميزان المراجعة -->

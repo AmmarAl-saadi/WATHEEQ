@@ -209,7 +209,7 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                 <div class="md:col-span-6 space-y-1">
                     <label class="block font-bold text-gray-700">{{ t('ملاحظات خط الإنتاج:') }}</label>
-                    <textarea name="notes" rows="2" placeholder="{{ t('أمر تشغيل رقم ORD-092 تم بنجاح بدون هدر...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+                    <textarea name="notes" rows="2" placeholder="61" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
                 </div>
 
                 <div class="md:col-span-6 bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 space-y-2">

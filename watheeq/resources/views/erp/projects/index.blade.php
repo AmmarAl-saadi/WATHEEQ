@@ -28,7 +28,7 @@
             <div class="card shadow-sm border-0 border-start border-primary border-4 p-3 bg-white">
                 <div class="text-muted small fw-bold mb-1">{{ t('إجمالي قيمة العقود (Contracts)') }}</div>
                 <div class="fs-4 fw-bold text-dark font-mono">{{ number_format($totalContractValue, 3) }} <small class="fs-7 text-muted">{{ t('د.أ') }}</small></div>
-                <div class="text-success small mt-1"><i class="bi bi-check-circle me-1"></i>{{ $activeProjectsCount }} مشاريع قيد التنفيذ</div>
+                <div class="text-success small mt-1"><i class="bi bi-check-circle me-1"></i>{{ $activeProjectsCount }} {{ t('مشاريع قيد التنفيذ') }}</div>
             </div>
         </div>
         <div class="col-md-3">
@@ -49,7 +49,7 @@
             <div class="card shadow-sm border-0 border-start border-success border-4 p-3 bg-white">
                 <div class="text-muted small fw-bold mb-1">{{ t('إجمالي الربح التقديري (Gross Margin)') }}</div>
                 <div class="fs-4 fw-bold text-success font-mono">{{ number_format($totalGrossProfit, 3) }} <small class="fs-7 text-muted">{{ t('د.أ') }}</small></div>
-                <div class="text-success small mt-1 fw-bold"><i class="bi bi-graph-up me-1"></i>هامش ربح {{ $averageGrossMargin }}%</div>
+                <div class="text-success small mt-1 fw-bold"><i class="bi bi-graph-up me-1"></i>{{ t('هامش ربح') }} {{ $averageGrossMargin }}%</div>
             </div>
         </div>
     </div>
@@ -123,7 +123,7 @@
                             <td class="font-mono small">{{ number_format($p->retention_amount, 3) }} ({{ $p->retention_rate }}%)</td>
                             <td>
                                 <span class="badge {{ $p->status == 'completed' ? 'bg-success' : ($p->status == 'in_progress' ? 'bg-primary' : 'bg-secondary') }}">
-                                    {{ $p->status == 'completed' ? 'مكتمل' : ($p->status == 'in_progress' ? 'قيد التنفيذ' : 'عطاء / مسودة') }}
+                                    {{ $p->status == 'completed' ? t('مكتمل') : ($p->status == 'in_progress' ? t('قيد التنفيذ') : t('عطاء / مسودة')) }}
                                 </span>
                             </td>
                             <td>
@@ -204,7 +204,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold">{{ t('ملاحظات ومواصفات المشروع:') }}</label>
-                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="{{ t('شروط التسليم والدفع والكفالات البنكية...') }}"></textarea>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="88"></textarea>
                         </div>
                     </div>
                 </div>
@@ -221,7 +221,7 @@
 <div class="card border-0 shadow-sm mt-3">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="fw-bold"><i class="bi bi-receipt-cutoff me-2"></i>{{ t('كلف المشاريع المرحّلة إلى الدفاتر') }}</span>
-        <span class="badge bg-primary">إجمالي الكلف المرحّلة: {{ number_format((float)($costsTotal ?? 0), 3) }} د.أ</span>
+        <span class="badge bg-primary">{{ t('إجمالي الكلف المرحّلة:') }} {{ number_format((float)($costsTotal ?? 0), 3) }} {{ t('د.أ') }}</span>
     </div>
     <div class="card-body">
         <form method="POST" action="{{ route('erp.projects.costs.store', ['id' => $projects->first()->id ?? 0]) }}" id="projectCostForm" class="row g-2 align-items-end mb-3">
@@ -276,7 +276,7 @@
                         <tr>
                             <td>{{ $c->id }}</td>
                             <td>{{ $c->project_code }} — {{ $c->project_name }}</td>
-                            <td>{{ ['material' => 'مواد', 'labor' => 'عمالة', 'subcontractor' => 'مقاول باطن', 'expense' => 'مصروف'][$c->cost_type] ?? $c->cost_type }}</td>
+                            <td>{{ ['material' => t('مواد'), 'labor' => t('عمالة'), 'subcontractor' => t('مقاول باطن'), 'expense' => t('مصروف')][$c->cost_type] ?? $c->cost_type }}</td>
                             <td class="font-monospace">{{ number_format((float)$c->amount, 3) }}</td>
                             <td>{{ $c->cost_date }}</td>
                             <td class="font-monospace">{{ $c->journal_entry_id ? \Illuminate\Support\Facades\DB::table('journal_entries')->where('id', $c->journal_entry_id)->value('entry_no') : '—' }}</td>

@@ -9,10 +9,11 @@ use Symfony\Component\Finder\Finder;
 /**
  * §16-02 — measure the bilingual sweep instead of guessing at it.
  *
- * Scans every Blade view and attribute value, lists the Arabic phrases that do
- * not yet have an English entry, and writes them to storage/app/ui-missing.txt
- * grouped by screen with occurrence counts. Exit code is 0 even when phrases
- * are missing, so it can run as a report in cron.
+ * Scans every Blade view, and every `t('…')` call in app/ (flash messages,
+ * exception messages, validation text), lists the Arabic phrases that do not
+ * yet have an English entry, and writes them to storage/app/ui-missing.txt
+ * grouped by file. Exit code is 0 even when phrases are missing, so it can run
+ * as a report in cron.
  */
 class UiExtract extends Command
 {
@@ -22,20 +23,29 @@ class UiExtract extends Command
     public function handle(): int
     {
         $only = $this->option('view');
-        $files = Finder::create()->files()->in(resource_path('views'))->name('*.blade.php');
-
         $missingByPhrase = [];
         $missingByFile = [];
         $total = 0;
 
-        foreach ($files as $file) {
-            $path = str_replace('\\', '/', $file->getRelativePathname());
+        $sources = [];
+        foreach (Finder::create()->files()->in(resource_path('views'))->name('*.blade.php') as $file) {
+            $sources[] = [$file->getPathname(), 'views/' . str_replace('\\', '/', $file->getRelativePathname())];
+        }
+        foreach (Finder::create()->files()->in(app_path())->name('*.php') as $file) {
+            $sources[] = [$file->getPathname(), 'app/' . str_replace('\\', '/', $file->getRelativePathname())];
+        }
+
+        foreach ($sources as [$pathname, $path]) {
             if ($only && !str_contains($path, (string) $only)) {
                 continue;
             }
 
-            $contents = (string) file_get_contents($file->getPathname());
-            $phrases = $this->phrases($contents);
+            $contents = (string) file_get_contents($pathname);
+            // Views are scanned twice: bare text nodes, and the phrases already
+            // wrapped in t('…') inside an expression or a label glued to a value.
+            $phrases = str_ends_with($pathname, '.blade.php')
+                ? array_values(array_unique(array_merge($this->phrases($contents), $this->phpPhrases($contents))))
+                : $this->phpPhrases($contents);
             if ($phrases === []) {
                 continue;
             }
@@ -55,16 +65,15 @@ class UiExtract extends Command
         arsort($missingByFile);
         arsort($missingByPhrase);
 
-        $lines = ["Watheeq UI translation backlog — " . date('Y-m-d H:i')];
+        $lines = ['Watheeq UI translation backlog — ' . date('Y-m-d H:i')];
         foreach ($missingByFile as $path => $count) {
             if ($count > 0) {
                 $lines[] = sprintf('%4d  %s', $count, $path);
             }
         }
         $lines[] = '';
-        $lines[] = 'Phrases (Arabic => English):
-
-        ';
+        $lines[] = 'Phrases (Arabic => English):';
+        $lines[] = '';
         foreach ($missingByPhrase as $phrase => $count) {
             $lines[] = sprintf('%-3d %s', $count, $phrase);
         }
@@ -73,9 +82,9 @@ class UiExtract extends Command
         @mkdir(dirname($target), 0775, true);
         file_put_contents($target, implode("\n", $lines) . "\n");
 
-        $this->info("Translated phrases: " . count(Ui::english()));
-        $this->info("Missing occurrences: {$total} across " . count(array_filter($missingByFile)) . ' view(s)');
-        $this->line("Report written to storage/app/ui-missing.txt");
+        $this->info('Translated phrases: ' . count(Ui::english()));
+        $this->info("Missing occurrences: {$total} across " . count(array_filter($missingByFile)) . ' file(s)');
+        $this->line('Report written to storage/app/ui-missing.txt');
 
         return self::SUCCESS;
     }
@@ -114,6 +123,27 @@ class UiExtract extends Command
                 continue;
             }
             $out[$text] = $text;
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * Arabic phrases passed to t() in PHP code — the flash, validation and
+     * exception messages raised by controllers, middleware and services.
+     *
+     * @return array<int,string>
+     */
+    public function phpPhrases(string $contents): array
+    {
+        $out = [];
+        if (preg_match_all('/\bt\(\s*([\'"])((?:\\\\.|(?!\1).)*)\1/u', $contents, $m)) {
+            foreach ($m[2] as $text) {
+                $text = trim($text);
+                if ($text !== '' && preg_match('/[\x{0600}-\x{06FF}]/u', $text)) {
+                    $out[$text] = $text;
+                }
+            }
         }
 
         return array_values($out);

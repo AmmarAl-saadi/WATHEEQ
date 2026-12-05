@@ -50,20 +50,20 @@ class PayrollService
     public function preview(int $tenantId, string $month): array
     {
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
-            throw new AccountingException('صيغة الشهر غير صحيحة، المطلوب YYYY-MM.');
+            throw new AccountingException(t('صيغة الشهر غير صحيحة، المطلوب YYYY-MM.'));
         }
         if ($month > date('Y-m')) {
-            throw new AccountingException('لا يمكن إعداد مسير رواتب لشهر مستقبلي.');
+            throw new AccountingException(t('لا يمكن إعداد مسير رواتب لشهر مستقبلي.'));
         }
         if (!PayrollRules::configuredFor($tenantId, $month)) {
-            throw new AccountingException('نسب الضمان الاجتماعي غير مضبوطة. أدخل نسبة الموظف ونسبة المنشأة المعتمدة من المحاسب القانوني أولاً.');
+            throw new AccountingException(t('نسب الضمان الاجتماعي غير مضبوطة. أدخل نسبة الموظف ونسبة المنشأة المعتمدة من المحاسب القانوني أولاً.'));
         }
 
         // §09-02: statutory rules effective for THIS month, falling back to preferences.
         $s = PayrollRules::settingsFor($tenantId, $month);
         $employees = DB::table('employees')->where('tenant_id', $tenantId)->where('status', 'active')->orderBy('id')->get();
         if ($employees->isEmpty()) {
-            throw new AccountingException('لا يوجد موظفون نشطون في كشف الرواتب.');
+            throw new AccountingException(t('لا يوجد موظفون نشطون في كشف الرواتب.'));
         }
 
         $lines = [];
@@ -76,7 +76,7 @@ class PayrollService
 
             // data-corruption guard: the stored net can never exceed gross pay
             if (Money::toFils($e->net_salary ?? 0) > $gross) {
-                throw new AccountingException("بيانات الموظف {$e->emp_code} ({$e->name}) غير صحيحة: الصافي المسجل أكبر من الإجمالي.");
+                throw new AccountingException(t('بيانات الموظف :code (:name) غير صحيحة: الصافي المسجل أكبر من الإجمالي.', ['code' => $e->emp_code, 'name' => $e->name]));
             }
 
             $base = $s['ssc_ceiling'] > 0 ? min($basic, Money::toFils($s['ssc_ceiling'])) : $basic;
@@ -86,7 +86,7 @@ class PayrollService
             $net = $gross - $sscEe - $tax - $other;
 
             if ($net < 0) {
-                throw new AccountingException("صافي راتب الموظف {$e->emp_code} ({$e->name}) سالب: الاقتطاعات تتجاوز الإجمالي.");
+                throw new AccountingException(t('صافي راتب الموظف :code (:name) سالب: الاقتطاعات تتجاوز الإجمالي.', ['code' => $e->emp_code, 'name' => $e->name]));
             }
 
             $lines[] = [
@@ -112,7 +112,7 @@ class PayrollService
         return DB::transaction(function () use ($tenantId, $date, $month) {
             PeriodGuard::assertOpen($date, $tenantId);
             if (DB::table('payroll_runs')->where('tenant_id', $tenantId)->where('month', $month)->lockForUpdate()->exists()) {
-                throw new AccountingException("تم ترحيل مسير رواتب شهر {$month} مسبقاً. للتصحيح اعكس القيد ثم أعد الإعداد.");
+                throw new AccountingException(t('تم ترحيل مسير رواتب شهر :month مسبقاً. للتصحيح اعكس القيد ثم أعد الإعداد.', ['month' => $month]));
             }
 
             $p = $this->preview($tenantId, $month);

@@ -57,7 +57,7 @@
                 {{ t('وثيق | Watheeq') }}
             </h1>
             <p class="text-xs font-bold text-gray-500">
-                {{ $tenant->system_tagline ?? 'منظومة وثيق السحابية لإدارة الأعمال | Watheeq ERP' }}
+                {{ $tenant->system_tagline ?? t('منظومة وثيق السحابية لإدارة الأعمال | Watheeq ERP') }}
             </p>
             @if($tenant && $tenant->name)
                 <div class="text-[11px] font-bold text-gray-700 bg-gray-50 py-1 px-3 rounded-lg border border-gray-200">

@@ -76,7 +76,7 @@ class ChequeService
             $cheque = DB::table('cheques')->where('id', $cheque->id)->where('tenant_id', $tenantId)->lockForUpdate()->first();
             $from = $cheque->status;
             if (!in_array($to, self::allowedFrom($from, $cheque->type), true)) {
-                throw new AccountingException("انتقال غير مسموح للشيك {$cheque->cheque_no}: من ({$from}) إلى ({$to}).");
+                throw new AccountingException(t('انتقال غير مسموح للشيك :cheque: من (:from) إلى (:to).', ['cheque' => $cheque->cheque_no, 'from' => $from, 'to' => $to]));
             }
 
             $date = $date ?: date('Y-m-d');

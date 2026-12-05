@@ -29,7 +29,7 @@
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-3 border-b bg-gray-50 flex justify-between items-center">
             <h2 class="font-bold text-gray-800">{{ t('قائمة تسعير وهوامش ربح الأصناف') }}</h2>
-            <span class="font-mono text-gray-500">العدد: {{ count($products) }} صنف</span>
+            <span class="font-mono text-gray-500">{{ t('العدد:') }} {{ count($products) }} {{ t('صنف') }}</span>
         </div>
 
         <div class="overflow-x-auto">

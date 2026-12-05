@@ -13,7 +13,7 @@
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('كشف أعمار الديون والذمم (Aging Report)') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">
-                تحليل أعمار ديون {{ $type === 'customer' ? 'العملاء (ذمم مدينة)' : 'الموردين (ذمم دائنة)' }}
+                {{ t('تحليل أعمار ديون') }} {{ $type === 'customer' ? t('العملاء (ذمم مدينة)') : t('الموردين (ذمم دائنة)') }}
             </h1>
             <p class="text-xs text-gray-500">{{ t('تصنيف الفواتير والمستحقات حسب فترات الاستحقاق والتأخير (30، 60، 90، 120+ يوماً)') }}</p>
         </div>
@@ -61,15 +61,15 @@
     <!-- Aging Data Table -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
-            <h2 class="font-black text-sm text-[#1F2E4A]">جدول تفصيل الذمم حسب فترات التأخير ({{ count($agingData) }} جهة)</h2>
-            <span class="text-xs text-gray-500">العملة: {{ $tenant->currency ?? 'JOD' }}</span>
+            <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('جدول تفصيل الذمم حسب فترات التأخير (') }}{{ count($agingData) }} {{ t('جهة)') }}</h2>
+            <span class="text-xs text-gray-500">{{ t('العملة:') }} {{ $tenant->currency ?? 'JOD' }}</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-right text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
                         <th class="p-3">{{ t('الكود') }}</th>
-                        <th class="p-3">اسم {{ $type === 'customer' ? 'العميل' : 'المورد' }}</th>
+                        <th class="p-3">{{ t('اسم') }} {{ $type === 'customer' ? t('العميل') : t('المورد') }}</th>
                         <th class="p-3">{{ t('الهاتف') }}</th>
                         <th class="p-3 text-left">{{ t('1-30 يوم') }}</th>
                         <th class="p-3 text-left">{{ t('31-60 يوم') }}</th>

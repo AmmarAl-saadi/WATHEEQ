@@ -195,6 +195,9 @@ class ProcurementChainTest extends TestCase
         $rfq = $this->procurement->openRfq(1, $req->id, null, [1]);
         $quote = $this->procurement->recordQuote(1, $rfq->id, 1, 100);
 
+        // Exception text is Arabic in the Arabic interface.
+        app()->setLocale('ar');
+
         try {
             $this->procurement->createPurchaseOrder(1, $quote->id);
             $this->fail('A PO must not be issued from an unawarded quote.');

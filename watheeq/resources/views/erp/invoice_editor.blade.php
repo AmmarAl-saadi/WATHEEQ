@@ -64,7 +64,7 @@
                     {{ t('جديد') }}
                 </span>
                 <span class="font-bold text-gray-800 text-sm">
-                    {{ $type === 'purchase' ? 'فاتورة مشتريات' : ($type === 'return_sale' ? 'مردودات مبيعات' : ($type === 'return_purchase' ? 'مردودات مشتريات' : 'فاتورة مبيعات ضريبية')) }}
+                    {{ $type === 'purchase' ? t('فاتورة مشتريات') : ($type === 'return_sale' ? t('مردودات مبيعات') : ($type === 'return_purchase' ? t('مردودات مشتريات') : t('فاتورة مبيعات ضريبية'))) }}
                 </span>
             </div>
         </div>
@@ -84,10 +84,10 @@
                 </div>
 
                 <div class="md:col-span-6 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">{{ $type === 'purchase' ? 'المورد:' : 'العميل:' }}</span>
+                    <span class="w-16 font-bold text-gray-600 text-left">{{ $type === 'purchase' ? t('المورد:') : t('العميل:') }}</span>
                     <select name="contact_id" id="contactSelect" onchange="updateContactBalance()" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                         @foreach($contacts as $c)
-                            <option value="{{ $c->id }}" data-balance="{{ $c->balance }}">{{ $c->name }} (رصيد: {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            <option value="{{ $c->id }}" data-balance="{{ $c->balance }}">{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
                         @endforeach
                     </select>
                     <input type="text" id="contactBalanceField" placeholder="{{ t('الرصيد القائم...') }}" readonly class="w-28 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
@@ -255,7 +255,7 @@
                             </td>
                             <td class="py-1.5 px-2">
                                 <select name="items[0][tax_rate]" oninput="calculateTotals()" onchange="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1 py-1 text-[11px] font-mono">
-                                    <option value="">افتراضي ({{ $tenant->tax_rate ?? 16 }}%)</option>
+                                    <option value="">{{ t('افتراضي (') }}{{ $tenant->tax_rate ?? 16 }}%)</option>
                                     <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
                                 </select>
                             </td>
@@ -293,7 +293,7 @@
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات الفاتورة:') }}</label>
-                        <textarea name="notes" rows="2" placeholder="{{ t('اكتب أي ملاحظات أو شروط تسليم...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+                        <textarea name="notes" rows="2" placeholder="103" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
                     </div>
                 </div>
 

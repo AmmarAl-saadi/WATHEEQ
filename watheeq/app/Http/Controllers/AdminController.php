@@ -78,7 +78,7 @@ class AdminController extends Controller
             }
         }
 
-        return redirect()->route('erp.admin.permissions')->with('success', 'تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!');
+        return redirect()->route('erp.admin.permissions')->with('success', t('تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!'));
     }
 
     public function updateCustomizer(Request $request)
@@ -100,7 +100,7 @@ class AdminController extends Controller
         ]);
 
         DB::table('tenants')->where('id', $tenantId)->update($validated);
-        return redirect()->route('erp.customizer')->with('success', 'تم حفظ إعدادات المنشأة وتحديث الهوية بنجاح!');
+        return redirect()->route('erp.customizer')->with('success', t('تم حفظ إعدادات المنشأة وتحديث الهوية بنجاح!'));
     }
 
     public function switchUser($id)
@@ -108,12 +108,12 @@ class AdminController extends Controller
         $activeUserId = session('active_user_id');
         $actor = $activeUserId ? DB::table('users')->where('id', $activeUserId)->first() : null;
         if (!$actor || ($actor->role ?? '') !== 'admin') {
-            abort(403, 'غير مصرح لك بتبديل المستخدمين.');
+            abort(403, t('غير مصرح لك بتبديل المستخدمين.'));
         }
 
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
-            return redirect()->route('erp.dashboard')->with('error', 'المستخدم غير موجود');
+            return redirect()->route('erp.dashboard')->with('error', t('المستخدم غير موجود'));
         }
 
         session(['active_user_id' => $user->id]);
@@ -121,33 +121,33 @@ class AdminController extends Controller
             session(['active_tenant_id' => $user->tenant_id]);
         }
 
-        return redirect()->route('erp.dashboard')->with('success', "تم تبديل المستخدم الحالي إلى: {$user->name} ({$user->role_name_ar}) - تم تخصيص الواجهة فوراً!");
+        return redirect()->route('erp.dashboard')->with('success', t('تم تبديل المستخدم الحالي إلى: :name (:role) - تم تخصيص الواجهة فوراً!', ['name' => $user->name, 'role' => $user->role_name_ar]));
     }
 
     public function switchTenant($id)
     {
         $activeUserId = session('active_user_id');
         if (!$activeUserId) {
-            return redirect()->route('login')->with('error', 'يرجى تسجيل الدخول أولاً لتبديل الشركة.');
+            return redirect()->route('login')->with('error', t('يرجى تسجيل الدخول أولاً لتبديل الشركة.'));
         }
 
         $user = DB::table('users')->where('id', $activeUserId)->first();
         if (!$user) {
-            return redirect()->route('login')->with('error', 'المستخدم غير صالح.');
+            return redirect()->route('login')->with('error', t('المستخدم غير صالح.'));
         }
 
         $tenant = DB::table('tenants')->where('id', $id)->first();
         if (!$tenant) {
-            return redirect()->route('erp.dashboard')->with('error', 'الشركة المطلوبة غير موجودة.');
+            return redirect()->route('erp.dashboard')->with('error', t('الشركة المطلوبة غير موجودة.'));
         }
 
         if (($user->role ?? '') !== 'admin' && !empty($user->tenant_id) && (int) $user->tenant_id !== (int) $tenant->id) {
-            return redirect()->route('erp.dashboard')->with('error', 'ليس لديك صلاحية الوصول إلى هذه المنشأة.');
+            return redirect()->route('erp.dashboard')->with('error', t('ليس لديك صلاحية الوصول إلى هذه المنشأة.'));
         }
 
         session(['active_tenant_id' => $tenant->id]);
 
-        return redirect()->route('erp.dashboard')->with('success', "تم تبديل المنشأة النشطة إلى: {$tenant->name} بنجاح!");
+        return redirect()->route('erp.dashboard')->with('success', t('تم تبديل المنشأة النشطة إلى: :name بنجاح!', ['name' => $tenant->name]));
     }
 
     public function storeUser(Request $request)
@@ -162,10 +162,10 @@ class AdminController extends Controller
             'modules' => 'nullable|array',
             'tools' => 'nullable|array'
         ], [
-            'username.required' => 'اسم المستخدم مطلوب للدخول.',
-            'username.unique' => 'اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.',
-            'username.alpha_dash' => 'اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط.',
-            'email.unique' => 'البريد الإلكتروني مسجل مسبقاً.'
+            'username.required' => t('اسم المستخدم مطلوب للدخول.'),
+            'username.unique' => t('اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.'),
+            'username.alpha_dash' => t('اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط.'),
+            'email.unique' => t('البريد الإلكتروني مسجل مسبقاً.')
         ]);
 
         $rolePresets = [
@@ -220,14 +220,14 @@ class AdminController extends Controller
             'updated_at' => now()
         ]);
 
-        return redirect()->route('erp.admin')->with('success', "تم إنشاء حساب المستخدم [{$validated['name']}] وتخصيص واجهته بنجاح!");
+        return redirect()->route('erp.admin')->with('success', t('تم إنشاء حساب المستخدم [:name] وتخصيص واجهته بنجاح!', ['name' => $validated['name']]));
     }
 
     public function updateUser(Request $request, $id)
     {
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
-            return redirect()->back()->with('error', 'المستخدم غير موجود');
+            return redirect()->back()->with('error', t('المستخدم غير موجود'));
         }
 
         $validated = $request->validate([
@@ -273,14 +273,14 @@ class AdminController extends Controller
 
         DB::table('users')->where('id', $id)->update($updateData);
 
-        return redirect()->route('erp.admin')->with('success', "تم تحديث بيانات وصلاحيات المستخدم [{$user->name}] بنجاح!");
+        return redirect()->route('erp.admin')->with('success', t('تم تحديث بيانات وصلاحيات المستخدم [:name] بنجاح!', ['name' => $user->name]));
     }
 
     public function deleteUser($id)
     {
         $totalUsers = DB::table('users')->count();
         if ($totalUsers <= 1) {
-            return redirect()->back()->with('error', 'لا يمكن حذف الحساب الوحيد المتبقي في النظام!');
+            return redirect()->back()->with('error', t('لا يمكن حذف الحساب الوحيد المتبقي في النظام!'));
         }
 
         $user = DB::table('users')->where('id', $id)->first();
@@ -291,6 +291,6 @@ class AdminController extends Controller
             }
         }
 
-        return redirect()->route('erp.admin')->with('success', 'تم حذف حساب المستخدم بنجاح.');
+        return redirect()->route('erp.admin')->with('success', t('تم حذف حساب المستخدم بنجاح.'));
     }
 }
