@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-@php($watheeqLocale = app()->getLocale() === 'en' ? 'en' : 'ar')
+@php $watheeqLocale = app()->getLocale() === 'en' ? 'en' : 'ar'; @endphp
 <html lang="{{ $watheeqLocale }}" dir="{{ $watheeqLocale === 'ar' ? 'rtl' : 'ltr' }}" class="font-sans">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'منظومة وثيق لإدارة الأعمال | Watheeq ERP')</title>
+    <title>{{ page_title($__env->yieldContent('title', 'منظومة وثيق لإدارة الأعمال | Watheeq ERP')) }}</title>
     <!-- Local Fast Cached Tailwind Engine -->
     <script src="/js/tailwind.js"></script>
     <!-- Instant Page Prefetcher for Instant Navigation -->
@@ -269,7 +269,7 @@
                 <span>{{ date('Y-m-d') }}</span>
             </div>
             <div class="flex items-center gap-3 text-[11px]">
-                <span class="text-[#CED4DA]">{{ t('العملة:') }} <strong class="text-white font-mono">{{ $tenant->currency ?? 'JOD' }}</strong> ({{ $tenant->tax_rate ?? 16 }}% ض.م)</span>
+                <span class="text-[#CED4DA]">{{ t('العملة:') }} <strong class="text-white font-mono">{{ $tenant->currency ?? 'JOD' }}</strong> ({{ $tenant->tax_rate ?? 16 }}% {{ t('ض.م') }})</span>
                 <span class="text-white/30">|</span>
                 <span class="text-[#CED4DA]">{{ t('الرقم الضريبي:') }} <strong class="text-white font-mono">{{ $tenant->tax_number ?? '1004829103' }}</strong></span>
             </div>
@@ -318,7 +318,7 @@
                     <button type="button" onclick="document.getElementById('userSwitchMenu').classList.toggle('hidden')" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 text-white px-3.5 py-1.5 rounded-lg border border-white/15 transition text-xs">
                         <div class="text-right">
                             <span class="block font-bold text-xs leading-none text-white">{{ $currentUser->name ?? 'المدير العام' }}</span>
-                            <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ $currentUser->role_name_ar ?? 'مدير النظام' }}</span>
+                            <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ t($currentUser->role_name_ar ?? 'مدير النظام') }}</span>
                         </div>
                         <span class="text-[9px] text-white/70">▼</span>
                     </button>
@@ -335,7 +335,7 @@
                                     <a href="{{ route('erp.users.switch', $u->id) }}" class="flex items-center justify-between px-3.5 py-2.5 hover:bg-gray-100 transition {{ ($currentUser->id ?? null) == $u->id ? 'bg-blue-50 font-bold' : '' }}">
                                         <div>
                                             <div class="text-gray-900 font-bold">{{ $u->name }}</div>
-                                            <div class="text-[10px] text-gray-500">{{ $u->role_name_ar }}</div>
+                                            <div class="text-[10px] text-gray-500">{{ t($u->role_name_ar) }}</div>
                                         </div>
                                         @if(($currentUser->id ?? null) == $u->id)
                                             <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">{{ t('الحالي') }}</span>
@@ -346,7 +346,7 @@
                         @else
                             <div class="px-3.5 py-2 border-b border-gray-100 bg-gray-50/70">
                                 <div class="font-bold text-gray-800">{{ $currentUser->name ?? 'المستخدم' }}</div>
-                                <div class="text-[10px] text-gray-500">{{ $currentUser->role_name_ar ?? 'مدير' }}</div>
+                                <div class="text-[10px] text-gray-500">{{ t($currentUser->role_name_ar ?? 'مدير') }}</div>
                             </div>
                         @endif
                         <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1.5">

@@ -15,3 +15,25 @@ if (!function_exists('t')) {
         return Ui::t($text, $replace);
     }
 }
+
+if (!function_exists('page_title')) {
+    /**
+     * Translate a page title for the active locale (§16-02).
+     *
+     * Titles are written as segments joined by `|` (`كشف الحساب | حساباتي | وثيق ERP`);
+     * each segment is translated on its own, so the brand and the screen name are
+     * each translated once. An untranslated segment keeps its Arabic source.
+     */
+    function page_title(string $title): string
+    {
+        $title = trim($title);
+
+        if (app()->getLocale() === 'ar') {
+            return $title;
+        }
+
+        $segments = array_filter(array_map('trim', explode('|', $title)), static fn ($s) => $s !== '');
+
+        return implode(' | ', array_map(static fn ($s) => t($s), $segments));
+    }
+}

@@ -63,7 +63,7 @@
                             </div>
                             <div class="flex flex-col items-end gap-1">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">
-                                    {{ $u->role_name_ar }}
+                                    {{ t($u->role_name_ar) }}
                                 </span>
                                 @if(!$u->is_active)
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700">{{ t('معطل') }}</span>
@@ -77,7 +77,7 @@
                             <div class="flex flex-wrap gap-1">
                                 @forelse($uMods as $mKey)
                                     <span class="text-[10px] bg-gray-100 text-gray-700 font-bold px-2 py-0.5 rounded">
-                                        {{ $modulesCatalog[$mKey]['title'] ?? $mKey }}
+                                        {{ t($modulesCatalog[$mKey]['title'] ?? $mKey) }}
                                     </span>
                                 @empty
                                     <span class="text-[10px] text-gray-400 font-medium">{{ t('الواجهة فارغة (يجب تخصيص أقسام)') }}</span>
@@ -147,8 +147,8 @@
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border transition cursor-pointer {{ $isChecked ? 'bg-blue-50/60 border-[#1F2E4A]/40' : 'bg-gray-50 border-gray-200 hover:bg-white' }}">
                             <input type="checkbox" name="modules[]" value="{{ $mKey }}" {{ $isChecked ? 'checked' : '' }} class="mt-1 w-4 h-4 text-[#1F2E4A] rounded border-gray-300 focus:ring-0">
                             <div>
-                                <span class="block text-xs font-bold text-gray-900">{{ $mInfo['title'] }}</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">{{ $mInfo['desc'] }}</span>
+                                <span class="block text-xs font-bold text-gray-900">{{ t($mInfo['title']) }}</span>
+                                <span class="block text-[11px] text-gray-500 mt-0.5">{{ t($mInfo['desc']) }}</span>
                             </div>
                         </label>
                     @endforeach
@@ -168,7 +168,7 @@
                         @endphp
                         <label class="flex items-center gap-2 p-2.5 rounded-xl border transition cursor-pointer {{ $isToolChecked ? 'bg-blue-50/60 border-[#1F2E4A]/30' : 'bg-gray-50 border-gray-200 hover:bg-white' }}">
                             <input type="checkbox" name="tools[]" value="{{ $tKey }}" {{ $isToolChecked ? 'checked' : '' }} class="w-3.5 h-3.5 text-[#1F2E4A] rounded border-gray-300 focus:ring-0">
-                            <span class="text-xs font-medium text-gray-800">{{ $tTitle }}</span>
+                            <span class="text-xs font-medium text-gray-800">{{ t($tTitle) }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -310,7 +310,7 @@
                     @foreach($modulesCatalog as $mKey => $mInfo)
                         <label class="flex items-center gap-2">
                             <input type="checkbox" name="modules[]" value="{{ $mKey }}" checked class="new-user-mod-check w-3.5 h-3.5 text-[#1F2E4A] rounded">
-                            <span class="text-[11px] font-medium">{{ $mInfo['title'] }}</span>
+                            <span class="text-[11px] font-medium">{{ t($mInfo['title']) }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -375,7 +375,7 @@
                     @foreach($modulesCatalog as $mKey => $mInfo)
                         <label class="flex items-center gap-2">
                             <input type="checkbox" name="modules[]" value="{{ $mKey }}" id="editMod_{{ $mKey }}" class="w-3.5 h-3.5 text-[#1F2E4A] rounded">
-                            <span class="text-[11px] font-medium">{{ $mInfo['title'] }}</span>
+                            <span class="text-[11px] font-medium">{{ t($mInfo['title']) }}</span>
                         </label>
                     @endforeach
                 </div>

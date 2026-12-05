@@ -76,7 +76,7 @@
 
             <div class="flex items-end justify-between gap-2 sm:gap-4 h-56 pt-2" dir="ltr">
                 @foreach($monthlySales as $month)
-                    @php($pct = $monthlyPeak > 0 ? max(2, round($month['value'] / $monthlyPeak * 100, 1)) : 2)
+                    @php $pct = $monthlyPeak > 0 ? max(2, round($month['value'] / $monthlyPeak * 100, 1)) : 2; @endphp
                     <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
                         <span class="text-[9px] font-mono font-bold text-[#1F2E4A]">{{ number_format($month['value'], 0) }}</span>
                         <div class="w-full max-w-[46px] bg-[#1F2E4A] rounded-t transition-all" style="height: {{ $pct }}%" title="{{ $month['label'] }} — {{ number_format($month['value'], 3) }} {{ $currency }}"></div>

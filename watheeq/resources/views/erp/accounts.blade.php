@@ -69,7 +69,7 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 font-bold {{ $isDebitNature ? 'text-emerald-700' : 'text-red-700' }}">
-                            {{ $isDebitNature ? 'مدين (Debit)' : 'دائن (Credit)' }}
+                            {{ $isDebitNature ? t('مدين (Debit)') : t('دائن (Credit)') }}
                         </td>
                         <td class="py-3.5 px-4 font-mono text-gray-500">{{ $acc->currency }}</td>
                         <td class="py-3.5 px-4 text-left font-mono font-black text-sm text-gray-900">

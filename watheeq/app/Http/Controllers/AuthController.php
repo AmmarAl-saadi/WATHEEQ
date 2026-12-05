@@ -112,12 +112,13 @@ class AuthController extends Controller
             ]),
             'is_active' => true,
             'avatar_color' => '#1F2E4A',
+            'tenant_id' => Schema::hasColumn('users', 'tenant_id') ? 1 : null,
             'created_at' => now(),
             'updated_at' => now()
         ]);
 
         // 3. Log in the newly created Admin into Session
-        session(['active_user_id' => $adminId]);
+        $this->establishSession((object) ['id' => $adminId, 'tenant_id' => 1]);
 
         return redirect()->route('erp.dashboard')->with('success', 'تم تفعيل وتهيئة المنظومة وإنشاء حساب المدير بنجاح! أهلاً بك.');
     }
@@ -192,7 +193,7 @@ class AuthController extends Controller
 
         // Save session with session fixation defense
         $request->session()->regenerate();
-        session(['active_user_id' => $user->id]);
+        $this->establishSession($user);
 
         return redirect()->intended(route('erp.dashboard'))->with('success', "مرحباً بك مجدداً، {$user->name}!");
     }
@@ -245,9 +246,29 @@ class AuthController extends Controller
 
         session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
         $request->session()->regenerate();
-        session(['active_user_id' => $user->id]);
+        $this->establishSession($user);
 
         return redirect()->intended(route('erp.dashboard'))->with('success', "مرحباً بك مجدداً، {$user->name}!");
+    }
+
+    /**
+     * Establish the authenticated session.
+     *
+     * The permission gate reads the tenant from the session and fails closed
+     * when it is absent, so signing in must record the user's own tenant —
+     * otherwise every gated screen answers 403 until someone switches company.
+     */
+    private function establishSession(object $user): void
+    {
+        session(['active_user_id' => $user->id]);
+
+        $tenantId = (int) ($user->tenant_id ?? 0);
+        if (!$tenantId && Schema::hasTable('tenants')) {
+            $tenantId = (int) (DB::table('tenants')->orderBy('id')->value('id') ?? 0);
+        }
+        if ($tenantId) {
+            session(['active_tenant_id' => $tenantId]);
+        }
     }
 
     /**

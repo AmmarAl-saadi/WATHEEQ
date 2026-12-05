@@ -43,7 +43,7 @@
                     </thead>
                     <tbody class="divide-y divide-[#CED4DA]">
                         @forelse($years as $year)
-                            @php($tot = $summary[$year->id] ?? ['revenue' => 0, 'expense' => 0, 'net' => 0])
+                            @php $tot = $summary[$year->id] ?? ['revenue' => 0, 'expense' => 0, 'net' => 0]; @endphp
                             <tr class="hover:bg-gray-50">
                                 <td class="py-2 px-3 font-bold text-gray-800">{{ $year->title }}</td>
                                 <td class="py-2 px-3 font-mono text-gray-600">{{ $year->start_date }}</td>
