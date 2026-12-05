@@ -56,9 +56,13 @@ class BilingualUiTest extends TestCase
         $this->assertStringNotContainsString("dir=\"rtl\"", $layout);
     }
 
-    public function test_the_extract_command_reports_the_remaining_backlog(): void
+    public function test_the_extract_command_reports_no_remaining_backlog(): void
     {
-        $this->artisan('ui:extract')->assertSuccessful();
+        // §16-02 is complete: every Arabic phrase in a view has an English
+        // entry. This guards the sweep so a new screen cannot ship untranslated.
+        $this->artisan('ui:extract')
+            ->expectsOutputToContain('Missing occurrences: 0 across 0 view(s)')
+            ->assertSuccessful();
 
         $report = storage_path('app/ui-missing.txt');
         $this->assertFileExists($report);

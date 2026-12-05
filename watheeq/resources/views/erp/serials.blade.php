@@ -7,12 +7,12 @@
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('erp.products') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">الأصناف والمخزون</a>
+                <a href="{{ route('erp.products') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('الأصناف والمخزون') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">§07-01 الأرقام التسلسلية</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§07-01 الأرقام التسلسلية') }}</span>
             </div>
-            <h1 class="text-xl font-black text-gray-900 mt-1">تتبّع الأرقام التسلسلية (Serial / IMEI)</h1>
-            <p class="text-xs text-gray-500">كل رقم تسلسلي يُسجَّل عند الاستلام ويُستهلك مرة واحدة عند البيع، ويُعاد للمخزون تلقائياً عند عكس الفاتورة.</p>
+            <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('تتبّع الأرقام التسلسلية (Serial / IMEI)') }}</h1>
+            <p class="text-xs text-gray-500">{{ t('كل رقم تسلسلي يُسجَّل عند الاستلام ويُستهلك مرة واحدة عند البيع، ويُعاد للمخزون تلقائياً عند عكس الفاتورة.') }}</p>
         </div>
     </div>
 
@@ -25,39 +25,39 @@
 
     <div class="grid grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">متاح في المخزون</span>
+            <span class="text-[11px] font-bold text-gray-500">{{ t('متاح في المخزون') }}</span>
             <h3 class="text-lg font-black text-emerald-700 mt-1">{{ number_format($summary['available']) }}</h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">محجوز</span>
+            <span class="text-[11px] font-bold text-gray-500">{{ t('محجوز') }}</span>
             <h3 class="text-lg font-black text-amber-600 mt-1">{{ number_format($summary['reserved']) }}</h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">مباع (تم تسليمه)</span>
+            <span class="text-[11px] font-bold text-gray-500">{{ t('مباع (تم تسليمه)') }}</span>
             <h3 class="text-lg font-black text-[#1F2E4A] mt-1">{{ number_format($summary['sold']) }}</h3>
         </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 no-print">
         <div class="lg:col-span-1 bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <h2 class="text-sm font-black text-[#1F2E4A] mb-3">تسجيل أرقام تسلسلية مستلمة</h2>
+            <h2 class="text-sm font-black text-[#1F2E4A] mb-3">{{ t('تسجيل أرقام تسلسلية مستلمة') }}</h2>
             <form method="POST" action="{{ route('erp.serials.store') }}" class="space-y-3">
                 @csrf
                 <div>
-                    <label class="block text-[11px] font-bold mb-1">الصنف</label>
+                    <label class="block text-[11px] font-bold mb-1">{{ t('الصنف') }}</label>
                     <select name="product_id" required class="w-full text-xs p-2 border rounded-lg bg-gray-50">
-                        <option value="">— اختر الصنف —</option>
+                        <option value="">{{ t('— اختر الصنف —') }}</option>
                         @foreach($products as $p)
                             <option value="{{ $p->id }}" {{ (string) old('product_id') === (string) $p->id ? 'selected' : '' }}>{{ $p->code }} — {{ $p->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold mb-1">الأرقام التسلسلية (سطر أو فاصلة لكل رقم)</label>
+                    <label class="block text-[11px] font-bold mb-1">{{ t('الأرقام التسلسلية (سطر أو فاصلة لكل رقم)') }}</label>
                     <textarea name="serials" rows="5" required class="w-full text-xs p-2 border rounded-lg bg-gray-50 font-mono" placeholder="SN-0001&#10;SN-0002"></textarea>
                 </div>
                 <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition">
-                    تسجيل الأرقام
+                    {{ t('تسجيل الأرقام') }}
                 </button>
             </form>
         </div>
@@ -65,39 +65,39 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <form method="GET" class="p-3 border-b border-gray-100 flex flex-wrap gap-2 items-end">
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-500 mb-1">بحث بالرقم</label>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('بحث بالرقم') }}</label>
                     <input type="text" name="q" value="{{ request('q') }}" class="text-xs p-2 border rounded-lg w-40" placeholder="SN-...">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-500 mb-1">الحالة</label>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('الحالة') }}</label>
                     <select name="status" class="text-xs p-2 border rounded-lg">
-                        <option value="">الكل</option>
-                        <option value="available" {{ request('status') === 'available' ? 'selected' : '' }}>متاح</option>
-                        <option value="reserved" {{ request('status') === 'reserved' ? 'selected' : '' }}>محجوز</option>
-                        <option value="sold" {{ request('status') === 'sold' ? 'selected' : '' }}>مباع</option>
+                        <option value="">{{ t('الكل') }}</option>
+                        <option value="available" {{ request('status') === 'available' ? 'selected' : '' }}>{{ t('متاح') }}</option>
+                        <option value="reserved" {{ request('status') === 'reserved' ? 'selected' : '' }}>{{ t('محجوز') }}</option>
+                        <option value="sold" {{ request('status') === 'sold' ? 'selected' : '' }}>{{ t('مباع') }}</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-500 mb-1">الصنف</label>
+                    <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('الصنف') }}</label>
                     <select name="product_id" class="text-xs p-2 border rounded-lg">
-                        <option value="">الكل</option>
+                        <option value="">{{ t('الكل') }}</option>
                         @foreach($products as $p)
                             <option value="{{ $p->id }}" {{ (string) request('product_id') === (string) $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-xs font-bold rounded-lg">تصفية</button>
+                <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-xs font-bold rounded-lg">{{ t('تصفية') }}</button>
             </form>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-right text-xs">
                     <thead class="bg-[#1F2E4A] text-white font-bold">
                         <tr>
-                            <th class="py-3 px-4">الرقم التسلسلي</th>
-                            <th class="py-3 px-4">الصنف</th>
-                            <th class="py-3 px-4">الحالة</th>
-                            <th class="py-3 px-4">المستند المرتبط</th>
-                            <th class="py-3 px-4">تاريخ التسجيل</th>
+                            <th class="py-3 px-4">{{ t('الرقم التسلسلي') }}</th>
+                            <th class="py-3 px-4">{{ t('الصنف') }}</th>
+                            <th class="py-3 px-4">{{ t('الحالة') }}</th>
+                            <th class="py-3 px-4">{{ t('المستند المرتبط') }}</th>
+                            <th class="py-3 px-4">{{ t('تاريخ التسجيل') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 font-medium">
@@ -115,7 +115,7 @@
                             <td class="py-3 px-4 text-gray-500">{{ \Illuminate\Support\Carbon::parse($row->created_at)->format('Y-m-d') }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="5" class="py-6 text-center text-gray-400">لا توجد أرقام تسلسلية مسجلة بعد.</td></tr>
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400">{{ t('لا توجد أرقام تسلسلية مسجلة بعد.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

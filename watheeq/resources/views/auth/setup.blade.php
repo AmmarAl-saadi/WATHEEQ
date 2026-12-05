@@ -90,7 +90,7 @@
                             name="company_name" 
                             value="{{ old('company_name', $tenant->name ?? 'وثيق لإدارة الأعمال') }}" 
                             required 
-                            placeholder="مثال: شركة وثيق للتجارة والخدمات"
+                            placeholder="{{ t('مثال: شركة وثيق للتجارة والخدمات') }}"
                             class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-bold"
                         >
                     </div>
@@ -128,7 +128,7 @@
                         name="admin_name" 
                         value="{{ old('admin_name', 'المدير العام') }}" 
                         required 
-                        placeholder="مثال: أحمد عبد الله"
+                        placeholder="{{ t('مثال: أحمد عبد الله') }}"
                         class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-bold"
                     >
                 </div>
@@ -174,7 +174,7 @@
                             type="password" 
                             name="admin_password" 
                             required 
-                            placeholder="6 خانات على الأقل"
+                            placeholder="{{ t('6 خانات على الأقل') }}"
                             class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-num font-bold"
                         >
                     </div>
@@ -187,7 +187,7 @@
                             type="password" 
                             name="admin_password_confirmation" 
                             required 
-                            placeholder="إعادة إدخال كلمة المرور"
+                            placeholder="{{ t('إعادة إدخال كلمة المرور') }}"
                             class="w-full px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-num font-bold"
                         >
                     </div>

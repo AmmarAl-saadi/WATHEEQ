@@ -4,12 +4,12 @@
 <div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
-            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-calendar3 me-2"></i>سند الأقساط (Installment Voucher)</h4>
-            <span class="text-muted small">جدولة أقساط الفواتير والذمم المالية ومتابعة استحقاقاتها الشهرية والسنوية (6_5_1i.php)</span>
+            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-calendar3 me-2"></i>{{ t('سند الأقساط (Installment Voucher)') }}</h4>
+            <span class="text-muted small">{{ t('جدولة أقساط الفواتير والذمم المالية ومتابعة استحقاقاتها الشهرية والسنوية (6_5_1i.php)') }}</span>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('erp.vouchers.installments.create') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>جديد</a>
-            <button type="submit" form="installmentForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>حفظ السند</button>
+            <a href="{{ route('erp.vouchers.installments.create') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ t('جديد') }}</a>
+            <button type="submit" form="installmentForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>{{ t('حفظ السند') }}</button>
         </div>
     </div>
 
@@ -28,71 +28,71 @@
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">الرقم:</label>
+                        <label class="form-label small fw-bold">{{ t('الرقم:') }}</label>
                         <input type="text" name="voucher_no" class="form-control form-control-sm bg-white fw-bold" value="{{ $voucherNo ?? 'INST-' . time() }}" readonly>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">التاريخ:</label>
+                        <label class="form-label small fw-bold">{{ t('التاريخ:') }}</label>
                         <input type="date" name="voucher_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small fw-bold">العميل:</label>
+                        <label class="form-label small fw-bold">{{ t('العميل:') }}</label>
                         <select name="customer_id" class="form-select form-select-sm" required>
-                            <option value="">اختر العميل...</option>
+                            <option value="">{{ t('اختر العميل...') }}</option>
                             @foreach($customers as $c)
                                 <option value="{{ $c->id }}">{{ $c->name }} ({{ $c->phone ?? 'بدون هاتف' }})</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">الفواتير:</label>
+                        <label class="form-label small fw-bold">{{ t('الفواتير:') }}</label>
                         <select name="invoice_id" class="form-select form-select-sm">
-                            <option value="">(اختياري) ربط بفاتورة</option>
+                            <option value="">{{ t('(اختياري) ربط بفاتورة') }}</option>
                             @foreach($invoices as $inv)
                                 <option value="{{ $inv->id }}">{{ $inv->invoice_no ?? ('INV-' . $inv->id) }} - {{ number_format($inv->grand_total ?? ($inv->total ?? 0), 3) }} د.أ</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-1">
-                        <label class="form-label small fw-bold">النوع:</label>
+                        <label class="form-label small fw-bold">{{ t('النوع:') }}</label>
                         <select name="invoice_type" class="form-select form-select-sm">
-                            <option value="debit">مدين</option>
-                            <option value="credit">دائن</option>
+                            <option value="debit">{{ t('مدين') }}</option>
+                            <option value="credit">{{ t('دائن') }}</option>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">المجموع:</label>
+                        <label class="form-label small fw-bold">{{ t('المجموع:') }}</label>
                         <input type="number" step="0.001" name="total_amount" id="totalAmountInput" class="form-control form-control-sm fw-bold text-primary" value="0.000" readonly>
                     </div>
                 </div>
 
                 <div class="row g-3 mt-1">
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">سند يدوي:</label>
-                        <input type="text" name="manual_voucher_no" class="form-control form-control-sm" placeholder="سند يدوي">
+                        <label class="form-label small fw-bold">{{ t('سند يدوي:') }}</label>
+                        <input type="text" name="manual_voucher_no" class="form-control form-control-sm" placeholder="{{ t('سند يدوي') }}">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">التكرار:</label>
+                        <label class="form-label small fw-bold">{{ t('التكرار:') }}</label>
                         <select name="recurrence_type" id="recurrenceType" class="form-select form-select-sm" onchange="autoGenerateRows()">
-                            <option value="monthly">التكرار شهري</option>
-                            <option value="weekly">أسبوعي</option>
-                            <option value="yearly">سنوي</option>
+                            <option value="monthly">{{ t('التكرار شهري') }}</option>
+                            <option value="weekly">{{ t('أسبوعي') }}</option>
+                            <option value="yearly">{{ t('سنوي') }}</option>
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">عدد الأقساط:</label>
+                        <label class="form-label small fw-bold">{{ t('عدد الأقساط:') }}</label>
                         <div class="input-group input-group-sm">
                             <input type="number" id="installmentsCount" class="form-control form-control-sm" value="5" min="1" max="60">
-                            <button type="button" class="btn btn-primary" onclick="autoGenerateRows()"><i class="bi bi-magic"></i> توليد</button>
+                            <button type="button" class="btn btn-primary" onclick="autoGenerateRows()"><i class="bi bi-magic"></i> {{ t('توليد') }}</button>
                         </div>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">مبلغ القسط الموحد:</label>
+                        <label class="form-label small fw-bold">{{ t('مبلغ القسط الموحد:') }}</label>
                         <input type="number" step="0.001" id="uniformAmount" class="form-control form-control-sm" placeholder="0.000" onkeyup="distributeUniformAmount()">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small fw-bold">الحالة:</label>
-                        <span class="badge bg-success d-block py-2">جديد</span>
+                        <label class="form-label small fw-bold">{{ t('الحالة:') }}</label>
+                        <span class="badge bg-success d-block py-2">{{ t('جديد') }}</span>
                     </div>
                 </div>
             </div>
@@ -101,19 +101,19 @@
         <!-- Installments Table (Matches Hesabate 6_5_1i.php) -->
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
-                <span class="fw-bold fs-6"><i class="bi bi-list-check me-2"></i>جدول الأقساط وتواريخ الاستحقاق</span>
-                <button type="button" class="btn btn-sm btn-light text-primary fw-bold" onclick="addNewRow()"><i class="bi bi-plus-circle me-1"></i>إضافة قسط</button>
+                <span class="fw-bold fs-6"><i class="bi bi-list-check me-2"></i>{{ t('جدول الأقساط وتواريخ الاستحقاق') }}</span>
+                <button type="button" class="btn btn-sm btn-light text-primary fw-bold" onclick="addNewRow()"><i class="bi bi-plus-circle me-1"></i>{{ t('إضافة قسط') }}</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover mb-0 text-center align-middle" id="installmentsTable">
                     <thead class="table-light small">
                         <tr>
-                            <th style="width: 50px;">الرقم</th>
-                            <th style="width: 80px;">فعال</th>
-                            <th>المبلغ (د.أ)</th>
-                            <th>تاريخ الاستحقاق</th>
-                            <th>سند يدوي</th>
-                            <th style="width: 60px;">حذف</th>
+                            <th style="width: 50px;">{{ t('الرقم') }}</th>
+                            <th style="width: 80px;">{{ t('فعال') }}</th>
+                            <th>{{ t('المبلغ (د.أ)') }}</th>
+                            <th>{{ t('تاريخ الاستحقاق') }}</th>
+                            <th>{{ t('سند يدوي') }}</th>
+                            <th style="width: 60px;">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody id="installmentsTbody">
@@ -126,8 +126,8 @@
         <!-- Notes -->
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-body">
-                <label class="form-label small fw-bold">ملاحظات السند:</label>
-                <textarea name="notes" class="form-control" rows="2" placeholder="ملاحظات وشروط سداد الأقساط..."></textarea>
+                <label class="form-label small fw-bold">{{ t('ملاحظات السند:') }}</label>
+                <textarea name="notes" class="form-control" rows="2" placeholder="{{ t('ملاحظات وشروط سداد الأقساط...') }}"></textarea>
             </div>
         </div>
     </form>

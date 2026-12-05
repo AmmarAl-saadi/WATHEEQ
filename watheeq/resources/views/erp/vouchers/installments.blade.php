@@ -4,10 +4,10 @@
 <div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
-            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-calendar3 me-2"></i>سندات الأقساط وجداول التحصيل</h4>
-            <span class="text-muted small">عرض ومتابعة كافة سندات الأقساط المجدولة واستحقاقاتها</span>
+            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-calendar3 me-2"></i>{{ t('سندات الأقساط وجداول التحصيل') }}</h4>
+            <span class="text-muted small">{{ t('عرض ومتابعة كافة سندات الأقساط المجدولة واستحقاقاتها') }}</span>
         </div>
-        <a href="{{ route('erp.vouchers.installments.create') }}" class="btn btn-primary btn-sm px-3 fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>سند أقساط جديد</a>
+        <a href="{{ route('erp.vouchers.installments.create') }}" class="btn btn-primary btn-sm px-3 fw-bold shadow-sm"><i class="bi bi-plus-lg me-1"></i>{{ t('سند أقساط جديد') }}</a>
     </div>
 
     @if(session('success'))
@@ -22,14 +22,14 @@
             <table class="table table-hover table-bordered mb-0 text-center align-middle">
                 <thead class="table-light small">
                     <tr>
-                        <th>رقم السند</th>
-                        <th>التاريخ</th>
-                        <th>العميل</th>
-                        <th>النوع</th>
-                        <th>المبلغ الإجمالي (د.أ)</th>
-                        <th>التكرار</th>
-                        <th>الحالة</th>
-                        <th>ملاحظات</th>
+                        <th>{{ t('رقم السند') }}</th>
+                        <th>{{ t('التاريخ') }}</th>
+                        <th>{{ t('العميل') }}</th>
+                        <th>{{ t('النوع') }}</th>
+                        <th>{{ t('المبلغ الإجمالي (د.أ)') }}</th>
+                        <th>{{ t('التكرار') }}</th>
+                        <th>{{ t('الحالة') }}</th>
+                        <th>{{ t('ملاحظات') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -46,7 +46,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">لا يوجد سندات أقساط مسجلة حالياً.</td>
+                            <td colspan="8" class="text-center py-4 text-muted">{{ t('لا يوجد سندات أقساط مسجلة حالياً.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

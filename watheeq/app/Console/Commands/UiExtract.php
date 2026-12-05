@@ -108,7 +108,9 @@ class UiExtract extends Command
             if ($text === '' || !preg_match('/[\x{0600}-\x{06FF}]/u', $text)) {
                 continue;
             }
-            if (str_contains($text, '{{') || str_contains($text, '@')) {
+            // A text node that closes a Blade expression (`... }}`) is not
+            // prose: it is the tail of a PHP statement the template prints.
+            if (str_contains($text, '{{') || str_contains($text, '}}') || str_contains($text, '@')) {
                 continue;
             }
             $out[$text] = $text;

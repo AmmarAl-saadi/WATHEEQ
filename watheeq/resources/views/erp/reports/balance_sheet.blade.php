@@ -7,32 +7,32 @@
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">التقارير المالية</a>
+                <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('التقارير المالية') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">§02-05 المركز المالي</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§02-05 المركز المالي') }}</span>
             </div>
-            <h1 class="text-xl font-black text-gray-900 mt-1">قائمة المركز المالي (Statement of Financial Position)</h1>
-            <p class="text-xs text-gray-500">مستخرجة من القيود المرحّلة حتى تاريخ معين — لا تعتمد على الأرصدة المخزّنة.</p>
+            <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('قائمة المركز المالي (Statement of Financial Position)') }}</h1>
+            <p class="text-xs text-gray-500">{{ t('مستخرجة من القيود المرحّلة حتى تاريخ معين — لا تعتمد على الأرصدة المخزّنة.') }}</p>
         </div>
         <form method="GET" class="flex items-end gap-2">
             <div>
-                <label class="block text-[10px] font-bold text-gray-500 mb-1">حتى تاريخ</label>
+                <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('حتى تاريخ') }}</label>
                 <input type="date" name="as_of" value="{{ $asOf }}" class="text-xs p-2 border rounded-lg">
             </div>
-            <button type="submit" class="px-4 py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">تحديث</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg">طباعة</button>
+            <button type="submit" class="px-4 py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">{{ t('تحديث') }}</button>
+            <button type="button" onclick="window.print()" class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg">{{ t('طباعة') }}</button>
         </form>
     </div>
 
     <div class="bg-white p-4 rounded-xl border shadow-sm text-xs">
-        <span class="font-bold text-gray-500">المنشأة:</span> {{ $tenant->name ?? '—' }}
+        <span class="font-bold text-gray-500">{{ t('المنشأة:') }}</span> {{ $tenant->name ?? '—' }}
         <span class="mx-3 text-gray-300">|</span>
-        <span class="font-bold text-gray-500">العملة:</span> {{ $tenant->currency ?? 'JOD' }}
+        <span class="font-bold text-gray-500">{{ t('العملة:') }}</span> {{ $tenant->currency ?? 'JOD' }}
         <span class="mx-3 text-gray-300">|</span>
-        <span class="font-bold text-gray-500">كما في:</span> {{ $asOf }}
+        <span class="font-bold text-gray-500">{{ t('كما في:') }}</span> {{ $asOf }}
         <span class="mx-3 text-gray-300">|</span>
         @if($statement['balanced'])
-            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">الميزانية متوازنة</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">{{ t('الميزانية متوازنة') }}</span>
         @else
             <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">فرق غير مفسّر: {{ number_format($statement['totals']['difference'], 3) }}</span>
         @endif
@@ -40,7 +40,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="bg-[#1F2E4A] text-white px-4 py-3 font-black text-sm">الأصول</div>
+            <div class="bg-[#1F2E4A] text-white px-4 py-3 font-black text-sm">{{ t('الأصول') }}</div>
             <table class="w-full text-right text-xs">
                 <tbody class="divide-y divide-gray-100">
                     @forelse($statement['assets'] as $line)
@@ -50,12 +50,12 @@
                         <td class="py-2.5 px-4 text-left font-bold">{{ number_format($line['amount'], 3) }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="3" class="py-6 text-center text-gray-400">لا توجد أرصدة أصول.</td></tr>
+                    <tr><td colspan="3" class="py-6 text-center text-gray-400">{{ t('لا توجد أرصدة أصول.') }}</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot class="bg-gray-50 font-black">
                     <tr>
-                        <td colspan="2" class="py-3 px-4">إجمالي الأصول</td>
+                        <td colspan="2" class="py-3 px-4">{{ t('إجمالي الأصول') }}</td>
                         <td class="py-3 px-4 text-left">{{ number_format($statement['totals']['assets'], 3) }}</td>
                     </tr>
                 </tfoot>
@@ -64,7 +64,7 @@
 
         <div class="space-y-4">
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-[#343A40] text-white px-4 py-3 font-black text-sm">الالتزامات</div>
+                <div class="bg-[#343A40] text-white px-4 py-3 font-black text-sm">{{ t('الالتزامات') }}</div>
                 <table class="w-full text-right text-xs">
                     <tbody class="divide-y divide-gray-100">
                         @forelse($statement['liabilities'] as $line)
@@ -74,12 +74,12 @@
                             <td class="py-2.5 px-4 text-left font-bold">{{ number_format($line['amount'], 3) }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="3" class="py-6 text-center text-gray-400">لا توجد التزامات.</td></tr>
+                        <tr><td colspan="3" class="py-6 text-center text-gray-400">{{ t('لا توجد التزامات.') }}</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot class="bg-gray-50 font-black">
                         <tr>
-                            <td colspan="2" class="py-3 px-4">إجمالي الالتزامات</td>
+                            <td colspan="2" class="py-3 px-4">{{ t('إجمالي الالتزامات') }}</td>
                             <td class="py-3 px-4 text-left">{{ number_format($statement['totals']['liabilities'], 3) }}</td>
                         </tr>
                     </tfoot>
@@ -87,7 +87,7 @@
             </div>
 
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-[#35573E] text-white px-4 py-3 font-black text-sm">حقوق الملكية</div>
+                <div class="bg-[#35573E] text-white px-4 py-3 font-black text-sm">{{ t('حقوق الملكية') }}</div>
                 <table class="w-full text-right text-xs">
                     <tbody class="divide-y divide-gray-100">
                         @forelse($statement['equity'] as $line)
@@ -97,16 +97,16 @@
                             <td class="py-2.5 px-4 text-left font-bold">{{ number_format($line['amount'], 3) }}</td>
                         </tr>
                         @empty
-                        <tr><td colspan="3" class="py-6 text-center text-gray-400">لا توجد حقوق ملكية.</td></tr>
+                        <tr><td colspan="3" class="py-6 text-center text-gray-400">{{ t('لا توجد حقوق ملكية.') }}</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot class="bg-gray-50 font-black">
                         <tr>
-                            <td colspan="2" class="py-3 px-4">إجمالي حقوق الملكية</td>
+                            <td colspan="2" class="py-3 px-4">{{ t('إجمالي حقوق الملكية') }}</td>
                             <td class="py-3 px-4 text-left">{{ number_format($statement['totals']['equity'], 3) }}</td>
                         </tr>
                         <tr class="bg-[#1F2E4A] text-white">
-                            <td colspan="2" class="py-3 px-4">إجمالي الالتزامات وحقوق الملكية</td>
+                            <td colspan="2" class="py-3 px-4">{{ t('إجمالي الالتزامات وحقوق الملكية') }}</td>
                             <td class="py-3 px-4 text-left">{{ number_format($statement['totals']['liabilities_and_equity'], 3) }}</td>
                         </tr>
                     </tfoot>

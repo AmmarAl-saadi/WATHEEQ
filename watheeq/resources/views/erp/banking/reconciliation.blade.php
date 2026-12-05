@@ -8,18 +8,18 @@
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">التقارير والمطابقات</a>
+                <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('التقارير والمطابقات') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">المطابقة والتسوية البنكية</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('المطابقة والتسوية البنكية') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">
-                مذكرة التسوية البنكية (Bank Reconciliation)
+                {{ t('مذكرة التسوية البنكية (Bank Reconciliation)') }}
             </h1>
-            <p class="text-xs text-gray-500">مطابقة رصيد الدفاتر المحاسبية مع كشف الحساب البنكي الفعلي وحصر الشيكات والإيداعات المعلقة</p>
+            <p class="text-xs text-gray-500">{{ t('مطابقة رصيد الدفاتر المحاسبية مع كشف الحساب البنكي الفعلي وحصر الشيكات والإيداعات المعلقة') }}</p>
         </div>
         <div class="flex gap-2 flex-wrap items-center">
             <button onclick="window.print()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                طباعة مذكرة التسوية (A4)
+                {{ t('طباعة مذكرة التسوية (A4)') }}
             </button>
         </div>
     </div>
@@ -27,7 +27,7 @@
     <!-- Bank Account Selector & Overview -->
     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-4 no-print">
         <form method="GET" action="{{ route('erp.banking.reconciliation') }}" class="flex items-center gap-2">
-            <label class="text-xs font-bold text-gray-700">اختر الحساب البنكي:</label>
+            <label class="text-xs font-bold text-gray-700">{{ t('اختر الحساب البنكي:') }}</label>
             <select name="account_id" onchange="this.form.submit()" class="p-2 border rounded-lg text-xs font-bold focus:ring-2 focus:ring-[#1F2E4A]">
                 @foreach($bankAccounts as $bAcc)
                     <option value="{{ $bAcc->id }}" {{ ($selectedAccount->id ?? null) == $bAcc->id ? 'selected' : '' }}>
@@ -39,53 +39,53 @@
 
         <div class="flex items-center gap-4 text-xs">
             <div>
-                <span class="text-gray-500 font-bold">الرصيد الدفتري الحالي:</span>
+                <span class="text-gray-500 font-bold">{{ t('الرصيد الدفتري الحالي:') }}</span>
                 <span class="font-mono font-black text-[#1F2E4A] text-sm">{{ number_format($selectedAccount->balance ?? 0, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <a href="{{ route('erp.reports.account_statement', $selectedAccount->id ?? 1) }}" class="text-[#1F2E4A] underline font-bold">
-                عرض كشف الحساب التفصيلي ↗
+                {{ t('عرض كشف الحساب التفصيلي ↗') }}
             </a>
         </div>
     </div>
 
     <!-- Reconciliation Workbench Form -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
-        <h2 class="font-black text-sm text-[#1F2E4A] border-b pb-2">تسجيل مطابقة جديدة وإقفال الشهر</h2>
+        <h2 class="font-black text-sm text-[#1F2E4A] border-b pb-2">{{ t('تسجيل مطابقة جديدة وإقفال الشهر') }}</h2>
         
         <form method="POST" action="{{ route('erp.banking.reconciliation.store') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs font-bold">
             @csrf
             <input type="hidden" name="account_id" value="{{ $selectedAccount->id ?? 1 }}">
 
             <div>
-                <label class="block text-gray-700 mb-1">تاريخ كشف البنك:</label>
+                <label class="block text-gray-700 mb-1">{{ t('تاريخ كشف البنك:') }}</label>
                 <input type="date" name="statement_date" value="{{ date('Y-m-d') }}" required class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-[#1F2E4A]">
             </div>
 
             <div>
-                <label class="block text-gray-700 mb-1">الرصيد الفعلي بحسب كشف البنك:</label>
+                <label class="block text-gray-700 mb-1">{{ t('الرصيد الفعلي بحسب كشف البنك:') }}</label>
                 <input type="number" step="0.001" name="bank_statement_balance" id="bankStatementBalance" value="{{ $selectedAccount->balance ?? 0 }}" required class="w-full p-2.5 border rounded-lg font-mono focus:ring-2 focus:ring-[#1F2E4A]" oninput="calcDifference()">
             </div>
 
             <div>
-                <label class="block text-gray-700 mb-1">الرصيد الدفتري بالبرنامج:</label>
+                <label class="block text-gray-700 mb-1">{{ t('الرصيد الدفتري بالبرنامج:') }}</label>
                 <input type="text" readonly value="{{ number_format($selectedAccount->balance ?? 0, 3) }}" class="w-full p-2.5 bg-gray-50 border rounded-lg font-mono text-gray-600">
             </div>
 
             <div>
-                <label class="block text-gray-700 mb-1">الفارق (الفرق بين الكشف والدفاتر):</label>
+                <label class="block text-gray-700 mb-1">{{ t('الفارق (الفرق بين الكشف والدفاتر):') }}</label>
                 <div id="diffDisplay" class="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg font-mono font-black text-emerald-700 text-center">
                     0.000 {{ $tenant->currency ?? 'JOD' }} (متطابق)
                 </div>
             </div>
 
             <div class="md:col-span-3">
-                <label class="block text-gray-700 mb-1">ملاحظات التسوية وأسباب الفروقات (إن وجدت):</label>
-                <input type="text" name="notes" placeholder="مثال: تم إيداع شيك العميل في 30 الشهر وظهر بكشف البنك في 1 من الشهر التالي..." class="w-full p-2.5 border rounded-lg">
+                <label class="block text-gray-700 mb-1">{{ t('ملاحظات التسوية وأسباب الفروقات (إن وجدت):') }}</label>
+                <input type="text" name="notes" placeholder="{{ t('مثال: تم إيداع شيك العميل في 30 الشهر وظهر بكشف البنك في 1 من الشهر التالي...') }}" class="w-full p-2.5 border rounded-lg">
             </div>
 
             <div class="flex items-end">
                 <button type="submit" class="w-full py-2.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg transition font-bold shadow-sm">
-                    اعتماد وحفظ مذكرة التسوية
+                    {{ t('اعتماد وحفظ مذكرة التسوية') }}
                 </button>
             </div>
         </form>
@@ -95,21 +95,21 @@
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
             <div>
-                <h3 class="font-black text-sm text-[#1F2E4A]">الشيكات والإيداعات المعلقة (في الطريق / برسم التحصيل)</h3>
-                <p class="text-[11px] text-gray-500">حركات لم تقيد بعد في كشف البنك الفعلي</p>
+                <h3 class="font-black text-sm text-[#1F2E4A]">{{ t('الشيكات والإيداعات المعلقة (في الطريق / برسم التحصيل)') }}</h3>
+                <p class="text-[11px] text-gray-500">{{ t('حركات لم تقيد بعد في كشف البنك الفعلي') }}</p>
             </div>
-            <a href="{{ route('erp.cheques') }}" class="text-xs text-[#1F2E4A] underline font-bold">إدارة محفظة الشيكات ↗</a>
+            <a href="{{ route('erp.cheques') }}" class="text-xs text-[#1F2E4A] underline font-bold">{{ t('إدارة محفظة الشيكات ↗') }}</a>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-right text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
-                        <th class="p-3">رقم الشيك</th>
-                        <th class="p-3">النوع</th>
-                        <th class="p-3">الساحب / المستفيد</th>
-                        <th class="p-3">تاريخ الاستحقاق</th>
-                        <th class="p-3 text-left">المبلغ</th>
-                        <th class="p-3 text-center">الحالة</th>
+                        <th class="p-3">{{ t('رقم الشيك') }}</th>
+                        <th class="p-3">{{ t('النوع') }}</th>
+                        <th class="p-3">{{ t('الساحب / المستفيد') }}</th>
+                        <th class="p-3">{{ t('تاريخ الاستحقاق') }}</th>
+                        <th class="p-3 text-left">{{ t('المبلغ') }}</th>
+                        <th class="p-3 text-center">{{ t('الحالة') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -133,7 +133,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="p-6 text-center text-gray-400 font-bold">
-                                لا توجد شيكات معلقة أو قيد التحصيل حالياً.
+                                {{ t('لا توجد شيكات معلقة أو قيد التحصيل حالياً.') }}
                             </td>
                         </tr>
                     @endforelse
@@ -145,18 +145,18 @@
     <!-- Historical Reconciliations Log -->
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-gray-200 bg-[#F8F9FA]">
-            <h3 class="font-black text-sm text-[#1F2E4A]">سجل التسويات البنكية المعتمدة مسبقاً</h3>
+            <h3 class="font-black text-sm text-[#1F2E4A]">{{ t('سجل التسويات البنكية المعتمدة مسبقاً') }}</h3>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-right text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
-                        <th class="p-3">تاريخ المطابقة</th>
-                        <th class="p-3 text-left">رصيد كشف البنك</th>
-                        <th class="p-3 text-left">رصيد الدفاتر</th>
-                        <th class="p-3 text-left">الفارق</th>
-                        <th class="p-3 text-center">الحالة</th>
-                        <th class="p-3">الملاحظات</th>
+                        <th class="p-3">{{ t('تاريخ المطابقة') }}</th>
+                        <th class="p-3 text-left">{{ t('رصيد كشف البنك') }}</th>
+                        <th class="p-3 text-left">{{ t('رصيد الدفاتر') }}</th>
+                        <th class="p-3 text-left">{{ t('الفارق') }}</th>
+                        <th class="p-3 text-center">{{ t('الحالة') }}</th>
+                        <th class="p-3">{{ t('الملاحظات') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -178,7 +178,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="p-6 text-center text-gray-400 font-bold">
-                                لم يتم تسجيل تسويات بنكية سابقة لهذا الحساب.
+                                {{ t('لم يتم تسجيل تسويات بنكية سابقة لهذا الحساب.') }}
                             </td>
                         </tr>
                     @endforelse

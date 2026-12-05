@@ -6,14 +6,14 @@
 <div class="space-y-6" dir="rtl">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <div class="flex items-center gap-2">
-            <a href="{{ route('erp.settings.preferences') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">خصائص البرنامج</a>
+            <a href="{{ route('erp.settings.preferences') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('خصائص البرنامج') }}</a>
             <span class="text-xs text-gray-400">/</span>
-            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">§14-04 التكاملات الصادرة</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§14-04 التكاملات الصادرة') }}</span>
         </div>
-        <h1 class="text-xl font-black text-gray-900 mt-1">الويبهوك الموقّع (Signed Webhooks)</h1>
+        <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('الويبهوك الموقّع (Signed Webhooks)') }}</h1>
         <p class="text-xs text-gray-500">
-            كل إرسال يحمل الترويسة <code class="font-mono bg-gray-100 px-1 rounded">X-Watheeq-Signature: t=&lt;unix&gt;,v1=&lt;hmac&gt;</code>
-            حيث HMAC-SHA256 على <code class="font-mono bg-gray-100 px-1 rounded">&lt;t&gt;.&lt;body&gt;</code> بمفتاح السر. نافذة القبول ±{{ 300 }} ثانية.
+            {{ t('كل إرسال يحمل الترويسة') }} <code class="font-mono bg-gray-100 px-1 rounded">X-Watheeq-Signature: t=&lt;unix&gt;,v1=&lt;hmac&gt;</code>
+            {{ t('حيث HMAC-SHA256 على') }} <code class="font-mono bg-gray-100 px-1 rounded">&lt;t&gt;.&lt;body&gt;</code> بمفتاح السر. نافذة القبول ±{{ 300 }} ثانية.
         </p>
     </div>
 
@@ -30,15 +30,15 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 space-y-3">
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-[#1F2E4A] text-white px-4 py-3 font-black text-sm">نقاط الاستقبال</div>
+                <div class="bg-[#1F2E4A] text-white px-4 py-3 font-black text-sm">{{ t('نقاط الاستقبال') }}</div>
                 <table class="w-full text-right text-xs">
                     <thead class="bg-gray-50 text-gray-500">
                         <tr>
-                            <th class="py-2 px-3">الاسم</th>
-                            <th class="py-2 px-3">الرابط</th>
-                            <th class="py-2 px-3">الأحداث</th>
-                            <th class="py-2 px-3">الحالة</th>
-                            <th class="py-2 px-3">إجراء</th>
+                            <th class="py-2 px-3">{{ t('الاسم') }}</th>
+                            <th class="py-2 px-3">{{ t('الرابط') }}</th>
+                            <th class="py-2 px-3">{{ t('الأحداث') }}</th>
+                            <th class="py-2 px-3">{{ t('الحالة') }}</th>
+                            <th class="py-2 px-3">{{ t('إجراء') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -59,7 +59,7 @@
                                 <div class="flex gap-1">
                                     <form method="POST" action="{{ route('erp.webhooks.test', $endpoint->id) }}">
                                         @csrf
-                                        <button class="px-2 py-1 rounded bg-[#1F2E4A] text-white text-[10px] font-bold">اختبار</button>
+                                        <button class="px-2 py-1 rounded bg-[#1F2E4A] text-white text-[10px] font-bold">{{ t('اختبار') }}</button>
                                     </form>
                                     <form method="POST" action="{{ route('erp.webhooks.toggle', $endpoint->id) }}">
                                         @csrf
@@ -69,22 +69,22 @@
                             </td>
                         </tr>
                         @empty
-                        <tr><td colspan="5" class="py-6 text-center text-gray-400">لا توجد نقاط ويبهوك مسجلة.</td></tr>
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400">{{ t('لا توجد نقاط ويبهوك مسجلة.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <div class="bg-[#343A40] text-white px-4 py-3 font-black text-sm">آخر عمليات التسليم</div>
+                <div class="bg-[#343A40] text-white px-4 py-3 font-black text-sm">{{ t('آخر عمليات التسليم') }}</div>
                 <table class="w-full text-right text-xs">
                     <thead class="bg-gray-50 text-gray-500">
                         <tr>
-                            <th class="py-2 px-3">الحدث</th>
-                            <th class="py-2 px-3">النقطة</th>
-                            <th class="py-2 px-3">المحاولات</th>
-                            <th class="py-2 px-3">الاستجابة</th>
-                            <th class="py-2 px-3">الحالة</th>
+                            <th class="py-2 px-3">{{ t('الحدث') }}</th>
+                            <th class="py-2 px-3">{{ t('النقطة') }}</th>
+                            <th class="py-2 px-3">{{ t('المحاولات') }}</th>
+                            <th class="py-2 px-3">{{ t('الاستجابة') }}</th>
+                            <th class="py-2 px-3">{{ t('الحالة') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -105,7 +105,7 @@
                             </td>
                         </tr>
                         @empty
-                        <tr><td colspan="5" class="py-6 text-center text-gray-400">لا توجد عمليات تسليم بعد.</td></tr>
+                        <tr><td colspan="5" class="py-6 text-center text-gray-400">{{ t('لا توجد عمليات تسليم بعد.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -113,14 +113,14 @@
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm h-fit">
-            <h2 class="text-sm font-black text-[#1F2E4A] mb-3">إضافة نقطة ويبهوك</h2>
+            <h2 class="text-sm font-black text-[#1F2E4A] mb-3">{{ t('إضافة نقطة ويبهوك') }}</h2>
             <form method="POST" action="{{ route('erp.webhooks.store') }}" class="space-y-2">
                 @csrf
-                <input name="name" required placeholder="اسم النقطة (مثال: نظام المحاسبة)" class="w-full text-xs p-2 border rounded-lg">
+                <input name="name" required placeholder="{{ t('اسم النقطة (مثال: نظام المحاسبة)') }}" class="w-full text-xs p-2 border rounded-lg">
                 <input name="url" required type="url" placeholder="https://example.com/hooks/watheeq" class="w-full text-xs p-2 border rounded-lg" dir="ltr">
-                <input name="secret" required minlength="24" placeholder="سر التوقيع (24 حرفاً على الأقل)" class="w-full text-xs p-2 border rounded-lg" dir="ltr">
+                <input name="secret" required minlength="24" placeholder="{{ t('سر التوقيع (24 حرفاً على الأقل)') }}" class="w-full text-xs p-2 border rounded-lg" dir="ltr">
                 <div class="border rounded-lg p-2 max-h-40 overflow-y-auto space-y-1">
-                    <div class="text-[10px] font-bold text-gray-500 mb-1">الأحداث المشتركة (اتركها فارغة للكل)</div>
+                    <div class="text-[10px] font-bold text-gray-500 mb-1">{{ t('الأحداث المشتركة (اتركها فارغة للكل)') }}</div>
                     @foreach($events as $key => $label)
                         <label class="flex items-center gap-2 text-[11px] text-gray-700">
                             <input type="checkbox" name="events[]" value="{{ $key }}" class="rounded">
@@ -128,7 +128,7 @@
                         </label>
                     @endforeach
                 </div>
-                <button type="submit" class="w-full py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">حفظ النقطة</button>
+                <button type="submit" class="w-full py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">{{ t('حفظ النقطة') }}</button>
             </form>
         </div>
     </div>

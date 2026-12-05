@@ -1,0 +1,40 @@
+<?php
+
+/**
+ * §16-02 — instalment vouchers and the customer/supplier card.
+ */
+return [
+    'سند الأقساط (Installment Voucher)' => 'Instalment voucher',
+    'جدولة أقساط الفواتير والذمم المالية ومتابعة استحقاقاتها الشهرية والسنوية (6_5_1i.php)' => 'Schedule invoice and receivable instalments and track their monthly and annual due dates',
+    'حفظ السند' => 'Save the voucher',
+    'الفواتير:' => 'Invoices:',
+    '(اختياري) ربط بفاتورة' => '(optional) link to an invoice',
+    'المجموع:' => 'Total:',
+    'التكرار:' => 'Frequency:',
+    'التكرار شهري' => 'Monthly',
+    'أسبوعي' => 'Weekly',
+    'سنوي' => 'Annual',
+    'عدد الأقساط:' => 'Number of instalments:',
+    'توليد' => 'Generate',
+    'مبلغ القسط الموحد:' => 'Uniform instalment amount:',
+    'جدول الأقساط وتواريخ الاستحقاق' => 'Instalment schedule and due dates',
+    'إضافة قسط' => 'Add an instalment',
+    'ملاحظات وشروط سداد الأقساط...' => 'Notes and instalment payment terms...',
+    'حفظ البطاقة' => 'Save the card',
+    'سجل الذمم والحسابات' => 'Receivables and accounts register',
+    'تعريف' => 'Definition',
+    '1. البيانات التعريفية الأساسية' => '1. Core identification data',
+    'رمز / كود الحساب:' => 'Account code:',
+    'الاسم التجاري / اسم العميل الكامل:' => 'Trade name / customer full name:',
+    'الرقم الضريبي / الوطني:' => 'Tax / national number:',
+    '2. معلومات الاتصال والموقع الجغرافي' => '2. Contact and location information',
+    'رقم الهاتف الأرضي / المباشر:' => 'Landline / direct number:',
+    'البريد الإلكتروني الرسمي:' => 'Official email:',
+    'المدينة والمنطقة:' => 'City and area:',
+    '3. الضبط الائتماني والسياسات المالية' => '3. Credit control and financial policies',
+    'سقف حد الدين الائتماني (Credit Limit):' => 'Credit limit:',
+    'فترة السماح بالسداد (بالأيام):' => 'Payment grace period (days):',
+    'مثال: شركة النماء للاستيراد والتصدير' => 'e.g. Al-Namaa Import and Export Co.',
+    'مثال: 1004829103' => 'e.g. 1004829103',
+    'عمان - شارع مكة - مجمع 42' => 'Amman - Mecca Street - Complex 42',
+];

@@ -365,7 +365,7 @@
         <form method="POST" action="{{ route('erp.taxes.settings') }}" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">
             @csrf
             <div class="border-b pb-3">
-                <h3 class="font-bold text-sm text-[#1F2E4A]">بيانات وإعدادات الملف الضريبي للمنشأة</h3>
+                <h3 class="font-bold text-sm text-[#1F2E4A]">{{ t('بيانات وإعدادات الملف الضريبي للمنشأة') }}</h3>
                 <p class="text-xs text-gray-500">{{ t('المعلومات المعتمدة في ترويسة الفواتير والإقرارات الضريبية الرسمية') }}</p>
             </div>
 

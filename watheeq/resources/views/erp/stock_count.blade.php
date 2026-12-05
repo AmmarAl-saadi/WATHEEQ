@@ -12,18 +12,18 @@
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3 no-print">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">إدارة المستودعات</span>
-                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">الجرد الدوري والسنوي</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('إدارة المستودعات') }}</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('الجرد الدوري والسنوي') }}</span>
                 </div>
-                <h1 class="text-base font-black text-gray-900 mt-1">مطابقة وتسوية الجرد الفعلي للمستودع</h1>
-                <p class="text-[11px] text-gray-500">امسح المواد بجهاز الباركود أو كاميرا الهاتف لجرد الكميات تلقائياً وتوليد الفروقات آلياً</p>
+                <h1 class="text-base font-black text-gray-900 mt-1">{{ t('مطابقة وتسوية الجرد الفعلي للمستودع') }}</h1>
+                <p class="text-[11px] text-gray-500">{{ t('امسح المواد بجهاز الباركود أو كاميرا الهاتف لجرد الكميات تلقائياً وتوليد الفروقات آلياً') }}</p>
             </div>
             <div class="flex gap-2">
                 <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    اعتماد الجرد وتوليد سند التسوية
+                    {{ t('اعتماد الجرد وتوليد سند التسوية') }}
                 </button>
                 <button type="button" onclick="window.print()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    طباعة نموذج الجرد (A4)
+                    {{ t('طباعة نموذج الجرد (A4)') }}
                 </button>
             </div>
         </div>
@@ -32,13 +32,13 @@
         <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-200/80 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 no-print">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span class="text-xs font-bold text-[#1F2E4A]">قارئ رمز QR والباركود للجرد الفعلي المباشر:</span>
+                <span class="text-xs font-bold text-[#1F2E4A]">{{ t('قارئ رمز QR والباركود للجرد الفعلي المباشر:') }}</span>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto flex-1 sm:max-w-md">
                 <input 
                     type="text" 
                     id="stockBarcodeInput" 
-                    placeholder="امسح باركود أو QR المادة لجردها وزيادة كميتها تلقائياً..." 
+                    placeholder="{{ t('امسح باركود أو QR المادة لجردها وزيادة كميتها تلقائياً...') }}" 
                     class="w-full bg-white border border-blue-300 rounded-lg px-3 py-1.5 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] shadow-inner"
                     autocomplete="off"
                 >
@@ -46,17 +46,17 @@
                     type="button" 
                     onclick="openStockCameraModal()" 
                     class="px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-bold whitespace-nowrap transition"
-                    title="مسح بواسطة كاميرا الجهاز"
+                    title="{{ t('مسح بواسطة كاميرا الجهاز') }}"
                 >
-                    كاميرا
+                    {{ t('كاميرا') }}
                 </button>
                 <button 
                     type="button" 
                     onclick="document.getElementById('testStockQrModal').classList.remove('hidden')" 
                     class="px-2.5 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-xs font-bold whitespace-nowrap transition"
-                    title="أكواد تجريبية للشاشة"
+                    title="{{ t('أكواد تجريبية للشاشة') }}"
                 >
-                    أكواد للتجربة
+                    {{ t('أكواد للتجربة') }}
                 </button>
             </div>
         </div>
@@ -64,7 +64,7 @@
         <!-- Inventory Count Table -->
         <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="p-3 border-b bg-gray-50 flex justify-between items-center">
-                <h2 class="font-bold text-gray-800">بيانات الجرد الفعلي للأصناف</h2>
+                <h2 class="font-bold text-gray-800">{{ t('بيانات الجرد الفعلي للأصناف') }}</h2>
                 <span class="font-mono text-gray-500">المستودع: الرئيسي - عمان | التاريخ: {{ date('Y-m-d') }}</span>
             </div>
 
@@ -72,12 +72,12 @@
                 <table class="w-full text-right text-xs">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
-                            <th class="py-2.5 px-3">كود الصنف</th>
-                            <th class="py-2.5 px-3">اسم المادة / الصنف</th>
-                            <th class="py-2.5 px-3">الوحدة</th>
-                            <th class="py-2.5 px-3 text-center font-mono">الرصيد الدفتري (بالنظام)</th>
-                            <th class="py-2.5 px-3 text-center font-mono w-36">الكمية الفعلية المجرودة</th>
-                            <th class="py-2.5 px-3 text-center font-mono">فارق الجرد</th>
+                            <th class="py-2.5 px-3">{{ t('كود الصنف') }}</th>
+                            <th class="py-2.5 px-3">{{ t('اسم المادة / الصنف') }}</th>
+                            <th class="py-2.5 px-3">{{ t('الوحدة') }}</th>
+                            <th class="py-2.5 px-3 text-center font-mono">{{ t('الرصيد الدفتري (بالنظام)') }}</th>
+                            <th class="py-2.5 px-3 text-center font-mono w-36">{{ t('الكمية الفعلية المجرودة') }}</th>
+                            <th class="py-2.5 px-3 text-center font-mono">{{ t('فارق الجرد') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium">
@@ -99,7 +99,7 @@
                                     >
                                 </td>
                                 <td class="py-2.5 px-3 text-center font-mono font-bold text-gray-400" id="diff_{{ $p->id }}">
-                                    0 (مطابق)
+                                    {{ t('0 (مطابق)') }}
                                 </td>
                             </tr>
                         @endforeach
@@ -117,10 +117,10 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
         <div class="flex justify-between items-center border-b pb-3">
             <div>
-                <h4 class="font-bold text-sm text-[#1F2E4A]">أكواد QR والباركود لاختبار جرد المستودع</h4>
-                <p class="text-xs text-gray-500">امسح الكود بقارئ الباركود أو انقر على الزر لتجربة مطابقة وجرد الصنف فورياً</p>
+                <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('أكواد QR والباركود لاختبار جرد المستودع') }}</h4>
+                <p class="text-xs text-gray-500">{{ t('امسح الكود بقارئ الباركود أو انقر على الزر لتجربة مطابقة وجرد الصنف فورياً') }}</p>
             </div>
-            <button type="button" onclick="document.getElementById('testStockQrModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">[إغلاق]</button>
+            <button type="button" onclick="document.getElementById('testStockQrModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @foreach($products as $p)
@@ -131,7 +131,7 @@
                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data={{ urlencode($p->barcode ?? $p->code) }}" alt="QR" class="w-24 h-24">
                     </div>
                     <button type="button" onclick="simulateStockScan('{{ $p->barcode ?? $p->code }}')" class="w-full py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-xs font-bold transition">
-                        تجربة المسح الآن
+                        {{ t('تجربة المسح الآن') }}
                     </button>
                 </div>
             @endforeach
@@ -143,15 +143,15 @@
 <div id="stockCameraModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl" dir="rtl">
         <div class="flex justify-between items-center border-b pb-3">
-            <h4 class="font-bold text-sm text-[#1F2E4A]">قارئ الكاميرا المباشر لجرد المخزون</h4>
-            <button type="button" onclick="closeStockCameraModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">[إغلاق]</button>
+            <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('قارئ الكاميرا المباشر لجرد المخزون') }}</h4>
+            <button type="button" onclick="closeStockCameraModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
         </div>
-        <p class="text-xs text-gray-600">وجّه كاميرا الهاتف أو الجهاز نحو الباركود أو رمز الـ QR على المنتج:</p>
+        <p class="text-xs text-gray-600">{{ t('وجّه كاميرا الهاتف أو الجهاز نحو الباركود أو رمز الـ QR على المنتج:') }}</p>
         <div class="bg-black rounded-xl overflow-hidden min-h-[250px] flex items-center justify-center border-2 border-[#1F2E4A] p-1">
             <div id="stockCameraVideo" class="w-full"></div>
         </div>
         <button type="button" onclick="closeStockCameraModal()" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg text-xs">
-            إيقاف الكاميرا
+            {{ t('إيقاف الكاميرا') }}
         </button>
     </div>
 </div>

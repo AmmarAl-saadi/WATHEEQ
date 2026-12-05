@@ -12,25 +12,25 @@
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" id="btnSubmitJournal" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    ترحيل واعتماد القيد
+                    {{ t('ترحيل واعتماد القيد') }}
                 </button>
                 <button type="button" onclick="window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    طباعة السند
+                    {{ t('طباعة السند') }}
                 </button>
                 <a href="{{ route('erp.journals.editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    جديد
+                    {{ t('جديد') }}
                 </a>
                 <a href="{{ route('erp.accounts') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    دفتر القيود اليومية
+                    {{ t('دفتر القيود اليومية') }}
                 </a>
             </div>
 
             <div class="flex items-center gap-3">
                 <span id="balanceBadge" class="px-2.5 py-1 bg-rose-500 text-white font-bold rounded text-[11px]">
-                    غير متوازن
+                    {{ t('غير متوازن') }}
                 </span>
                 <span class="font-bold text-gray-700 text-sm">
-                    سند قيد محاسبي مزدوج (Journal Entry)
+                    {{ t('سند قيد محاسبي مزدوج (Journal Entry)') }}
                 </span>
             </div>
         </div>
@@ -39,18 +39,18 @@
         <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2.5">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">رقم السند:</span>
+                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('رقم السند:') }}</span>
                     <input type="text" name="entry_no" value="JV-{{ date('Y') }}-{{ sprintf('%04d', $nextEntryNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">تاريخه:</span>
+                    <span class="w-16 font-bold text-gray-600 text-left">{{ t('تاريخه:') }}</span>
                     <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
                 </div>
 
                 <div class="md:col-span-6 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">البيان والشرح العام:</span>
-                    <input type="text" name="narration" required placeholder="مثال: إثبات إيجار المقر، تسوية الرواتب، قيد تسوية بنكية..." class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-medium text-gray-800">
+                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('البيان والشرح العام:') }}</span>
+                    <input type="text" name="narration" required placeholder="{{ t('مثال: إثبات إيجار المقر، تسوية الرواتب، قيد تسوية بنكية...') }}" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-medium text-gray-800">
                 </div>
             </div>
         </div>
@@ -62,12 +62,12 @@
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2.5 px-2 text-center w-8">#</th>
-                            <th class="py-2.5 px-3 min-w-[220px]">اسم الحساب في الدليل</th>
-                            <th class="py-2.5 px-3 min-w-[200px]">البيان / الشرح التفصيلي للسطر</th>
-                            <th class="py-2.5 px-3 w-44">مركز التكلفة (المشروع)</th>
-                            <th class="py-2.5 px-3 w-32 text-left font-mono">مدين (Debit)</th>
-                            <th class="py-2.5 px-3 w-32 text-left font-mono">دائن (Credit)</th>
-                            <th class="py-2.5 px-2 text-center w-10">حذف</th>
+                            <th class="py-2.5 px-3 min-w-[220px]">{{ t('اسم الحساب في الدليل') }}</th>
+                            <th class="py-2.5 px-3 min-w-[200px]">{{ t('البيان / الشرح التفصيلي للسطر') }}</th>
+                            <th class="py-2.5 px-3 w-44">{{ t('مركز التكلفة (المشروع)') }}</th>
+                            <th class="py-2.5 px-3 w-32 text-left font-mono">{{ t('مدين (Debit)') }}</th>
+                            <th class="py-2.5 px-3 w-32 text-left font-mono">{{ t('دائن (Credit)') }}</th>
+                            <th class="py-2.5 px-2 text-center w-10">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium" id="jvRows">
@@ -82,11 +82,11 @@
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="text" name="lines[0][description]" value="إثبات مصاريف تشغيلية" placeholder="شرح السطر..." class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                                <input type="text" name="lines[0][description]" value="إثبات مصاريف تشغيلية" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                             </td>
                             <td class="py-2 px-2">
                                 <select name="lines[0][cost_center_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                                    <option value="">بدون مركز تكلفة</option>
+                                    <option value="">{{ t('بدون مركز تكلفة') }}</option>
                                     @foreach($costCenters as $cc)
                                         <option value="{{ $cc->id }}">{{ $cc->name }}</option>
                                     @endforeach
@@ -114,11 +114,11 @@
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="text" name="lines[1][description]" value="صرف نقد من الصندوق الرئيسي" placeholder="شرح السطر..." class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                                <input type="text" name="lines[1][description]" value="صرف نقد من الصندوق الرئيسي" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                             </td>
                             <td class="py-2 px-2">
                                 <select name="lines[1][cost_center_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                                    <option value="">بدون مركز تكلفة</option>
+                                    <option value="">{{ t('بدون مركز تكلفة') }}</option>
                                     @foreach($costCenters as $cc)
                                         <option value="{{ $cc->id }}">{{ $cc->name }}</option>
                                     @endforeach
@@ -140,9 +140,9 @@
 
             <div class="p-2 border-t border-gray-200 bg-gray-50 flex justify-between items-center no-print">
                 <button type="button" onclick="addJvRow()" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-xs font-bold transition">
-                    + إضافة طرف قيد جديد
+                    {{ t('+ إضافة طرف قيد جديد') }}
                 </button>
-                <span class="text-xs text-gray-500 font-mono">عدد الأطراف: <span id="jvRowsCount" class="font-bold text-gray-800">2</span></span>
+                <span class="text-xs text-gray-500 font-mono">{{ t('عدد الأطراف:') }} <span id="jvRowsCount" class="font-bold text-gray-800">2</span></span>
             </div>
         </div>
 
@@ -150,16 +150,16 @@
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
                 <div class="bg-gray-50 p-3 rounded-xl border flex justify-between items-center">
-                    <span class="font-bold text-gray-600">إجمالي المدين (Debit):</span>
+                    <span class="font-bold text-gray-600">{{ t('إجمالي المدين (Debit):') }}</span>
                     <span class="font-black text-base text-emerald-800" id="totalDebitDisp">500.00 {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="bg-gray-50 p-3 rounded-xl border flex justify-between items-center">
-                    <span class="font-bold text-gray-600">إجمالي الدائن (Credit):</span>
+                    <span class="font-bold text-gray-600">{{ t('إجمالي الدائن (Credit):') }}</span>
                     <span class="font-black text-base text-rose-800" id="totalCreditDisp">500.00 {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="bg-[#1F2E4A]/10 p-3 rounded-xl border border-[#1F2E4A]/30 flex justify-between items-center">
-                    <span class="font-bold text-[#1F2E4A]">الفارق والتوازن (Diff):</span>
-                    <span class="font-black text-base text-[#1F2E4A]" id="diffDisp">0.00 (متوازن تماماً)</span>
+                    <span class="font-bold text-[#1F2E4A]">{{ t('الفارق والتوازن (Diff):') }}</span>
+                    <span class="font-black text-base text-[#1F2E4A]" id="diffDisp">{{ t('0.00 (متوازن تماماً)') }}</span>
                 </div>
             </div>
         </div>
@@ -184,7 +184,7 @@
             accOptions += `<option value="${a.id}">[${a.code}] ${a.name}</option>`;
         });
 
-        let ccOptions = '<option value="">بدون مركز تكلفة</option>';
+        let ccOptions = '<option value="">{{ t('بدون مركز تكلفة') }}</option>';
         costCentersData.forEach(c => {
             ccOptions += `<option value="${c.id}">${c.name}</option>`;
         });
@@ -197,7 +197,7 @@
                 </select>
             </td>
             <td class="py-2 px-2">
-                <input type="text" name="lines[${jvIndex}][description]" placeholder="شرح السطر..." class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                <input type="text" name="lines[${jvIndex}][description]" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
             </td>
             <td class="py-2 px-2">
                 <select name="lines[${jvIndex}][cost_center_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">

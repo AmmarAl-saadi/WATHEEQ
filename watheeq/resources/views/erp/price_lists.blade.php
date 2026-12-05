@@ -9,18 +9,18 @@
     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3 no-print">
         <div>
             <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">المخزون والتسعير</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">فئات أسعار البيع والتكلفة</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('المخزون والتسعير') }}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('فئات أسعار البيع والتكلفة') }}</span>
             </div>
-            <h1 class="text-base font-black text-gray-900 mt-1">تعديل أسعار بيع وتكلفة الأصناف الجماعي</h1>
-            <p class="text-[11px] text-gray-500">تطبيق نسب مئوية لرفع أو خفض أسعار البيع والتكلفة على مستودعات المنشأة</p>
+            <h1 class="text-base font-black text-gray-900 mt-1">{{ t('تعديل أسعار بيع وتكلفة الأصناف الجماعي') }}</h1>
+            <p class="text-[11px] text-gray-500">{{ t('تطبيق نسب مئوية لرفع أو خفض أسعار البيع والتكلفة على مستودعات المنشأة') }}</p>
         </div>
         <div class="flex gap-2">
             <button onclick="document.getElementById('bulkPriceModal').classList.remove('hidden')" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                + تعديل أسعار جماعي بنسبة %
+                {{ t('+ تعديل أسعار جماعي بنسبة %') }}
             </button>
             <a href="{{ route('erp.products') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                سجل المستودعات
+                {{ t('سجل المستودعات') }}
             </a>
         </div>
     </div>
@@ -28,7 +28,7 @@
     <!-- Products Pricing Table -->
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="p-3 border-b bg-gray-50 flex justify-between items-center">
-            <h2 class="font-bold text-gray-800">قائمة تسعير وهوامش ربح الأصناف</h2>
+            <h2 class="font-bold text-gray-800">{{ t('قائمة تسعير وهوامش ربح الأصناف') }}</h2>
             <span class="font-mono text-gray-500">العدد: {{ count($products) }} صنف</span>
         </div>
 
@@ -36,12 +36,12 @@
             <table class="w-full text-right text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                     <tr>
-                        <th class="py-2.5 px-3">كود الصنف</th>
-                        <th class="py-2.5 px-3">اسم المادة</th>
-                        <th class="py-2.5 px-3">المستودع</th>
-                        <th class="py-2.5 px-3 text-left font-mono">سعر التكلفة الحالي</th>
-                        <th class="py-2.5 px-3 text-left font-mono">سعر البيع الافتراضي</th>
-                        <th class="py-2.5 px-3 text-left font-mono">هامش الربح المتوقع</th>
+                        <th class="py-2.5 px-3">{{ t('كود الصنف') }}</th>
+                        <th class="py-2.5 px-3">{{ t('اسم المادة') }}</th>
+                        <th class="py-2.5 px-3">{{ t('المستودع') }}</th>
+                        <th class="py-2.5 px-3 text-left font-mono">{{ t('سعر التكلفة الحالي') }}</th>
+                        <th class="py-2.5 px-3 text-left font-mono">{{ t('سعر البيع الافتراضي') }}</th>
+                        <th class="py-2.5 px-3 text-left font-mono">{{ t('هامش الربح المتوقع') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 font-medium">
@@ -72,37 +72,37 @@
 <div id="bulkPriceModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
         <div class="flex justify-between items-center border-b pb-3 mb-4">
-            <h3 class="text-base font-black text-gray-800">تعديل جماعي لأسعار البيع أو التكلفة</h3>
-            <button onclick="document.getElementById('bulkPriceModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-sm">إغلاق [x]</button>
+            <h3 class="text-base font-black text-gray-800">{{ t('تعديل جماعي لأسعار البيع أو التكلفة') }}</h3>
+            <button onclick="document.getElementById('bulkPriceModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-sm">{{ t('إغلاق [x]') }}</button>
         </div>
 
         <form method="POST" action="{{ route('erp.price_lists.update') }}" class="space-y-3 text-xs">
             @csrf
             <div>
-                <label class="block font-bold text-gray-700 mb-1">الهدف المراد تعديله</label>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('الهدف المراد تعديله') }}</label>
                 <select name="target" class="w-full border rounded-lg p-2 font-bold">
-                    <option value="sale_price">أسعار البيع للمستهلك (سعر البيع)</option>
-                    <option value="cost_price">أسعار التكلفة والمشتريات</option>
+                    <option value="sale_price">{{ t('أسعار البيع للمستهلك (سعر البيع)') }}</option>
+                    <option value="cost_price">{{ t('أسعار التكلفة والمشتريات') }}</option>
                 </select>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-bold text-gray-700 mb-1">نوع الحركة</label>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('نوع الحركة') }}</label>
                     <select name="type" class="w-full border rounded-lg p-2 font-bold">
-                        <option value="increase">زيادة (+)</option>
-                        <option value="decrease">تخفيض (-)</option>
+                        <option value="increase">{{ t('زيادة (+)') }}</option>
+                        <option value="decrease">{{ t('تخفيض (-)') }}</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block font-bold text-gray-700 mb-1">النسبة المئوية %</label>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('النسبة المئوية %') }}</label>
                     <input type="number" step="0.5" name="percentage" value="5.0" required class="w-full border rounded-lg p-2 font-mono font-bold">
                 </div>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">
-                <button type="button" onclick="document.getElementById('bulkPriceModal').classList.add('hidden')" class="px-4 py-2 border rounded-xl font-bold">إلغاء</button>
-                <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl font-bold">تطبيق التعديل الجماعي</button>
+                <button type="button" onclick="document.getElementById('bulkPriceModal').classList.add('hidden')" class="px-4 py-2 border rounded-xl font-bold">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl font-bold">{{ t('تطبيق التعديل الجماعي') }}</button>
             </div>
         </form>
     </div>

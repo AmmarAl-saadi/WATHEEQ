@@ -95,7 +95,7 @@
                     value="{{ old('login') }}" 
                     required 
                     autofocus
-                    placeholder="مثال: admin أو cashier"
+                    placeholder="{{ t('مثال: admin أو cashier') }}"
                     class="w-full px-3.5 py-2.5 text-xs bg-white border border-[#CED4DA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] focus:border-transparent font-sans font-bold transition shadow-sm"
                 >
             </div>

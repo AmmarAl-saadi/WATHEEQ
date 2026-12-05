@@ -11,14 +11,14 @@
             <div class="flex justify-between items-center text-xs">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="font-bold text-[#1F2E4A]">قارئ رمز QR والباركود نشط وجاهز (HID Auto-Wedge)</span>
+                    <span class="font-bold text-[#1F2E4A]">{{ t('قارئ رمز QR والباركود نشط وجاهز (HID Auto-Wedge)') }}</span>
                 </div>
                 <div class="flex gap-2">
                     <button type="button" onclick="openCameraScannerModal()" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg text-[11px] border transition">
-                        مسح بكاميرا الجهاز
+                        {{ t('مسح بكاميرا الجهاز') }}
                     </button>
                     <button type="button" onclick="document.getElementById('testQrModal').classList.remove('hidden')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-[#1F2E4A] font-bold rounded-lg text-[11px] border border-blue-200 transition">
-                        أكواد QR للتجربة
+                        {{ t('أكواد QR للتجربة') }}
                     </button>
                 </div>
             </div>
@@ -28,15 +28,15 @@
                         type="text" 
                         id="barcodeInput" 
                         autofocus 
-                        placeholder="امسح رمز QR أو الباركود بجهاز القارئ (Scanner) أو اكتب واضغط Enter..."
+                        placeholder="{{ t('امسح رمز QR أو الباركود بجهاز القارئ (Scanner) أو اكتب واضغط Enter...') }}"
                         class="w-full pr-4 pl-4 py-2.5 text-xs bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1F2E4A] font-mono font-bold"
                     >
                 </div>
                 <div class="flex gap-2 w-full sm:w-auto">
                     <select id="categoryFilter" onchange="filterProducts()" class="text-xs p-2.5 border rounded-lg bg-gray-50 font-semibold">
-                        <option value="all">جميع الأقسام</option>
-                        <option value="أجهزة ومعدات">أجهزة ومعدات</option>
-                        <option value="شبكات وتمديدات">شبكات وتمديدات</option>
+                        <option value="all">{{ t('جميع الأقسام') }}</option>
+                        <option value="أجهزة ومعدات">{{ t('أجهزة ومعدات') }}</option>
+                        <option value="شبكات وتمديدات">{{ t('شبكات وتمديدات') }}</option>
                     </select>
                 </div>
             </div>
@@ -77,12 +77,12 @@
             <div class="flex items-center gap-2">
                 <span class="text-lg"></span>
                 <div>
-                    <h3 class="text-xs font-bold text-[#1F2E4A]">فاتورة كاشير نقطة البيع</h3>
-                    <p class="text-[10px] text-gray-500">الوردية النشطة • كاشير: م. العلي</p>
+                    <h3 class="text-xs font-bold text-[#1F2E4A]">{{ t('فاتورة كاشير نقطة البيع') }}</h3>
+                    <p class="text-[10px] text-gray-500">{{ t('الوردية النشطة • كاشير: م. العلي') }}</p>
                 </div>
             </div>
             <button type="button" onclick="clearCart()" class="text-xs text-red-600 hover:underline font-bold">
-                تفريغ السلة
+                {{ t('تفريغ السلة') }}
             </button>
         </div>
 
@@ -91,8 +91,8 @@
             <!-- Dynamically populated via JS -->
             <div id="emptyCartNotice" class="h-full flex flex-col items-center justify-center text-gray-400 text-center py-16">
                 <span class="text-4xl mb-2"></span>
-                <p class="text-xs font-bold">سلة الكاشير فارغة</p>
-                <p class="text-[11px] text-gray-400 mt-1">امسح باركود أو اضغط على صنف لإضافته فوراً</p>
+                <p class="text-xs font-bold">{{ t('سلة الكاشير فارغة') }}</p>
+                <p class="text-[11px] text-gray-400 mt-1">{{ t('امسح باركود أو اضغط على صنف لإضافته فوراً') }}</p>
             </div>
         </div>
 
@@ -100,7 +100,7 @@
         <div class="p-4 bg-[#CED4DA] border-t border-gray-200 space-y-3 rounded-b-xl">
             <div class="space-y-1.5 text-xs">
                 <div class="flex justify-between text-gray-600">
-                    <span>المجموع الصافي:</span>
+                    <span>{{ t('المجموع الصافي:') }}</span>
                     <span id="subtotalDisplay" class="font-mono font-bold">0.00 {{ $tenant->currency }}</span>
                 </div>
                 <div class="flex justify-between text-gray-600">
@@ -108,7 +108,7 @@
                     <span id="taxDisplay" class="font-mono font-bold">0.00 {{ $tenant->currency }}</span>
                 </div>
                 <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t border-gray-300">
-                    <span>المبلغ المستحق:</span>
+                    <span>{{ t('المبلغ المستحق:') }}</span>
                     <span id="grandTotalDisplay" class="font-mono">0.00 {{ $tenant->currency }}</span>
                 </div>
             </div>
@@ -133,7 +133,7 @@
                         disabled 
                         class="py-3 px-3 bg-[#1F2E4A] hover:bg-[#243b2a] disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5 transition"
                     >
-                        <span></span> دفع نقدي (كاش)
+                        <span></span> {{ t('دفع نقدي (كاش)') }}
                     </button>
                     <button 
                         type="button" 
@@ -142,7 +142,7 @@
                         disabled 
                         class="py-3 px-3 bg-[#1F2E4A] hover:bg-[#343A40] disabled:opacity-40 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-1.5 transition"
                     >
-                        <span></span> دفع ببطاقة (فيزا)
+                        <span></span> {{ t('دفع ببطاقة (فيزا)') }}
                     </button>
                 </div>
             </form>
@@ -157,7 +157,7 @@
             <h4 class="font-bold text-sm text-[#1F2E4A]">{{ $tenant->name }}</h4>
             <p class="text-[10px] text-gray-500">{{ $tenant->address }}</p>
             <p class="text-[10px] text-gray-600 font-mono">الرقم الضريبي: {{ $tenant->tax_number }}</p>
-            <span class="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-[10px] font-bold rounded">إيصال كاشير ضريبي رسمي</span>
+            <span class="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-[10px] font-bold rounded">{{ t('إيصال كاشير ضريبي رسمي') }}</span>
         </div>
 
         <div id="receiptItemsContainer" class="text-xs space-y-1 font-mono">
@@ -166,18 +166,18 @@
 
         <div class="pt-2 border-t border-dashed border-gray-400 space-y-1 text-xs">
             <div class="flex justify-between font-bold">
-                <span>المبلغ الإجمالي:</span>
+                <span>{{ t('المبلغ الإجمالي:') }}</span>
                 <span id="receiptGrandTotal" class="font-black text-[#1F2E4A]"></span>
             </div>
             <div class="flex justify-between text-[10px] text-gray-500">
-                <span>طريقة الدفع:</span>
+                <span>{{ t('طريقة الدفع:') }}</span>
                 <span id="receiptMethod"></span>
             </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t no-print">
-            <button type="button" onclick="closeReceiptModal()" class="px-3 py-1.5 bg-gray-100 text-xs font-bold rounded-lg">إغلاق</button>
-            <button type="button" onclick="watheeqPrint('printablePosReceipt', 'thermal')" class="px-4 py-1.5 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg shadow">طباعة الإيصال</button>
+            <button type="button" onclick="closeReceiptModal()" class="px-3 py-1.5 bg-gray-100 text-xs font-bold rounded-lg">{{ t('إغلاق') }}</button>
+            <button type="button" onclick="watheeqPrint('printablePosReceipt', 'thermal')" class="px-4 py-1.5 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg shadow">{{ t('طباعة الإيصال') }}</button>
         </div>
     </div>
 </div>
@@ -186,15 +186,15 @@
 <div id="cameraScannerModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl" dir="rtl">
         <div class="flex justify-between items-center border-b pb-2">
-            <h4 class="font-bold text-sm text-[#1F2E4A]">مسح رمز QR أو الباركود بكاميرا الجهاز</h4>
-            <button type="button" onclick="closeCameraScannerModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">[إغلاق]</button>
+            <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('مسح رمز QR أو الباركود بكاميرا الجهاز') }}</h4>
+            <button type="button" onclick="closeCameraScannerModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
         </div>
         <div class="bg-black rounded-xl overflow-hidden min-h-[250px] flex items-center justify-center p-1">
             <div id="cameraVideo" class="w-full"></div>
         </div>
-        <p class="text-[11px] text-gray-500 text-center">وجّه الكاميرا نحو باركود أو رمز QR الصنف، وسيتم إدراجه تلقائياً في السلة فور قراءته.</p>
+        <p class="text-[11px] text-gray-500 text-center">{{ t('وجّه الكاميرا نحو باركود أو رمز QR الصنف، وسيتم إدراجه تلقائياً في السلة فور قراءته.') }}</p>
         <div class="flex justify-end pt-2 border-t">
-            <button type="button" onclick="closeCameraScannerModal()" class="px-4 py-1.5 bg-gray-100 font-bold text-xs rounded-xl">إلغاء</button>
+            <button type="button" onclick="closeCameraScannerModal()" class="px-4 py-1.5 bg-gray-100 font-bold text-xs rounded-xl">{{ t('إلغاء') }}</button>
         </div>
     </div>
 </div>
@@ -204,10 +204,10 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
         <div class="flex justify-between items-center border-b pb-3">
             <div>
-                <h4 class="font-bold text-sm text-[#1F2E4A]">أكواد QR والباركود لاختبار القارئ المباشر</h4>
-                <p class="text-xs text-gray-500">وجّه قارئ الباركود أو الـ QR نحو الشاشة لتجربة الإضافة التلقائية الفورية</p>
+                <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('أكواد QR والباركود لاختبار القارئ المباشر') }}</h4>
+                <p class="text-xs text-gray-500">{{ t('وجّه قارئ الباركود أو الـ QR نحو الشاشة لتجربة الإضافة التلقائية الفورية') }}</p>
             </div>
-            <button type="button" onclick="document.getElementById('testQrModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">[إغلاق]</button>
+            <button type="button" onclick="document.getElementById('testQrModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @foreach($products as $p)
@@ -217,7 +217,7 @@
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data={{ urlencode($p->barcode ?: $p->code) }}" alt="QR Code" class="w-28 h-28 bg-white p-2 rounded-lg border shadow-sm">
                 <span class="text-xs font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}</span>
                 <button type="button" onclick="simulateScan('{{ $p->barcode ?: $p->code }}')" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-[11px] font-bold rounded-lg transition">
-                    محاكاة المسح الآن
+                    {{ t('محاكاة المسح الآن') }}
                 </button>
             </div>
             @endforeach
@@ -314,7 +314,7 @@
         if (cart.length === 0) {
             container.innerHTML = `
                 <div id="emptyCartNotice" class="h-full flex flex-col items-center justify-center text-gray-400 text-center py-16">
-                    <p class="text-xs font-bold text-gray-600">سلة الكاشير فارغة</p>
+                    <p class="text-xs font-bold text-gray-600">{{ t('سلة الكاشير فارغة') }}</p>
                     <p class="text-[11px] text-gray-400 mt-1">امسح رمز QR أو الباركود أو اضغط على صنف لإضافته فوراً</p>
                 </div>
             `;

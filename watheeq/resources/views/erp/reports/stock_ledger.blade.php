@@ -88,7 +88,7 @@
                 <tr class="bg-[#1F2E4A] text-white">
                     <th class="p-2 border">{{ t('التاريخ') }}</th>
                     <th class="p-2 border">{{ t('رقم الحركة') }}</th>
-                    <th class="p-2 border">نوع الحركة</th>
+                    <th class="p-2 border">{{ t('نوع الحركة') }}</th>
                     <th class="p-2 border">{{ t('المستودع') }}</th>
                     <th class="p-2 border">{{ t('اسم الصنف') }}</th>
                     <th class="p-2 border">{{ t('الوحدة') }}</th>

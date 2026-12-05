@@ -44,7 +44,7 @@
             </div>
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('البنك المسحوب عليه:') }}</label>
-                <input type="text" placeholder="البنك العربي، بنك الإسكان..." class="w-full border rounded px-2.5 py-1">
+                <input type="text" placeholder="{{ t('البنك العربي، بنك الإسكان...') }}" class="w-full border rounded px-2.5 py-1">
             </div>
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('تاريخ الاستحقاق:') }}</label>
@@ -78,7 +78,7 @@
                     <th class="p-2 border">{{ t('المبلغ') }}</th>
                     <th class="p-2 border">{{ t('العملة') }}</th>
                     <th class="p-2 border">{{ t('الحالة') }}</th>
-                    <th class="p-2 border">ملاحظات</th>
+                    <th class="p-2 border">{{ t('ملاحظات') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 font-mono">

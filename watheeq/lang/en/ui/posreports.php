@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * §16-02 — POS invoice statement and bulk pricing.
+ */
+return [
+    'كشف فواتير نقاط البيع (POS Invoices Report)' => 'POS invoices report',
+    'طباعة الكشف' => 'Print the statement',
+    'نقطة البيع POS' => 'POS terminal',
+    'الكل (نقدي، ذمم، بطاقات، Jawwal Pay)' => 'All (cash, credit, cards, Jawwal Pay)',
+    'بطاقات ائتمان' => 'Credit cards',
+    'Jawwal Pay / محافظ إلكترونية' => 'Jawwal Pay / e-wallets',
+    'حالة الفاتورة:' => 'Invoice status:',
+    'مسددة بالكامل' => 'Fully paid',
+    'معلقة / بانتظار التحويل' => 'Pending / awaiting posting',
+    'إظهار تفاصيل الأصناف في السندات' => 'Show item details on the vouchers',
+    'إظهار اسم المستخدم / الكاشير' => 'Show the user / cashier name',
+    'التاريخ والوقت' => 'Date and time',
+    'نقطة البيع (Terminal)' => 'Terminal',
+    'الكاشير' => 'Cashier',
+    'العميل / الطاولة' => 'Customer / table',
+    'كاشير الصالة' => 'Hall cashier',
+    'مسددة' => 'Paid',
+    'لا توجد حركات فواتير معلقة حتى الآن' => 'No pending invoice transactions yet',
+    'المخزون والتسعير' => 'Inventory and pricing',
+    'فئات أسعار البيع والتكلفة' => 'Selling and cost price tiers',
+    'تعديل أسعار بيع وتكلفة الأصناف الجماعي' => 'Bulk adjustment of item selling and cost prices',
+    'تطبيق نسب مئوية لرفع أو خفض أسعار البيع والتكلفة على مستودعات المنشأة' => 'Apply percentage increases or decreases to selling and cost prices across the entity warehouses',
+    '+ تعديل أسعار جماعي بنسبة %' => '+ Bulk adjustment by percentage',
+    'سجل المستودعات' => 'Warehouse register',
+    'قائمة تسعير وهوامش ربح الأصناف' => 'Item pricing and profit margin list',
+    'سعر التكلفة الحالي' => 'Current cost price',
+    'سعر البيع الافتراضي' => 'Default selling price',
+    'هامش الربح المتوقع' => 'Expected profit margin',
+    'تعديل جماعي لأسعار البيع أو التكلفة' => 'Bulk adjustment of selling or cost prices',
+    'الهدف المراد تعديله' => 'Target to adjust',
+    'أسعار البيع للمستهلك (سعر البيع)' => 'Consumer selling prices',
+    'أسعار التكلفة والمشتريات' => 'Cost and purchase prices',
+    'زيادة (+)' => 'Increase (+)',
+    'تخفيض (-)' => 'Decrease (-)',
+    'النسبة المئوية %' => 'Percentage %',
+    'تطبيق التعديل الجماعي' => 'Apply the bulk adjustment',
+];
