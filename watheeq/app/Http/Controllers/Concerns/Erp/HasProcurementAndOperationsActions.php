@@ -278,22 +278,28 @@ trait HasProcurementAndOperationsActions
             'date' => 'required|date',
             'expense_account' => 'required|string',
             'cash_amount' => 'nullable|numeric|min:0',
+            'cheque_amount' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:500'
         ]);
 
-        $cash = (float)($request->input('cash_amount') ?? 0);
-        $chequeAmount = (float)($request->input('cheque_amount') ?? 0);
+        $cash = (float) ($request->input('cash_amount') ?? 0);
+        $chequeAmount = (float) ($request->input('cheque_amount') ?? 0);
         $totalAmount = $cash + $chequeAmount;
+
+        if ($totalAmount <= 0) {
+            return back()->withErrors(['cash_amount' => 'أدخل مبلغ الصرف (نقداً أو بشيك) قبل الحفظ.'])->withInput();
+        }
 
         DB::table('vouchers')->insert([
             'tenant_id' => (int) $this->getTenant()->id,
             'voucher_no' => $validated['voucher_no'],
             'type' => 'payment',
             'date' => $validated['date'],
-            'contact_id' => null,
-            'amount' => $totalAmount > 0 ? $totalAmount : 100,
+            'contact_name' => $validated['expense_account'],
+            'amount' => $totalAmount,
+            'currency' => 'JOD',
             'payment_type' => $chequeAmount > 0 ? 'cheque' : 'cash',
-            'status' => 'draft',
+            'document_status' => 'draft',
             'statement' => $validated['expense_account'] . ' - ' . ($validated['notes'] ?? 'سند صرف مصروفات'),
             'created_at' => now(),
             'updated_at' => now()

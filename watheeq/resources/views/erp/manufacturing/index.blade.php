@@ -12,7 +12,7 @@
 
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
         <h2 class="font-black text-sm text-[#1F2E4A] border-b pb-2 mb-4">{{ t('إنشاء أمر إنتاج / قائمة مواد جديدة') }}</h2>
-        <form method="POST" action="{{ route('erp.manufacturing.store') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs font-bold">
+        <form method="POST" action="{{ route('erp.manufacturing.bom.store') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs font-bold">
             @csrf
             <div>
                 <label class="block text-gray-700 mb-1">{{ t('كود BOM:') }}</label>

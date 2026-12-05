@@ -228,23 +228,57 @@ trait HasHrAndPayrollActions
 
     public function storeEmployeeEditor(Request $request)
     {
-        $data = $request->except(['_token', 'id']);
-        
+        // The employee card posts a fixed set of fields; anything else in the request
+        // must never reach the insert (an unknown key is a SQL error, not a warning).
+        $validated = $request->validate([
+            'id' => 'nullable|integer',
+            'emp_code' => 'required|string|max:32',
+            'name' => 'required|string|max:150',
+            'job_title' => 'required|string|max:120',
+            'basic_salary' => 'required|numeric|min:0',
+            'account_name' => 'nullable|string|max:150',
+            'department' => 'nullable|string|max:100',
+            'national_id' => 'nullable|string|max:32',
+            'birth_date' => 'nullable|date',
+            'hire_date' => 'nullable|date',
+            'social_security_no' => 'nullable|string|max:32',
+            'email' => 'nullable|email|max:150',
+            'mobile' => 'nullable|string|max:32',
+            'city' => 'nullable|string|max:80',
+            'nationality' => 'nullable|string|max:80',
+            'gender' => 'nullable|string|max:16',
+            'marital_status' => 'nullable|string|max:16',
+            'status' => 'nullable|string|max:24',
+            'work_nature' => 'nullable|string|max:80',
+            'is_resident' => 'nullable|in:0,1',
+            'notes' => 'nullable|string|max:1000',
+            'currency_code' => 'nullable|string|max:8',
+            'payment_method' => 'nullable|string|max:32',
+            'bank_name' => 'nullable|string|max:120',
+            'bank_account_no' => 'nullable|string|max:64',
+            'allowances' => 'nullable|numeric|min:0',
+            'deductions' => 'nullable|numeric|min:0',
+            'daily_salary' => 'nullable|numeric|min:0',
+            'hourly_rate' => 'nullable|numeric|min:0',
+            'overtime_hourly_rate' => 'nullable|numeric|min:0',
+            'sales_commission_pct' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        unset($validated['id']);
+        // hire_date is NOT NULL and the card offers it as optional, so default it.
+        $validated['hire_date'] = $validated['hire_date'] ?? now()->toDateString();
+        $validated['net_salary'] = ($validated['basic_salary'] ?? 0)
+            + ($validated['allowances'] ?? 0)
+            - ($validated['deductions'] ?? 0);
+        $validated['updated_at'] = now();
+
         if ($request->filled('id')) {
-            $data['updated_at'] = now();
-            DB::table('employees')->where('id', $request->id)->update($data);
+            DB::table('employees')->where('id', $request->id)->update($validated);
             $msg = 'تم تحديث بيانات بطاقة الموظف بنجاح!';
         } else {
-            $data['tenant_id'] = 1;
-            $data['created_at'] = now();
-            $data['updated_at'] = now();
-            if (!isset($data['net_salary'])) {
-                $basic = $data['basic_salary'] ?? 0;
-                $allowances = $data['allowances'] ?? 0;
-                $deductions = $data['deductions'] ?? 0;
-                $data['net_salary'] = ($basic + $allowances) - $deductions;
-            }
-            DB::table('employees')->insert($data);
+            $validated['tenant_id'] = (int) (session('active_tenant_id') ?: optional($this->getTenant())->id ?: 1);
+            $validated['created_at'] = now();
+            DB::table('employees')->insert($validated);
             $msg = 'تم حفظ الموظف الجديد في بطاقات حساباتي HR بنجاح!';
         }
 

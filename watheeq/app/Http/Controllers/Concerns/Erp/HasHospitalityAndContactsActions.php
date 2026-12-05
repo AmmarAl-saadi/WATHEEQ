@@ -114,7 +114,7 @@ trait HasHospitalityAndContactsActions
             'room_id' => $validated['room_id'],
             'booking_no' => $bookingNo,
             'guest_name' => $validated['guest_name'],
-            'guest_phone' => $validated['guest_phone'],
+            'guest_phone' => $validated['guest_phone'] ?? null,
             'check_in' => $validated['check_in'],
             'check_out' => $validated['check_out'],
             'nights' => $nights,

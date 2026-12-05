@@ -48,7 +48,7 @@ class PostingService
                 . '): الرصيد الحالي ' . number_format((float) $contact->balance, 3) . ' + الفاتورة ' . number_format($calc['grand'], 3) . '.');
         }
 
-        return DB::transaction(function () use ($tenantId, $type, $method, $date, $contact, $calc, $v) {
+        return DB::transaction(function () use ($tenantId, $type, $method, $date, $contact, $calc, $v, $taxRule) {
             PeriodGuard::assertOpen($date, $tenantId);
 
             $invoiceNo = $this->numbers->next($tenantId, 'invoice_' . $type, $date);
