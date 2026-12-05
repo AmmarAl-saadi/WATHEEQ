@@ -21,7 +21,7 @@
             <a href="https://portal.jofotara.gov.jo/" target="_blank" rel="noopener" class="px-4 py-2 bg-[#343A40] hover:bg-black text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('بوابة الفوترة الوطنية (portal.jofotara.gov.jo)') }}
             </a>
-            <form action="{{ route('erp.jofotara.batch.submit') }}" method="POST" onsubmit="return confirm('هل تريد إرسال كافة الفواتير المتبقية للاعتماد لدى ضريبة الدخل والمبيعات؟')">
+            <form action="{{ route('erp.jofotara.batch.submit') }}" method="POST" onsubmit="return confirm('{{ t('هل تريد إرسال كافة الفواتير المتبقية للاعتماد لدى ضريبة الدخل والمبيعات؟') }}')">
                 @csrf
                 <button type="submit" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
                     {{ t('اعتماد كافة الفواتير المعلقة') }}

@@ -210,7 +210,7 @@
 
     function openStatementModal(contact) {
         document.getElementById('stmtContactName').innerText = contact.name;
-        document.getElementById('stmtCode').innerText = 'كود الحساب: ' + contact.code + ' • هاتف: ' + contact.phone;
+        document.getElementById('stmtCode').innerText = @json(t('كود الحساب: ')) + contact.code + @json(t(' • هاتف: ')) + contact.phone;
         document.getElementById('stmtBalance').innerText = parseFloat(contact.balance).toFixed(2) + ' {{ $tenant->currency }}';
         document.getElementById('statementModal').classList.remove('hidden');
     }

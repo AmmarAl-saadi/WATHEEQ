@@ -226,8 +226,8 @@
 
     function showProductQrModal(code, name, barcode, price) {
         document.getElementById('modalItemName').innerText = name;
-        document.getElementById('modalItemCode').innerText = 'كود: ' + code;
-        document.getElementById('modalItemBarcode').innerText = barcode ? ('باركود: ' + barcode) : '';
+        document.getElementById('modalItemCode').innerText = @json(t('كود: ')) + code;
+        document.getElementById('modalItemBarcode').innerText = barcode ? (@json(t('باركود: ')) + barcode) : '';
         document.getElementById('modalItemPrice').innerText = price;
         
         const scanData = barcode || code;

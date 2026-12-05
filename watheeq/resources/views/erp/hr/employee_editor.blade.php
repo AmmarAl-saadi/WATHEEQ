@@ -391,7 +391,7 @@ function switchTab(tabId) {
 
 function calcDailySalary() {
     const basic = parseFloat(document.getElementById('basic_salary').value) || 0;
-    const daysInMonth = 30.4375; // معيار حساباتي والقانون الأردني
+    const daysInMonth = 30.4375; // Payroll standard (Jordanian labour law)
     const daily = basic > 0 ? (basic / daysInMonth).toFixed(2) : 0;
     const hourly = daily > 0 ? (daily / 8).toFixed(2) : 0;
     const overtime = hourly > 0 ? (hourly * 1.25).toFixed(2) : 0;

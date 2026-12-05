@@ -12,6 +12,18 @@
     <!-- Offline Barcode & QR Scanner Engine (Zero Dependencies) -->
     <script src="/js/html5-qrcode.min.js"></script>
     <script src="/js/watheeq-scanner.js"></script>
+    <script>
+        // Translated strings for the shared scanner script (see public/js/watheeq-scanner.js)
+        window.WatheeqI18n = {
+            noProductByCode: @json(t('لم يتم العثور على صنف بالرمز: ')),
+            cameraStartFailed: @json(t('تعذر تشغيل الكاميرا. يرجى التأكد من صلاحيات المتصفح.')),
+            noCamera: @json(t('لم يتم العثور على كاميرا موصولة بالجهاز.')),
+            cameraPermission: @json(t('يرجى منح صلاحية الكاميرا للمتصفح.')),
+            deviceCameraFailed: @json(t('تعذر تشغيل كاميرا الجهاز.')),
+            scannerHint: @json(t('يمكنك مسح الأكواد فوراً عبر جهاز قارئ الباركود (Barcode Scanner) أو تفعيل كاميرا المتصفح.')),
+            serverError: @json(t('خطأ في الاتصال بالخادم'))
+        };
+    </script>
     <!-- Google Fonts: Official Almarai + Plus Jakarta Sans Architecture -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -638,82 +650,6 @@
                 });
             });
         };
-
-        // Client-Side Bilingual Toggle Engine (AR / EN)
-
-        const watheeqDict = {
-            'الواجهة الرئيسية': 'Dashboard',
-            'تعريفات': 'Definitions',
-            'الفواتير والسندات': 'Invoices & Vouchers',
-            'الضرائب والإقرار': 'Taxes & ISTD',
-            'الموارد البشرية (HR)': 'HR & Payroll',
-            'إدارة الفنادق': 'Hotels',
-            'نقاط البيع (POS)': 'POS',
-            'التقارير المالية': 'Financial Reports',
-            'الفوترة الوطنية': 'JoFotara',
-            'خيارات الطباعة': 'Print Options',
-            'خصائص البرنامج': 'Preferences',
-            'سند الأقساط': 'Installments',
-            'المشاريع': 'Projects',
-            'المطابقة الثلاثية': '3-Way Matching',
-            'تسوية البنوك': 'Bank Reconciliation',
-            'الأصول الثابتة': 'Fixed Assets',
-            'المساعد الذكي (AI)': 'AI Assistant',
-            'تخصيص الواجهة': 'Customize UI',
-            'لوحة الإدارة': 'Admin Panel',
-            'خروج': 'Logout',
-            'الشركة': 'Company',
-            'تسجيل الخروج من النظام': 'Logout',
-            'الأدوات السريعة': 'Quick Tools',
-            'الفوترة الوطنية (JoFotara)': 'JoFotara E-Invoicing',
-            'فاتورة مبيعات': 'Sales Invoice',
-            'فاتورة مشتريات': 'Purchase Invoice',
-            'سند قبض مالي': 'Receipt Voucher',
-            'سند صرف ودفع': 'Payment Voucher',
-            'سند قيد يومية': 'Journal Entry',
-            'تعديل أسعار البيع': 'Price Adjustment',
-            'تعديل راتب موظف': 'Salary Adjustment',
-            'سجل النزلاء (فنادق)': 'Hotel Guests',
-            'حافظة الشيكات': 'Cheque Portfolio',
-            'إرساليات البضاعة': 'Dispatches',
-            'دليل الهاتف': 'Phonebook',
-            'المفكرة والمواعيد': 'Notepad',
-            'نقطة البيع (POS)': 'POS Terminal',
-            'التقارير والميزان': 'Reports & Trial Balance'
-        };
-
-        function applyLanguage(lang) {
-            var html = document.documentElement;
-            var label = document.getElementById('langLabel');
-            if (lang === 'en') {
-                html.setAttribute('dir', 'ltr');
-                html.setAttribute('lang', 'en');
-                if (label) label.textContent = 'العربية';
-            } else {
-                html.setAttribute('dir', 'rtl');
-                html.setAttribute('lang', 'ar');
-                if (label) label.textContent = 'English';
-            }
-
-            // Translate navigation, header, and sidebar links
-            document.querySelectorAll('header a, nav a, aside a').forEach(function(el) {
-                if (el.children.length > 0) return;
-                var raw = (el.getAttribute('data-ar') || el.textContent).trim();
-                if (!el.getAttribute('data-ar') && watheeqDict[raw]) {
-                    el.setAttribute('data-ar', raw);
-                }
-                var arText = el.getAttribute('data-ar');
-                if (arText && watheeqDict[arText]) {
-                    el.textContent = (lang === 'en') ? watheeqDict[arText] : arText;
-                }
-            });
-        }
-
-        // §16-02: the locale is decided by the server (session); the small
-        // navigation dictionary only mirrors it so the header links match.
-        (function() {
-            applyLanguage('{{ app()->getLocale() === 'en' ? 'en' : 'ar' }}');
-        })();
     </script>
 </body>
 </html>

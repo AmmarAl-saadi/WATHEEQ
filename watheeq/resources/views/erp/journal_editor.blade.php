@@ -254,16 +254,16 @@
         const diffDisp = document.getElementById('diffDisp');
 
         if (isBalanced) {
-            badge.innerText = 'متوازن وجاهز للترحيل';
+            badge.innerText = @json(t('متوازن وجاهز للترحيل'));
             badge.className = 'px-2.5 py-1 bg-emerald-600 text-white font-bold rounded text-[11px]';
-            diffDisp.innerText = '0.00 (متوازن تماماً)';
+            diffDisp.innerText = @json(t('0.00 (متوازن تماماً)'));
             diffDisp.className = 'font-black text-base text-emerald-800';
             submitBtn.disabled = false;
             submitBtn.className = 'px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition';
         } else {
-            badge.innerText = `غير متوازن (فارق: ${diff.toFixed(2)})`;
+            badge.innerText = `${@json(t('غير متوازن'))}(${@json(t('فارق:'))}${diff.toFixed(2)})`;
             badge.className = 'px-2.5 py-1 bg-rose-600 text-white font-bold rounded text-[11px]';
-            diffDisp.innerText = `فارق غير متوازن: ${diff.toFixed(2)} ${currency}`;
+            diffDisp.innerText = `${@json(t('فارق غير متوازن:'))}${diff.toFixed(2)} ${currency}`;
             diffDisp.className = 'font-black text-base text-rose-700';
             submitBtn.disabled = true;
             submitBtn.className = 'px-4 py-1.5 bg-gray-400 cursor-not-allowed text-white rounded font-bold shadow-sm';

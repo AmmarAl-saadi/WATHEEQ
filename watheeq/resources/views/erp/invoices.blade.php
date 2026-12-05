@@ -370,9 +370,9 @@
 
     function openA4Preview(inv) {
         document.getElementById('a4InvNo').innerText = inv.invoice_no;
-        document.getElementById('a4InvDate').innerText = 'التاريخ: ' + inv.date;
+        document.getElementById('a4InvDate').innerText = @json(t('التاريخ: ')) + inv.date;
         document.getElementById('a4ContactName').innerText = inv.contact_name;
-        document.getElementById('a4PayMethod').innerText = inv.payment_method === 'cash' ? 'نقداً (كاش)' : 'آجل على الحساب';
+        document.getElementById('a4PayMethod').innerText = inv.payment_method === 'cash' ? @json(t('نقداً (كاش)')) : @json(t('آجل على الحساب'));
         document.getElementById('a4Subtotal').innerText = parseFloat(inv.subtotal).toFixed(2) + ' ' + currency;
         document.getElementById('a4Tax').innerText = parseFloat(inv.tax_total).toFixed(2) + ' ' + currency;
         document.getElementById('a4Grand').innerText = parseFloat(inv.grand_total).toFixed(2) + ' ' + currency;

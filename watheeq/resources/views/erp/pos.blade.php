@@ -242,17 +242,17 @@
         if (existing) {
             existing.qty += 1;
             WatheeqScanner.playBeep('increment');
-            WatheeqScanner.showToast(`تمت زيادة كمية: ${product.name} (${existing.qty})`, true);
+            WatheeqScanner.showToast(`${@json(t('تمت زيادة كمية:'))}${product.name} (${existing.qty})`, true);
         } else {
             cart.push({
                 id: product.id,
                 name: product.name,
                 price: parseFloat(product.sale_price),
-                unit: product.unit || 'قطعة',
+                unit: product.unit || 'قطعة', // @data stored unit value, not interface text
                 qty: 1
             });
             WatheeqScanner.playBeep('success');
-            WatheeqScanner.showToast(`تمت إضافة: ${product.name}`, true);
+            WatheeqScanner.showToast(`${@json(t('تمت إضافة:'))}${product.name}`, true);
         }
         renderCart();
 
@@ -271,7 +271,7 @@
                 addToCart(res.product);
             } else {
                 WatheeqScanner.playBeep('error');
-                WatheeqScanner.showToast('الصنف غير موجود: ' + code, false);
+                WatheeqScanner.showToast(@json(t('الصنف غير موجود: ')) + code, false);
             }
         });
     }
@@ -315,7 +315,7 @@
             container.innerHTML = `
                 <div id="emptyCartNotice" class="h-full flex flex-col items-center justify-center text-gray-400 text-center py-16">
                     <p class="text-xs font-bold text-gray-600">{{ t('سلة الكاشير فارغة') }}</p>
-                    <p class="text-[11px] text-gray-400 mt-1">امسح رمز QR أو الباركود أو اضغط على صنف لإضافته فوراً</p>
+                    <p class="text-[11px] text-gray-400 mt-1">${@json(t('امسح رمز'))}QR ${@json(t('أو الباركود أو اضغط على صنف لإضافته فوراً'))}</p>
                 </div>
             `;
             btnCash.disabled = true;

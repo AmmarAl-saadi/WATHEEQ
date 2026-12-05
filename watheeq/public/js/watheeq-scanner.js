@@ -112,7 +112,7 @@ window.WatheeqScanner = (function () {
             return data;
         } catch (e) {
             console.error('Barcode lookup error:', e);
-            return { found: false, message: 'خطأ في الاتصال بالخادم' };
+            return { found: false, message: (window.WatheeqI18n || {}).serverError || 'Server connection error' };
         }
     }
 
@@ -227,7 +227,7 @@ window.WatheeqScanner = (function () {
             callback(result.product, 'new');
         } else {
             playBeep('error');
-            showToast('لم يتم العثور على صنف بالرمز: ' + cleanCode, false);
+            showToast(((window.WatheeqI18n || {}).noProductByCode || 'No item found for code: ') + cleanCode, false);
         }
     }
 
@@ -283,13 +283,13 @@ window.WatheeqScanner = (function () {
                     Html5Qrcode.getCameras().then(cameras => {
                         if (cameras && cameras.length) {
                             activeHtml5QrCode.start(cameras[0].id, config, onScanSuccess, () => {}).catch(e => {
-                                showToast("تعذر تشغيل الكاميرا. يرجى التأكد من صلاحيات المتصفح.", false);
+                                showToast((window.WatheeqI18n || {}).cameraStartFailed || 'Could not start the camera. Please check browser permissions.', false);
                             });
                         } else {
-                            showToast("لم يتم العثور على كاميرا موصولة بالجهاز.", false);
+                            showToast((window.WatheeqI18n || {}).noCamera || 'No camera is connected to this device.', false);
                         }
                     }).catch(e => {
-                        showToast("يرجى منح صلاحية الكاميرا للمتصفح.", false);
+                        showToast((window.WatheeqI18n || {}).cameraPermission || 'Please grant the browser camera permission.', false);
                     });
                 });
                 return;
@@ -336,10 +336,10 @@ window.WatheeqScanner = (function () {
 
                 targetEl._scanInterval = scanInterval;
             } catch (err) {
-                showToast("تعذر تشغيل كاميرا الجهاز.", false);
+                showToast((window.WatheeqI18n || {}).deviceCameraFailed || 'Could not start the device camera.', false);
             }
         } else {
-            showToast("يمكنك مسح الأكواد فوراً عبر جهاز قارئ الباركود (Barcode Scanner) أو تفعيل كاميرا المتصفح.", false);
+            showToast((window.WatheeqI18n || {}).scannerHint || 'Scan codes with a barcode scanner, or enable the browser camera.', false);
         }
     }
 

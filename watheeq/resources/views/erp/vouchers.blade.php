@@ -265,19 +265,19 @@
 
     function openVoucherPrint(v) {
         document.getElementById('vpNo').innerText = v.voucher_no;
-        document.getElementById('vpDate').innerText = 'التاريخ: ' + v.date;
+        document.getElementById('vpDate').innerText = @json(t('التاريخ: ')) + v.date;
         document.getElementById('vpContact').innerText = v.contact_name;
-        document.getElementById('vpLabelContact').innerText = v.type === 'receipt' ? 'وصلنا من السيد / الشركة:' : 'صُرف إلى السيد / الشركة:';
+        document.getElementById('vpLabelContact').innerText = v.type === 'receipt' ? @json(t('وصلنا من السيد / الشركة:')) : @json(t('صُرف إلى السيد / الشركة:'));
         document.getElementById('vpAmount').innerText = parseFloat(v.amount).toFixed(2) + ' ' + v.currency;
-        document.getElementById('vpMethod').innerText = v.payment_type === 'cash' ? 'نقداً (كاش)' : (v.payment_type === 'cheque' ? ('شيك رقم ' + (v.cheque_no || '—')) : 'حوالة بنكية');
+        document.getElementById('vpMethod').innerText = v.payment_type === 'cash' ? @json(t('نقداً (كاش)')) : (v.payment_type === 'cheque' ? (@json(t('شيك رقم ')) + (v.cheque_no || '—')) : @json(t('حوالة بنكية')));
         document.getElementById('vpStatement').innerText = v.statement;
 
         const badge = document.getElementById('vpTypeBadge');
         if (v.type === 'receipt') {
-            badge.innerText = 'سند قبض مالي معتمد';
+            badge.innerText = @json(t('سند قبض مالي معتمد'));
             badge.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 bg-emerald-100 text-emerald-800';
         } else {
-            badge.innerText = 'سند صرف مالي معتمد';
+            badge.innerText = @json(t('سند صرف مالي معتمد'));
             badge.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 bg-red-100 text-red-800';
         }
 

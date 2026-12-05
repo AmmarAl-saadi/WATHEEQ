@@ -76,7 +76,7 @@
                                 @endif
                             </td>
                             <td>
-                                <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" onclick="alert('سند الاستلام: {{ $g->grn_no }}\nالكميات والأسعار متطابقة مع أمر الشراء والفحص الفني مكتمل.')">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" onclick="alert('{{ t('سند الاستلام: ') }}{{ $g->grn_no }}\n{{ t('الكميات والأسعار متطابقة مع أمر الشراء والفحص الفني مكتمل.') }}')">
                                     <i class="bi bi-file-earmark-check me-1"></i>{{ t('تقرير المطابقة') }}
                                 </button>
                             </td>

@@ -160,7 +160,7 @@
                     </div>
                     <div>
                         @if($isOccupied)
-                            <button onclick="if(window.WatheeqScanner && window.WatheeqScanner.showToast) { WatheeqScanner.showToast('تم بدء إجراءات مغادرة الغرفة {{ $roomNumber }} وحساب النزيل', true); } else { console.log('Checkout {{ $roomNumber }}'); }" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
+                            <button onclick="if(window.WatheeqScanner && window.WatheeqScanner.showToast) { WatheeqScanner.showToast('{{ t('تم بدء إجراءات مغادرة الغرفة :room وحساب النزيل', ['room' => $roomNumber]) }}', true); } else { console.log('Checkout {{ $roomNumber }}'); }" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
                                 {{ t('مغادرة (Checkout)') }}
                             </button>
                         @elseif(!$isMaintenance)

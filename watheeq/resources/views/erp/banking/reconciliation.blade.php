@@ -197,10 +197,10 @@ function calcDifference() {
     
     if (Math.abs(diff) < 0.001) {
         diffEl.className = 'p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg font-mono font-black text-emerald-700 text-center';
-        diffEl.textContent = '0.000 {{ $tenant->currency ?? "JOD" }} (متطابق 100%)';
+        diffEl.textContent = @json(t('0.000 :currency (متطابق 100%)', ['currency' => $tenant->currency ?? 'JOD']));
     } else {
         diffEl.className = 'p-2.5 bg-rose-50 border border-rose-300 rounded-lg font-mono font-black text-rose-700 text-center';
-        diffEl.textContent = (diff > 0 ? '+' : '') + diff.toFixed(3) + ' {{ $tenant->currency ?? "JOD" }} (فارق غير مطابق)';
+        diffEl.textContent = (diff > 0 ? '+' : '') + diff.toFixed(3) + ' {{ $tenant->currency ?? "JOD" }}' + @json(t(' (فارق غير مطابق)'));
     }
 }
 </script>

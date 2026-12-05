@@ -265,7 +265,7 @@
         document.getElementById('dispTotalProductionCost').innerText = grandCost.toFixed(2) + ' JOD';
         document.getElementById('inputTotalCost').value = grandCost.toFixed(2);
 
-        document.getElementById('dispUnitCost').innerText = unitCost.toFixed(2) + ' JOD / وحدة';
+        document.getElementById('dispUnitCost').innerText = unitCost.toFixed(2) + @json(t(' JOD / وحدة'));
         document.getElementById('inputUnitCost').value = unitCost.toFixed(2);
     }
 
@@ -278,7 +278,7 @@
         newRow.innerHTML = `
             <td class="py-1.5 px-2 text-center font-mono text-gray-400">${count + 1}</td>
             <td class="py-1.5 px-2">
-                <input type="text" name="raw[${count}][name]" placeholder="اسم المادة الخام" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
+                <input type="text" name="raw[${count}][name]" placeholder="${@json(t('اسم المادة الخام'))}" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
             </td>
             <td class="py-1.5 px-2">
                 <select name="raw[${count}][warehouse]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
@@ -288,9 +288,9 @@
             </td>
             <td class="py-1.5 px-2">
                 <select name="raw[${count}][unit]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                    <option value="كيلو">{{ t('كيلو') }}</option>
-                    <option value="قطعة">{{ t('قطعة') }}</option>
-                    <option value="لتر">{{ t('لتر') }}</option>
+                    <option value="${@json(t('كيلو'))}">{{ t('كيلو') }}</option>
+                    <option value="${@json(t('قطعة'))}">{{ t('قطعة') }}</option>
+                    <option value="${@json(t('لتر'))}">{{ t('لتر') }}</option>
                 </select>
             </td>
             <td class="py-1.5 px-2">
@@ -316,7 +316,7 @@
             document.getElementById('raw_' + idx).remove();
             calculateProductionCost();
         } else {
-            alert('يجب الإبقاء على مادة خام واحدة على الأقل في سند التصنيع.');
+            alert(@json(t('يجب الإبقاء على مادة خام واحدة على الأقل في سند التصنيع.')));
         }
     }
 </script>

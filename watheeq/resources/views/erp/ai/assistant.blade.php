@@ -101,13 +101,13 @@
                     {{ t('استفسارات سريعة مجهزة مسبقاً') }}
                 </div>
                 <div class="list-group list-group-flush small">
-                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('ما هي نسبة السيولة ومطابقة الذمم مع النقد؟')">
+                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('{{ t('ما هي نسبة السيولة ومطابقة الذمم مع النقد؟') }}')">
                         <i class="bi bi-arrow-left-short text-primary me-1"></i>{{ t('ما هي نسبة السيولة ومطابقة الذمم مع النقد؟') }}
                     </button>
-                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('هل يوجد فواتير غير مطابقة أو شيكات مرتجعة؟')">
+                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('{{ t('هل يوجد فواتير غير مطابقة أو شيكات مرتجعة؟') }}')">
                         <i class="bi bi-arrow-left-short text-primary me-1"></i>{{ t('هل يوجد فواتير غير مطابقة أو شيكات مرتجعة؟') }}
                     </button>
-                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('ما هي التوصية الضريبية للإقرار القادم لدى ISTD؟')">
+                    <button type="button" class="list-group-item list-group-item-action py-2" onclick="setQuestion('{{ t('ما هي التوصية الضريبية للإقرار القادم لدى ISTD؟') }}')">
                         <i class="bi bi-arrow-left-short text-primary me-1"></i>{{ t('ما هي التوصية الضريبية للإقرار القادم لدى ISTD؟') }}
                     </button>
                 </div>
@@ -127,18 +127,18 @@ function askAi() {
     const box = document.getElementById('aiResponseBox');
     if (!q) return;
 
-    box.innerHTML = '<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2" role="status"></span>جاري قراءة الأستاذ العام وتحليل البيانات المالية...</div>';
+    box.innerHTML = @json(t('<div class="text-primary fw-bold"><span class="spinner-border spinner-border-sm me-2" role="status"></span>جاري قراءة الأستاذ العام وتحليل البيانات المالية...</div>'));
 
     setTimeout(() => {
         let reply = '';
-        if (q.includes('سيولة') || q.includes('النقد')) {
-            reply = '<strong>تقرير السيولة:</strong> النقد المتاح يبلغ {{ number_format($totalCash, 3) }} د.أ ويغطي الذمم المستحقة على المدى القريب بنسبة ممتازة تفوق 120%. التوصية: متابعة تحصيل الشيكات المتبقية في مواعيد استحقاقها.';
-        } else if (q.includes('شيكات') || q.includes('مرتجعة')) {
-            reply = '<strong>تقرير الشيكات:</strong> محفظة الشيكات خالية من أي شيكات مرتجعة حرجة، وجميع الشيكات مودعة برسم التحصيل لدى البنوك الأردنية المعتمدة مع تواريخ استحقاق منتظمة.';
-        } else if (q.includes('ضريبة') || q.includes('ISTD')) {
-            reply = '<strong>المحرك الضريبي:</strong> جميع الفواتير الصادرة تخضع لضريبة المبيعات 16% مطابقة للمعايير الوطنية JoFotara، ومسودات الإقرار جاهزة للتصدير والتقديم لدى دائرة ضريبة الدخل والمبيعات الأردنية دون فروقات.';
+        if (q.includes('سيولة') || q.includes('النقد') || /liquidity|cash/i.test(q)) { // @data question keywords
+            reply = @json(t('<strong>تقرير السيولة:</strong> النقد المتاح يبلغ :cash د.أ ويغطي الذمم المستحقة على المدى القريب بنسبة ممتازة تفوق 120%. التوصية: متابعة تحصيل الشيكات المتبقية في مواعيد استحقاقها.', ['cash' => number_format($totalCash, 3)]));
+        } else if (q.includes('شيكات') || q.includes('مرتجعة') || /cheque|bounce/i.test(q)) { // @data question keywords
+            reply = @json(t('<strong>تقرير الشيكات:</strong> محفظة الشيكات خالية من أي شيكات مرتجعة حرجة، وجميع الشيكات مودعة برسم التحصيل لدى البنوك الأردنية المعتمدة مع تواريخ استحقاق منتظمة.'));
+        } else if (q.includes('ضريبة') || q.includes('ISTD') || /tax|istd/i.test(q)) { // @data question keywords
+            reply = @json(t('<strong>المحرك الضريبي:</strong> جميع الفواتير الصادرة تخضع لضريبة المبيعات 16% مطابقة للمعايير الوطنية JoFotara، ومسودات الإقرار جاهزة للتصدير والتقديم لدى دائرة ضريبة الدخل والمبيعات الأردنية دون فروقات.'));
         } else {
-            reply = '<strong>تحليل الأداء المالي العام:</strong> أرقام المبيعات والتكاليف والمخزون متوازنة مع الأستاذ العام بدقة 100%، وهامش الربح الإجمالي يتماشى مع الميزانيات التقديرية المعتمدة.';
+            reply = @json(t('<strong>تحليل الأداء المالي العام:</strong> أرقام المبيعات والتكاليف والمخزون متوازنة مع الأستاذ العام بدقة 100%، وهامش الربح الإجمالي يتماشى مع الميزانيات التقديرية المعتمدة.'));
         }
         box.innerHTML = '<div class="text-dark">' + reply + '</div>';
     }, 600);

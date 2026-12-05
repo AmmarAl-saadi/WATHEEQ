@@ -22,7 +22,7 @@
             <button onclick="window.print()" class="px-3.5 py-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold transition">
                 {{ t('طباعة الحافظة') }}
             </button>
-            <button onclick="alert('استيراد شيكات من سنة مالية سابقة')" class="px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition">
+            <button onclick="alert('{{ t('استيراد شيكات من سنة مالية سابقة') }}')" class="px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition">
                 {{ t('استيراد من سنة مالية سابقة') }}
             </button>
         </div>
@@ -176,10 +176,10 @@
                             <td class="py-2 px-3 text-center">
                                 <div class="flex items-center justify-center gap-1.5">
                                     @php
-                                        $labels = ['deposited' => ['إيداع بالبنك', 'blue'], 'cleared' => [$chq->type === 'issued' ? 'تم الصرف' : 'تم التحصيل', 'emerald'], 'bounced' => ['مرتجع', 'rose'], 'under_collection' => ['إعادة تقديم', 'amber']];
+                                        $labels = ['deposited' => [t('إيداع بالبنك'), 'blue'], 'cleared' => [$chq->type === 'issued' ? t('تم الصرف') : t('تم التحصيل'), 'emerald'], 'bounced' => [t('مرتجع'), 'rose'], 'under_collection' => [t('إعادة تقديم'), 'amber']];
                                     @endphp
                                     @forelse(\App\Services\Accounting\ChequeService::allowedFrom($chq->status, $chq->type) as $next)
-                                        <form method="POST" action="{{ route('erp.cheques.transition', $chq->id) }}" onsubmit="return confirm('تأكيد: {{ $labels[$next][0] }} للشيك رقم {{ $chq->cheque_no }}؟ سيتم ترحيل القيد المحاسبي المناسب.')">
+                                        <form method="POST" action="{{ route('erp.cheques.transition', $chq->id) }}" onsubmit="return confirm('{{ t('تأكيد: :action للشيك رقم :no؟ سيتم ترحيل القيد المحاسبي المناسب.', ['action' => $labels[$next][0], 'no' => $chq->cheque_no]) }}')">
                                             @csrf
                                             <input type="hidden" name="new_status" value="{{ $next }}">
                                             <input type="hidden" name="action_date" value="{{ date('Y-m-d') }}">
@@ -274,7 +274,7 @@
     // Status changes are real server-side POSTs (one form per legal transition).
     // The old bulk action only displayed a success message without saving anything; use the per-row buttons.
     function applyBulkChequeAction() {
-        alert('الإجراء الجماعي غير مفعّل بعد. استخدم أزرار الإجراءات في كل صف لتنفيذ العملية وترحيل القيد.');
+        alert(@json(t('الإجراء الجماعي غير مفعّل بعد. استخدم أزرار الإجراءات في كل صف لتنفيذ العملية وترحيل القيد.')));
     }
 </script>
 @endsection

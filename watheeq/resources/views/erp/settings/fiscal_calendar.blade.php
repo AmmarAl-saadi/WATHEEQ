@@ -58,7 +58,7 @@
                                 </td>
                                 <td class="py-2 px-3 text-center">
                                     @if($year->status === 'open')
-                                        <form action="{{ route('erp.fiscal.year.close', $year->id) }}" method="POST" onsubmit="return confirm('إقفال السنة المالية يمنع أي ترحيل داخلها. متابعة؟')">
+                                        <form action="{{ route('erp.fiscal.year.close', $year->id) }}" method="POST" onsubmit="return confirm('{{ t('إقفال السنة المالية يمنع أي ترحيل داخلها. متابعة؟') }}')">
                                             @csrf
                                             <button type="submit" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold text-[11px]">{{ t('إقفال السنة') }}</button>
                                         </form>

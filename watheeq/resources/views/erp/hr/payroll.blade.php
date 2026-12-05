@@ -104,7 +104,7 @@
                 </tfoot>
             </table>
         </div>
-        <form method="POST" action="{{ route('erp.hr.run_payroll') }}" onsubmit="return confirm('اعتماد مسير {{ $preview['month'] }} وترحيل القيد المحاسبي؟')" class="flex items-center gap-3 text-xs">
+        <form method="POST" action="{{ route('erp.hr.run_payroll') }}" onsubmit="return confirm('{{ t('اعتماد مسير :month وترحيل القيد المحاسبي؟', ['month' => $preview['month']]) }}')" class="flex items-center gap-3 text-xs">
             @csrf
             <input type="hidden" name="payroll_date" value="{{ $preview['month'] === date('Y-m') ? date('Y-m-d') : date('Y-m-t', strtotime($preview['month'].'-01')) }}">
             <button class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm">{{ t('اعتماد وترحيل المسير') }}</button>

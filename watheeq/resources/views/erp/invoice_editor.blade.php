@@ -540,10 +540,10 @@
             </td>
             <td class="py-1.5 px-2">
                 <select name="items[${count}][unit]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                    <option value="قطعة">{{ t('قطعة') }}</option>
-                    <option value="صندوق">{{ t('صندوق') }}</option>
-                    <option value="كيلو">{{ t('كيلو') }}</option>
-                    <option value="متر">{{ t('متر') }}</option>
+                    <option value="${@json(t('قطعة'))}">{{ t('قطعة') }}</option>
+                    <option value="${@json(t('صندوق'))}">{{ t('صندوق') }}</option>
+                    <option value="${@json(t('كيلو'))}">{{ t('كيلو') }}</option>
+                    <option value="${@json(t('متر'))}">{{ t('متر') }}</option>
                 </select>
             </td>
             <td class="py-1.5 px-2">
@@ -563,7 +563,7 @@
             </td>
             <td class="py-1.5 px-2">
                 <select name="items[${count}][tax_rate]" onchange="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1 py-1 text-[11px] font-mono">
-                    <option value="">افتراضي</option>
+                    <option value="">${@json(t('افتراضي'))}</option>
                     <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
                 </select>
             </td>
@@ -585,7 +585,7 @@
             calculateTotals();
             document.getElementById('itemsCount').innerText = document.querySelectorAll('#invoiceRows tr').length;
         } else {
-            alert('يجب الإبقاء على سطر مادة واحد على الأقل في الفاتورة.');
+            alert(@json(t('يجب الإبقاء على سطر مادة واحد على الأقل في الفاتورة.')));
         }
     }
 
@@ -620,12 +620,12 @@
         document.getElementById('hiddenSettlementType').value = currentSettlementTab;
         const badge = document.getElementById('settlementStatusBadge');
         if (currentSettlementTab === 'credit') {
-            badge.innerHTML = `الحالة: <span class="text-amber-600 font-bold">{{ t('ذمم آجل (على الحساب)') }}</span>`;
+            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-amber-600 font-bold">{{ t('ذمم آجل (على الحساب)') }}</span>`;
         } else if (currentSettlementTab === 'cash') {
-            badge.innerHTML = `الحالة: <span class="text-emerald-700 font-bold">مسددة نقداً (الصندوق)</span>`;
+            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-emerald-700 font-bold">${@json(t('مسددة نقداً'))}(${@json(t('الصندوق'))})</span>`;
         } else if (currentSettlementTab === 'cheque') {
-            const chq = document.getElementById('chequeNoInput').value || 'شيك بنكي';
-            badge.innerHTML = `الحالة: <span class="text-blue-700 font-bold">مسددة بشيك (${chq})</span>`;
+            const chq = document.getElementById('chequeNoInput').value || @json(t('شيك بنكي'));
+            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-blue-700 font-bold">${@json(t('مسددة بشيك'))}(${chq})</span>`;
         }
         closeSettlementModal();
     }
@@ -633,34 +633,34 @@
     // Top Navigation Simulation
     function navigateInvoice(direction) {
         const invInput = document.getElementById('invoiceNoInput');
-        alert('استعراض السجلات المحاسبية (' + direction + '): تم تحميل السند بنجاح من قاعدة البيانات.');
+        alert(@json(t('استعراض السجلات المحاسبية (')) + direction + @json(t('): تم تحميل السند بنجاح من قاعدة البيانات.')));
     }
 
     function openInvoiceQueryModal() {
-        const queryNo = prompt('أدخل رقم الفاتورة أو السند المراد الاستعلام عنه:');
+        const queryNo = prompt(@json(t('أدخل رقم الفاتورة أو السند المراد الاستعلام عنه:')));
         if (queryNo) {
-            alert('جاري استرجاع بيانات الفاتورة رقم: ' + queryNo);
+            alert(@json(t('جاري استرجاع بيانات الفاتورة رقم: ')) + queryNo);
         }
     }
 
     function confirmPostInvoice() {
-        if (confirm('هل أنت متأكد من ترحيل هذه الفاتورة محاسبياً؟ الترحيل يثبت القيود في دفتر اليومية العامة.')) {
+        if (confirm(@json(t('هل أنت متأكد من ترحيل هذه الفاتورة محاسبياً؟ الترحيل يثبت القيود في دفتر اليومية العامة.')))) {
             document.getElementById('watheeqInvoiceForm').submit();
         }
     }
 
     function resetForm() {
-        if (confirm('هل ترغب بإلغاء التعديلات والبدء بسند جديد؟')) {
+        if (confirm(@json(t('هل ترغب بإلغاء التعديلات والبدء بسند جديد؟')))) {
             window.location.reload();
         }
     }
 
     function exportToExcel() {
-        alert('جاري تصدير الفاتورة وجدول المواد إلى ملف إكسل Excel (.xlsx)...');
+        alert(@json(t('جاري تصدير الفاتورة وجدول المواد إلى ملف إكسل Excel (.xlsx)...')));
     }
 
     function openPrintSpecialModal() {
-        alert('نافذة طباعة بيانات خاصة: إعداد نموذج ترويسة الشركة والباركود.');
+        alert(@json(t('نافذة طباعة بيانات خاصة: إعداد نموذج ترويسة الشركة والباركود.')));
     }
 </script>
 @endsection

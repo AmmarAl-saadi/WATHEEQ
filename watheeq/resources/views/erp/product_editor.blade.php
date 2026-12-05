@@ -22,7 +22,7 @@
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ') }}
                 </button>
-                <button type="button" onclick="alert('حفظ كصنف جديد مشابه (نسخ البيانات)')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded font-bold border border-amber-300 transition">
+                <button type="button" onclick="alert('{{ t('حفظ كصنف جديد مشابه ') }}({{ t('نسخ البيانات') }})')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded font-bold border border-amber-300 transition">
                     {{ t('جديد مشابه') }}
                 </button>
                 <a href="{{ route('erp.products.editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
@@ -34,7 +34,7 @@
                 <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('مرفقات') }}
                 </button>
-                <button type="button" onclick="alert('طباعة ملصق الباركود والوزن للميزان')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded font-bold border border-indigo-200 transition">
+                <button type="button" onclick="alert('{{ t('طباعة ملصق الباركود والوزن للميزان') }}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded font-bold border border-indigo-200 transition">
                     {{ t('طباعة الباركود - الوزن') }}
                 </button>
                 <a href="{{ route('erp.products') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">

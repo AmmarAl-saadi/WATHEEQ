@@ -390,8 +390,8 @@ function insertTag(targetId, selectId) {
 }
 
 function previewPrint() {
-    const headerHtml = document.getElementById('headerHtml').value || 'شركة الوثيق لأنظمة المحاسبة الذكية - المملكة الأردنية الهاشمية';
-    const notesHtml = document.getElementById('notesHtml').value || 'البضاعة المباعة لا ترد ولا تستبدل بعد مرور 3 أيام من تاريخ الفاتورة.';
+    const headerHtml = document.getElementById('headerHtml').value || @json(t('شركة الوثيق لأنظمة المحاسبة الذكية - المملكة الأردنية الهاشمية'));
+    const notesHtml = document.getElementById('notesHtml').value || @json(t('البضاعة المباعة لا ترد ولا تستبدل بعد مرور 3 أيام من تاريخ الفاتورة.'));
     
     document.getElementById('modalHeaderPreview').innerHTML = '<h5>' + headerHtml + '</h5>';
     document.getElementById('modalNotesPreview').innerText = notesHtml;

@@ -69,7 +69,7 @@
                             <a href="{{ route('erp.attachments.download', $a->id) }}"
                                class="inline-block px-3 py-1 bg-emerald-700 text-white rounded-lg font-bold">{{ t('تنزيل') }}</a>
                             <form method="POST" action="{{ route('erp.attachments.destroy', $a->id) }}" class="inline"
-                                  onsubmit="return confirm('حذف المرفق وملفه نهائياً؟')">
+                                  onsubmit="return confirm('{{ t('حذف المرفق وملفه نهائياً؟') }}')">
                                 @csrf
                                 <button class="px-3 py-1 bg-red-600 text-white rounded-lg font-bold">{{ t('حذف') }}</button>
                             </form>

@@ -292,7 +292,7 @@
 
 <script>
 function openBoqModal(projectId, projectName) {
-    alert("مشروع: " + projectName + "\nجدول الكميات مدمج تلقائياً مع فواتير المشتريات ومخزون المواد المخصصة للمشروع!");
+    alert(@json(t('مشروع: ')) + projectName + "\n" + @json(t('جدول الكميات مدمج تلقائياً مع فواتير المشتريات ومخزون المواد المخصصة للمشروع!')));
 }
 </script>
 @endsection

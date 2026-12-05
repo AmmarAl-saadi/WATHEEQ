@@ -171,7 +171,7 @@
         document.getElementById('modal_curr_name_en').value = curr.name_en || '';
         document.getElementById('modal_curr_symbol').value = curr.symbol;
         document.getElementById('modal_curr_rate').value = curr.exchange_rate;
-        document.getElementById('currencyModalTitle').innerText = 'تعديل سعر صرف ' + curr.name_ar + ' (' + curr.code + ')';
+        document.getElementById('currencyModalTitle').innerText = @json(t('تعديل سعر صرف ')) + curr.name_ar + ' (' + curr.code + ')';
         document.getElementById('addCurrencyModal').classList.remove('hidden');
     }
 </script>

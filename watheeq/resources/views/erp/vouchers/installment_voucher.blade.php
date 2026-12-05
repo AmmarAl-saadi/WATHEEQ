@@ -160,7 +160,7 @@ function addNewRow(amount = 0, date = '', manualNo = '') {
             <input type="date" name="items[${rowCount}][due_date]" class="form-control form-control-sm text-center" value="${date}" required>
         </td>
         <td>
-            <input type="text" name="items[${rowCount}][manual_no]" class="form-control form-control-sm text-center" value="${manualNo}" placeholder="رقم يدوي">
+            <input type="text" name="items[${rowCount}][manual_no]" class="form-control form-control-sm text-center" value="${manualNo}" placeholder="${@json(t('رقم يدوي'))}">
         </td>
         <td>
             <button type="button" class="btn btn-outline-danger btn-sm p-1" onclick="removeRow(${rowCount})"><i class="bi bi-trash"></i></button>

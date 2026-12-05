@@ -103,7 +103,7 @@
                         </button>
 
                         @if($users->count() > 1 && !$isCurrent)
-                            <form action="{{ route('erp.admin.users.delete', $u->id) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا المستخدم؟')">
+                            <form action="{{ route('erp.admin.users.delete', $u->id) }}" method="POST" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف هذا المستخدم؟') }}')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="p-1.5 px-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition">
@@ -404,27 +404,27 @@
 
     const rolePresets = {
         admin: {
-            title: 'مدير النظام (Super Admin)',
+            title: @json(t('مدير النظام (Super Admin)')),
             modules: ['dashboard', 'definitions', 'invoicing', 'hr', 'hotels', 'pos', 'reports', 'jofotara', 'customizer']
         },
         accountant: {
-            title: 'محاسب مالي معتمد',
+            title: @json(t('محاسب مالي معتمد')),
             modules: ['dashboard', 'definitions', 'invoicing', 'reports', 'jofotara']
         },
         cashier: {
-            title: 'كاشير مبيعات ونقاط بيع',
+            title: @json(t('كاشير مبيعات ونقاط بيع')),
             modules: ['dashboard', 'pos', 'invoicing']
         },
         hr: {
-            title: 'مسؤول شؤون الموظفين (HR)',
+            title: @json(t('مسؤول شؤون الموظفين (HR)')),
             modules: ['dashboard', 'hr', 'reports']
         },
         hotel: {
-            title: 'موظف استقبال وضيافة',
+            title: @json(t('موظف استقبال وضيافة')),
             modules: ['dashboard', 'hotels', 'invoicing']
         },
         custom: {
-            title: 'مستخدم مخصص',
+            title: @json(t('مستخدم مخصص')),
             modules: ['dashboard']
         }
     };

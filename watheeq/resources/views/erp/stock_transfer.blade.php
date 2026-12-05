@@ -186,9 +186,9 @@
             </td>
             <td class="py-1.5 px-2">
                 <select name="items[${count}][unit]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                    <option value="قطعة">{{ t('قطعة') }}</option>
-                    <option value="صندوق">{{ t('صندوق') }}</option>
-                    <option value="كيلو">{{ t('كيلو') }}</option>
+                    <option value="${@json(t('قطعة'))}">{{ t('قطعة') }}</option>
+                    <option value="${@json(t('صندوق'))}">{{ t('صندوق') }}</option>
+                    <option value="${@json(t('كيلو'))}">{{ t('كيلو') }}</option>
                 </select>
             </td>
             <td class="py-1.5 px-2">
@@ -214,7 +214,7 @@
             document.getElementById('trf_row_' + idx).remove();
             document.getElementById('transferCount').innerText = document.querySelectorAll('#transferRows tr').length;
         } else {
-            alert('يجب الإبقاء على مادة واحدة على الأقل في الإرسالية.');
+            alert(@json(t('يجب الإبقاء على مادة واحدة على الأقل في الإرسالية.')));
         }
     }
 </script>

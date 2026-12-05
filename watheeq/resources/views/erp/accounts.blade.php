@@ -267,13 +267,13 @@
                 </select>
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.01" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="مدين Debit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.01" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('مدين'))}Debit" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.01" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="دائن Credit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.01" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('دائن'))}Credit" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="text" name="lines[${jvLineIndex}][description]" placeholder="شرح السطر..." class="w-full p-1.5 border rounded">
+                <input type="text" name="lines[${jvLineIndex}][description]" placeholder="${@json(t('شرح السطر...'))}" class="w-full p-1.5 border rounded">
             </div>
             <div class="col-span-1 text-center">
                 <button type="button" onclick="removeJournalLine(${jvLineIndex})" class="text-red-500 font-bold hover:text-red-700">&times;</button>
@@ -315,12 +315,12 @@
         const submitBtn = document.getElementById('btnSubmitJournal');
 
         if (diff < 0.01 && (totalDebit > 0 || totalCredit > 0)) {
-            status.innerHTML = '<span>✓</span> القيد متوازن ومطابق لمعايير المحاسبة';
+            status.innerHTML = @json(t('<span>✓</span> القيد متوازن ومطابق لمعايير المحاسبة'));
             status.className = 'font-bold flex items-center gap-1.5 text-emerald-700';
             submitBtn.disabled = false;
             submitBtn.classList.remove('opacity-40');
         } else {
-            status.innerHTML = '<span></span> القيد غير متوازن: يجب أن يتساوى المدين مع الدائن';
+            status.innerHTML = @json(t('<span></span> القيد غير متوازن: يجب أن يتساوى المدين مع الدائن'));
             status.className = 'font-bold flex items-center gap-1.5 text-red-600';
             submitBtn.disabled = true;
             submitBtn.classList.add('opacity-40');

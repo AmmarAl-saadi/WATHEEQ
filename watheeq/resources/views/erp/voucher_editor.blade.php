@@ -12,11 +12,11 @@
         <!-- Top Tool Command Ribbon (مطابق لحساباتي Frame 2_1i) -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="alert('الانتقال للسند الأول')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">|&lt;&lt;</button>
-                <button type="button" onclick="alert('الانتقال للسند السابق')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&lt;&lt;</button>
-                <button type="button" onclick="prompt('أدخل رقم السند للاستعلام عنه:')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200">{{ t('استعلام') }}</button>
-                <button type="button" onclick="alert('الانتقال للسند التالي')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;</button>
-                <button type="button" onclick="alert('الانتقال للسند الأخير')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;|</button>
+                <button type="button" onclick="alert('{{ t('الانتقال للسند الأول') }}')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">|&lt;&lt;</button>
+                <button type="button" onclick="alert('{{ t('الانتقال للسند السابق') }}')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&lt;&lt;</button>
+                <button type="button" onclick="prompt('{{ t('أدخل رقم السند للاستعلام عنه:') }}')" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200">{{ t('استعلام') }}</button>
+                <button type="button" onclick="alert('{{ t('الانتقال للسند التالي') }}')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;</button>
+                <button type="button" onclick="alert('{{ t('الانتقال للسند الأخير') }}')" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;|</button>
 
                 <div class="h-6 w-px bg-gray-300 mx-1"></div>
 
@@ -32,10 +32,10 @@
                 <button type="button" onclick="window.location.reload()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-bold border border-rose-200 transition">
                     {{ t('إلغاء') }}
                 </button>
-                <button type="button" onclick="alert('نافذة إضافة مرفقات السند (PDF/صور)')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <button type="button" onclick="alert('{{ t('نافذة إضافة مرفقات السند ') }}(PDF/{{ t('صور') }})')" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('مرفقات') }}
                 </button>
-                <button type="button" onclick="alert('تصدير السند إلى Excel')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold transition">
+                <button type="button" onclick="alert('{{ t('تصدير السند إلى ') }}Excel')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold transition">
                     {{ t('إكسل') }}
                 </button>
                 <a href="{{ route('erp.vouchers') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
@@ -151,7 +151,7 @@
                     <button type="button" onclick="openInstallmentsModal()" class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded font-bold text-[11px] transition">
                         {{ t('الأقساط') }}
                     </button>
-                    <button type="button" onclick="alert('معدل تحصيل الشيكات: تم احتساب متوسط فترة التحصيل')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded font-bold text-[11px] transition">
+                    <button type="button" onclick="alert('{{ t('معدل تحصيل الشيكات: تم احتساب متوسط فترة التحصيل') }}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded font-bold text-[11px] transition">
                         {{ t('معدل تحصيل الشيكات') }}
                     </button>
                 </div>
@@ -335,14 +335,14 @@
             document.getElementById('chq_row_' + idx).remove();
             calculateVoucherTotal();
         } else {
-            alert('يمكنك تصفير مبلغ الشيك إذا كان السند نقدي بالكامل.');
+            alert(@json(t('يمكنك تصفير مبلغ الشيك إذا كان السند نقدي بالكامل.')));
         }
     }
 
     function openInstallmentsModal() {
-        const count = prompt('أدخل عدد الأقساط الشهرية المراد توليدها تلقائياً: (مثال: 6 أو 12)', '6');
+        const count = prompt(@json(t('أدخل عدد الأقساط الشهرية المراد توليدها تلقائياً: (مثال: 6 أو 12)')), '6');
         if (count && Number(count) > 0) {
-            alert('تم توليد ' + count + ' شيكات مؤجلة موزعة شهرياً على جدول الشيكات بنجاح!');
+            alert(@json(t('تم توليد ')) + count + @json(t(' شيكات مؤجلة موزعة شهرياً على جدول الشيكات بنجاح!')));
         }
     }
 </script>

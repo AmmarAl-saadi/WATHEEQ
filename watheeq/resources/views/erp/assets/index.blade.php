@@ -11,7 +11,7 @@
             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newAssetModal"><i class="bi bi-plus-lg me-1"></i>{{ t('إضافة أصل جديد') }}</button>
             <form action="{{ route('erp.assets.depreciate.run') }}" method="POST" class="d-inline">
                 @csrf
-                <button type="submit" class="btn btn-danger btn-sm px-3 fw-bold shadow-sm" onclick="return confirm('هل تريد بالتأكيد تشغيل محرك الإهلاك الآلي وتوليد القيود المحاسبية لهذه الفترة؟')">
+                <button type="submit" class="btn btn-danger btn-sm px-3 fw-bold shadow-sm" onclick="return confirm('{{ t('هل تريد بالتأكيد تشغيل محرك الإهلاك الآلي وتوليد القيود المحاسبية لهذه الفترة؟') }}')">
                     <i class="bi bi-calculator me-1"></i>{{ t('تشغيل قيد الإهلاك الآلي الفوري') }}
                 </button>
             </form>

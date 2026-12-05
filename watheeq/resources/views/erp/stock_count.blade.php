@@ -176,10 +176,10 @@
             setTimeout(() => tr.classList.remove('bg-emerald-100'), 800);
 
             WatheeqScanner.playBeep('increment');
-            WatheeqScanner.showToast(`تم مسح وجرد: ${product.name} (الكمية: ${input.value})`, true);
+            WatheeqScanner.showToast(`${@json(t('تم مسح وجرد:'))}${product.name} (${@json(t('الكمية:'))}${input.value})`, true);
         } else {
             WatheeqScanner.playBeep('error');
-            WatheeqScanner.showToast(`الصنف ${product.name} غير مدرج في جدول الجرد الحالي`, false);
+            WatheeqScanner.showToast(`${@json(t('الصنف'))}${product.name} ${@json(t('غير مدرج في جدول الجرد الحالي'))}`, false);
         }
     }
 
@@ -190,7 +190,7 @@
                 onStockScanned(res.product);
             } else {
                 WatheeqScanner.playBeep('error');
-                WatheeqScanner.showToast('الصنف غير موجود: ' + code, false);
+                WatheeqScanner.showToast(@json(t('الصنف غير موجود: ')) + code, false);
             }
         });
     }
@@ -215,13 +215,13 @@
         const diffCell = document.getElementById(`diff_${id}`);
 
         if (diff === 0) {
-            diffCell.innerText = '0 (مطابق)';
+            diffCell.innerText = @json(t('0 (مطابق)'));
             diffCell.className = 'py-2.5 px-3 text-center font-mono font-bold text-gray-400';
         } else if (diff > 0) {
-            diffCell.innerText = `+${diff} (زيادة جرد)`;
+            diffCell.innerText = `+${diff} (${@json(t('زيادة جرد'))})`;
             diffCell.className = 'py-2.5 px-3 text-center font-mono font-bold text-emerald-700 bg-emerald-50';
         } else {
-            diffCell.innerText = `${diff} (عجز جرد)`;
+            diffCell.innerText = `${diff} (${@json(t('عجز جرد'))})`;
             diffCell.className = 'py-2.5 px-3 text-center font-mono font-bold text-rose-700 bg-rose-50';
         }
     }
