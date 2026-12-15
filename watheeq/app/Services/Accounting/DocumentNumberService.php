@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 class DocumentNumberService
 {
     public const PREFIXES = [
-        'invoice_sale' => 'INV', 'invoice_purchase' => 'BILL', 'receipt' => 'RV',
+        'invoice_sale' => 'INV', 'invoice_purchase' => 'BILL',
+        'invoice_return_sale' => 'SR', 'invoice_return_purchase' => 'PRET',
+        'receipt' => 'RV',
         'payment' => 'PV', 'journal' => 'JV', 'expense' => 'EXP', 'depreciation' => 'DEPR',
         'closing' => 'CLS', 'reversal' => 'REV',
         'requisition' => 'PR', 'rfq' => 'RFQ', 'purchase_order' => 'PO',

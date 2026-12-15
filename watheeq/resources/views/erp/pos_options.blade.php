@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'خيارات وإعدادات حساباتي POS | وثيق ERP')
+@section('title', 'خيارات وإعدادات وثيق POS | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.pos.options.store') }}">
         @csrf
@@ -23,7 +23,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-sm font-black text-gray-800">{{ t('خيارات الـ POS (مطعم / بيع تجزئة)') }}</span>
-                <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('حساباتي POS') }}</span>
+                <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('وثيق POS') }}</span>
             </div>
         </div>
 
@@ -49,20 +49,20 @@
                     <div class="space-y-3 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                         <div>
                             <label class="block text-gray-700 font-bold mb-1">{{ t('عنوان الملاحظات الأولى بالفاتورة:') }}</label>
-                            <input type="text" name="print_header_1" value="أهلاً وسهلاً بكم في متجرنا" class="w-full border rounded px-3 py-1.5 bg-white font-bold">
+                            <input type="text" name="print_header_1" value="{{ $posOptions['print_header_1'] ?? 'أهلاً وسهلاً بكم في متجرنا' }}" class="w-full border rounded px-3 py-1.5 bg-white font-bold">
                         </div>
                         <div>
                             <label class="block text-gray-700 font-bold mb-1">{{ t('عنوان الملاحظات الثانية بالفاتورة:') }}</label>
-                            <input type="text" name="print_header_2" value="البضاعة المباعة ترد وتستبدل خلال 3 أيام" class="w-full border rounded px-3 py-1.5 bg-white">
+                            <input type="text" name="print_header_2" value="{{ $posOptions['print_header_2'] ?? 'البضاعة المباعة ترد وتستبدل خلال 3 أيام' }}" class="w-full border rounded px-3 py-1.5 bg-white">
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-gray-700 font-bold mb-1">{{ t('عرض الشعار (px):') }}</label>
-                                <input type="number" name="logo_width" value="80" class="w-full border rounded px-3 py-1.5 bg-white text-center font-bold">
+                                <input type="number" name="logo_width" value="{{ $posOptions['logo_width'] ?? 80 }}" class="w-full border rounded px-3 py-1.5 bg-white text-center font-bold">
                             </div>
                             <div>
                                 <label class="block text-gray-700 font-bold mb-1">{{ t('طول الشعار (px):') }}</label>
-                                <input type="number" name="logo_height" value="120" class="w-full border rounded px-3 py-1.5 bg-white text-center font-bold">
+                                <input type="number" name="logo_height" value="{{ $posOptions['logo_height'] ?? 120 }}" class="w-full border rounded px-3 py-1.5 bg-white text-center font-bold">
                             </div>
                         </div>
                     </div>
@@ -71,23 +71,23 @@
                         <div class="flex items-center justify-between p-2 bg-white rounded border">
                             <span class="font-bold text-gray-800">{{ t('طباعة الفاتورة بعد التسديد تلقائياً:') }}</span>
                             <select name="auto_print_after_pay" class="border rounded px-3 py-1 font-bold">
-                                <option value="1">{{ t('نعم') }}</option>
-                                <option value="0">{{ t('لا') }}</option>
+                                <option value="1" {{ ($posOptions['auto_print_after_pay'] ?? '1') == '1' ? 'selected' : '' }}>{{ t('نعم') }}</option>
+                                <option value="0" {{ ($posOptions['auto_print_after_pay'] ?? '1') == '0' ? 'selected' : '' }}>{{ t('لا') }}</option>
                             </select>
                         </div>
                         <div class="flex items-center justify-between p-2 bg-white rounded border">
                             <span class="font-bold text-gray-800">{{ t('طباعة فواتير ضريبية (شاملة JoFotara QR):') }}</span>
                             <select name="print_tax_invoice" class="border rounded px-3 py-1 font-bold text-emerald-700">
-                                <option value="1">{{ t('نعم') }}</option>
-                                <option value="0">{{ t('لا') }}</option>
+                                <option value="1" {{ ($posOptions['print_tax_invoice'] ?? '1') == '1' ? 'selected' : '' }}>{{ t('نعم') }}</option>
+                                <option value="0" {{ ($posOptions['print_tax_invoice'] ?? '1') == '0' ? 'selected' : '' }}>{{ t('لا') }}</option>
                             </select>
                         </div>
                         <div class="flex items-center justify-between p-2 bg-white rounded border">
                             <span class="font-bold text-gray-800">{{ t('أوامر الطباعة للمطبخ (Kitchen Orders):') }}</span>
                             <select name="kitchen_print_command" class="border rounded px-3 py-1 font-bold">
-                                <option value="نعم">{{ t('نعم') }}</option>
-                                <option value="لا">{{ t('لا') }}</option>
-                                <option value="الكل">{{ t('الكل') }}</option>
+                                <option value="نعم" {{ ($posOptions['kitchen_print_command'] ?? 'نعم') === 'نعم' ? 'selected' : '' }}>{{ t('نعم') }}</option>
+                                <option value="لا" {{ ($posOptions['kitchen_print_command'] ?? 'نعم') === 'لا' ? 'selected' : '' }}>{{ t('لا') }}</option>
+                                <option value="الكل" {{ ($posOptions['kitchen_print_command'] ?? 'نعم') === 'الكل' ? 'selected' : '' }}>{{ t('الكل') }}</option>
                             </select>
                         </div>
                         <div class="flex items-center justify-between p-2 bg-white rounded border">

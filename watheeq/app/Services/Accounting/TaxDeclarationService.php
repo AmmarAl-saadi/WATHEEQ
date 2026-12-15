@@ -61,12 +61,14 @@ class TaxDeclarationService
             return null;
         }
 
+        $hasReversed = Schema::hasColumn('invoices', 'reversed_at');
         $rows = DB::table('tax_snapshots as ts')
             ->join('invoices as i', function ($join) use ($invoiceType) {
                 $join->on('i.id', '=', 'ts.document_id')->where('i.type', '=', $invoiceType);
             })
             ->where('ts.tenant_id', $tenantId)
             ->where('ts.document_type', $snapshotType)
+            ->when($hasReversed, fn ($q) => $q->whereNull('i.reversed_at'))
             ->whereBetween('i.date', [$from, $to])
             ->select('ts.rate', 'ts.taxable_base', 'ts.tax_amount', 'ts.category')
             ->get();
@@ -102,6 +104,7 @@ class TaxDeclarationService
                 })
                 ->where('ts.tenant_id', $tenantId)
                 ->where('ts.document_type', $snapshotType)
+                ->when($hasReversed, fn ($q) => $q->whereNull('i.reversed_at'))
                 ->whereBetween('i.date', [$from, $to])
                 ->distinct()->count('ts.document_id'),
             'taxable_base' => Money::round($taxable),
@@ -115,9 +118,11 @@ class TaxDeclarationService
     /** @return array<string,mixed> */
     private function fromInvoices(int $tenantId, string $invoiceType, string $from, string $to): array
     {
+        $hasReversed = Schema::hasColumn('invoices', 'reversed_at');
         $rows = DB::table('invoices')
             ->where('tenant_id', $tenantId)
             ->where('type', $invoiceType)
+            ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
             ->whereBetween('date', [$from, $to])
             ->get(['subtotal', 'tax_total', 'grand_total']);
 

@@ -117,7 +117,7 @@
                 </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المبلغ المصروف') }}</label>
-                    <input type="number" step="0.01" name="amount" required placeholder="0.00" class="w-full border rounded-lg p-2 font-mono font-bold">
+                    <input type="number" step="0.001" name="amount" required placeholder="0.00" class="w-full border rounded-lg p-2 font-mono font-bold">
                 </div>
             </div>
 
@@ -155,7 +155,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('البيان والشرح التفصيلي') }}</label>
-                <textarea name="description" rows="2" required placeholder="68" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="description" rows="2" required placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

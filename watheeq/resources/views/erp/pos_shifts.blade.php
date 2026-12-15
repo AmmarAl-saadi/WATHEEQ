@@ -142,12 +142,12 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('المبلغ الفعلي المعدود في الصندوق (الكاش)') }}</label>
-                <input type="number" step="0.01" name="actual_cash" required placeholder="0.00" class="w-full border rounded-lg p-2 font-mono font-black text-base text-[#1F2E4A]">
+                <input type="number" step="0.001" name="actual_cash" required placeholder="0.00" class="w-full border rounded-lg p-2 font-mono font-black text-base text-[#1F2E4A]">
             </div>
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات الإقفال وفروقات الجرد') }}</label>
-                <textarea name="notes" rows="2" placeholder="61" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">
@@ -170,12 +170,12 @@
             @csrf
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('المبلغ الافتتاحي في الدرج (العهدة النقدية كاش)') }}</label>
-                <input type="number" step="0.01" name="opening_balance" required value="50.00" class="w-full border rounded-lg p-2 font-mono font-black text-base text-[#1F2E4A]">
+                <input type="number" step="0.001" name="opening_balance" required value="50.00" class="w-full border rounded-lg p-2 font-mono font-black text-base text-[#1F2E4A]">
             </div>
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات فتح الوردية') }}</label>
-                <textarea name="notes" rows="2" placeholder="69" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

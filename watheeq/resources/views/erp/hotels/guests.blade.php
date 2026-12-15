@@ -1,9 +1,9 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'سجل النزلاء والفنادق | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Top Action & Search Bar (مطابق بالمللي لشاشة النزلاء hotel/h0_8ii.php) -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-center gap-3 no-print">
@@ -41,9 +41,9 @@
                         <th class="p-2.5 border-l border-white/20">{{ t('العنوان') }}</th>
                         <th class="p-2.5 border-l border-white/20">{{ t('ملاحظات') }}</th>
                         <th class="p-2.5 border-l border-white/20 text-center">{{ t('قائمة سوداء') }}</th>
-                        <th class="p-2.5 border-l border-white/20 text-center w-14">{{ t('تعديل') }}</th>
+                        <th class="p-2.5 border-l border-white/20 text-center w-20">{{ t('حالة الحظر') }}</th>
                         <th class="p-2.5 border-l border-white/20 text-center w-14">{{ t('حذف') }}</th>
-                        <th class="p-2.5 text-center w-16">{{ t('ترحيل') }}</th>
+                        <th class="p-2.5 text-center w-20">{{ t('تسكين سريع') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -63,35 +63,25 @@
                                 @endif
                             </td>
                             <td class="p-2 border-l text-center">
-                                <button type="button" class="text-blue-600 hover:text-blue-800 font-bold">{{ t('تعديل') }}</button>
+                                <form method="POST" action="{{ route('erp.hotels.guests.blacklist', $guest->id) }}">
+                                    @csrf
+                                    <button type="submit" class="text-amber-700 hover:text-amber-900 font-bold">{{ $guest->is_blacklisted ? t('إلغاء الحظر') : t('حظر') }}</button>
+                                </form>
                             </td>
                             <td class="p-2 border-l text-center">
-                                <button type="button" class="text-red-500 hover:text-red-700 font-bold">{{ t('حذف') }}</button>
+                                <form method="POST" action="{{ route('erp.hotels.guests.delete', $guest->id) }}" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف هذا النزيل؟') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-red-500 hover:text-red-700 font-bold">{{ t('حذف') }}</button>
+                                </form>
                             </td>
                             <td class="p-2 text-center">
-                                <button type="button" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold">{{ t('ترحيل') }}</button>
+                                <a href="{{ route('erp.hotels') }}" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold">{{ t('تسكين') }}</a>
                             </td>
                         </tr>
                     @empty
-                        <tr class="guest-row">
-                            <td class="p-2 border-l text-center font-bold text-gray-500">1</td>
-                            <td class="p-2 border-l font-bold text-gray-900 guest-name">{{ t('سيف الدين الهاشمي') }}</td>
-                            <td class="p-2 border-l font-mono text-gray-700 guest-no">GST-00101</td>
-                            <td class="p-2 border-l font-mono text-gray-600">1988-06-14</td>
-                            <td class="p-2 border-l text-gray-700">{{ t('عمان - الشميساني') }}</td>
-                            <td class="p-2 border-l text-gray-500">{{ t('عميل VIP دائم') }}</td>
-                            <td class="p-2 border-l text-center">
-                                <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold rounded text-[10px]">{{ t('نشط (سليم)') }}</span>
-                            </td>
-                            <td class="p-2 border-l text-center">
-                                <button type="button" class="text-blue-600 hover:text-blue-800 font-bold">{{ t('تعديل') }}</button>
-                            </td>
-                            <td class="p-2 border-l text-center">
-                                <button type="button" class="text-red-500 hover:text-red-700 font-bold">{{ t('حذف') }}</button>
-                            </td>
-                            <td class="p-2 text-center">
-                                <button type="button" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold">{{ t('ترحيل') }}</button>
-                            </td>
+                        <tr>
+                            <td colspan="10" class="p-6 text-center text-gray-400 font-bold">{{ t('لا يوجد نزلاء مسجلون بعد — أضف أول نزيل من الزر أعلاه.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -148,7 +138,7 @@
 
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات خاصة:') }}</label>
-                    <textarea name="notes" rows="2" placeholder="53" class="w-full border rounded p-2 text-xs"></textarea>
+                    <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded p-2 text-xs"></textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t">

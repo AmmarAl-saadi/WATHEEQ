@@ -70,7 +70,16 @@ class BankingController extends Controller
             return redirect()->back()->with('error', t('الحساب البنكي غير موجود'));
         }
 
-        $bookBalance = (float) $account->balance;
+        // Derive true ledger balance as of statement_date from posted + reversed journal lines
+        $glRow = DB::table('journal_entry_lines as l')
+            ->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->where('e.tenant_id', $tenantId)
+            ->whereIn('e.status', ['posted', 'reversed'])
+            ->where('l.account_id', $account->id)
+            ->where('e.date', '<=', $validated['statement_date'])
+            ->selectRaw('COALESCE(SUM(l.debit - l.credit), 0) as net')
+            ->first();
+        $bookBalance = round((float) ($glRow->net ?? 0), 3);
         $statementBalance = (float) $validated['bank_statement_balance'];
         $diff = $statementBalance - $bookBalance;
         $status = abs($diff) < 0.001 ? 'balanced' : 'pending';

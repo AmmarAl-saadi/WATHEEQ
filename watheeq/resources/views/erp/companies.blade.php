@@ -3,12 +3,12 @@
 @section('title', 'الشركات والفروع وأسعار الصرف | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <div class="flex items-center gap-2">
             <a href="{{ route('erp.definitions') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('الضوابط والتعريفات') }}</a>
             <span class="text-xs text-gray-400">/</span>
-            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§13-01 الهيكل القانوني والعملات') }}</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('الهيكل القانوني والعملات') }}</span>
         </div>
         <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('الشركات والفروع وأسعار الصرف') }}</h1>
         <p class="text-xs text-gray-500">{{ t('العملة الأساسية للمنشأة:') }} <span class="font-bold">{{ $baseCurrency }}</span> {{ t('— تُحفظ أسعار الصرف بتاريخ سريانها ولا يُعاد كتابة تاريخ سابق.') }}</p>

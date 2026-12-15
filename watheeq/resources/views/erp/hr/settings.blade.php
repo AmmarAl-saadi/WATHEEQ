@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'خصائص ضبط الدوام والإجازات | حساباتي HR | وثيق ERP')
+@section('title', 'خصائص ضبط الدوام والإجازات | وثيق HR | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.settings.store') }}">
         @csrf
@@ -20,7 +20,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-sm font-black text-gray-800">{{ t('خصائص ضبط الدوام والإجازات والضرائب') }}</span>
-                <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('حساباتي HR') }}</span>
+                <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('وثيق HR') }}</span>
             </div>
         </div>
 
@@ -30,7 +30,10 @@
             </div>
         @endif
 
-        <!-- Settings Grid (طابق شاشة حساباتي HR 3_3_12i بالضبط) -->
+        <!-- Settings Grid -->
+        @php
+            $fmtNum = static fn ($v, int $d = 2): string => rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
+        @endphp
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-4">
             <h3 class="font-bold text-gray-900 border-b border-gray-100 pb-2 text-sm">{{ t('المحددات والمعايير العامة لحساب ساعات الدوام والإجازات') }}</h3>
 
@@ -39,7 +42,7 @@
                 <div class="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('معامل ضرب تأخير الدخول:') }}</label>
-                        <input type="number" step="0.1" name="late_entry_multiplier" value="{{ $settings->late_entry_multiplier ?? '1.0' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" name="late_entry_multiplier" value="{{ $fmtNum($settings->late_entry_multiplier ?? 1.0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('يُضرب في عدد ساعات التأخير عند الخصم') }}</span>
                     </div>
 
@@ -51,7 +54,7 @@
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('الإعفاءات - مقيم - سنوي (د.أ):') }}</label>
-                        <input type="number" step="0.01" name="annual_resident_exemption" value="{{ $settings->annual_resident_exemption ?? '9000.00' }}" class="w-full bg-yellow-50 border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-emerald-900">
+                        <input type="number" step="0.001" name="annual_resident_exemption" value="{{ number_format((float) ($settings->annual_resident_exemption ?? 9000), 3, '.', '') }}" class="w-full bg-yellow-50 border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-emerald-900">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('قانون ضريبة الدخل الأردني (9,000 للمكلف + 9,000 للمعالين)') }}</span>
                     </div>
                 </div>
@@ -60,7 +63,7 @@
                 <div class="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('معامل ضرب الخروج المبكر:') }}</label>
-                        <input type="number" step="0.1" name="early_exit_multiplier" value="{{ $settings->early_exit_multiplier ?? '1.0' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" name="early_exit_multiplier" value="{{ $fmtNum($settings->early_exit_multiplier ?? 1.0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('يُضرب في عدد ساعات المغادرة المبكرة') }}</span>
                     </div>
 
@@ -72,7 +75,7 @@
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('الإعفاءات - غير مقيم %:') }}</label>
-                        <input type="number" step="0.1" name="non_resident_exemption_pct" value="{{ $settings->non_resident_exemption_pct ?? '0' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" name="non_resident_exemption_pct" value="{{ $fmtNum($settings->non_resident_exemption_pct ?? 0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('غير المقيم لا يستفيد من الإعفاء الشخصي السنوي') }}</span>
                     </div>
                 </div>
@@ -95,8 +98,8 @@
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('عدد الأيام - الشهر:') }}</label>
-                        <input type="number" step="0.0001" name="days_per_month" value="{{ $settings->days_per_month ?? '30.4375' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-[#1F2E4A]">
-                        <span class="text-[11px] text-gray-500 block mt-1">{{ t('معيار حساباتي الدقيق: 365.25 ÷ 12 = 30.4375 يوم') }}</span>
+                        <input type="number" step="0.0001" name="days_per_month" value="{{ $fmtNum($settings->days_per_month ?? 30.4375, 4) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-[#1F2E4A]">
+                        <span class="text-[11px] text-gray-500 block mt-1">{{ t('المعيار المحاسبي الدقيق: 365.25 ÷ 12 = 30.4375 يوم') }}</span>
                     </div>
                 </div>
             </div>

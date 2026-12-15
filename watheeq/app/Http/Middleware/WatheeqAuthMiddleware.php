@@ -44,8 +44,8 @@ class WatheeqAuthMiddleware
             return redirect()->route('login');
         }
 
-        // 3. Allow public unauthenticated routes (login page, login submission)
-        if ($request->is('login*')) {
+        // 3. Allow public unauthenticated routes (login page, login submission, SaaS registration, public locale toggle)
+        if ($request->is('login*') || $request->is('register*') || $request->is('locale/*')) {
             return $next($request);
         }
 
@@ -61,10 +61,38 @@ class WatheeqAuthMiddleware
             return redirect()->route('login')->with('error', t('جلسة الدخول منتهية أو تم تعطيل هذا الحساب. يرجى تسجيل الدخول مجدداً.'));
         }
 
-        // 5. Restrict Admin Panel to Super Admin role
+        $isPlatformAdmin = \App\Services\Platform\ModuleSubscriptionService::isPlatformAdmin($currentUser);
+
+        if (!$isPlatformAdmin && isset($currentUser->approval_status) && $currentUser->approval_status !== 'approved') {
+            session()->forget('active_user_id');
+            return redirect()->route('login')->with('error', t('حسابك بانتظار موافقة مدير المنصة أو غير مفعّل حالياً.'));
+        }
+
+        // 5. Restrict Admin Panel to Company Admin / Platform Admin role
         if ($request->is('admin*') || $request->is('customizer*')) {
             if ($currentUser->role !== 'admin') {
                 return redirect()->route('erp.dashboard')->with('error', t('عذراً، لوحة الإدارة وتخصيص الحسابات مخصصة لمدير النظام فقط.'));
+            }
+        }
+
+        // 6. Enforce Tenant Subscribed ERP Modules (Platform Super Admin sees everything)
+        if (!$isPlatformAdmin) {
+            $requiredModule = \App\Services\Platform\ModuleSubscriptionService::moduleForPath($request->path());
+            if ($requiredModule !== null) {
+                $tenantId = (int) session('active_tenant_id', $currentUser->tenant_id ?? 1);
+                $tenant = DB::table('tenants')->where('id', $tenantId)->first();
+                $allowed = \App\Services\Platform\ModuleSubscriptionService::tenantHasModule($tenant, $currentUser, $requiredModule)
+                    || (($request->is('products') || $request->is('products/*') || $request->is('invoices/*/print'))
+                        && \App\Services\Platform\ModuleSubscriptionService::tenantHasModule($tenant, $currentUser, 'pos'));
+                if (!$allowed) {
+                    $cat = \App\Services\Platform\ModuleSubscriptionService::catalog();
+                    $modName = $cat[$requiredModule]['name'] ?? $requiredModule;
+                    return response()->view('erp.errors.module_locked', [
+                        'moduleKey' => $requiredModule,
+                        'moduleName' => $modName,
+                        'tenant' => $tenant,
+                    ], 403);
+                }
             }
         }
 

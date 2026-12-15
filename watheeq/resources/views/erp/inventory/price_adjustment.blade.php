@@ -1,37 +1,22 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'سند تعديل أسعار البيع | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.price_adjustment.store') }}" id="priceAdjustmentForm">
         @csrf
 
-        <!-- Top Tool Command Ribbon (مطابق لشاشة وثيق define/3_9_10i.php) -->
+        <!-- Top Tool Command Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    {{ t('حفظ') }}
+                    {{ t('تطبيق وحفظ التعديل') }}
                 </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;|
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;&gt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('استعلام') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &lt;&lt;
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    |&lt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('حذف') }}
-                </button>
+                <a href="{{ route('erp.price_lists') }}" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200 transition">
+                    {{ t('فئات سعر البيع') }}
+                </a>
                 <a href="{{ route('erp.price_adjustment.editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
@@ -101,15 +86,12 @@
 
                     <div class="flex items-center gap-2">
                         <span class="w-28 font-bold text-gray-700 text-left">{{ t('حسب الصنف:') }}</span>
-                        <div class="flex-1 flex gap-1">
-                            <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
-                                <option value="">{{ t('اختر صنفاً محدداً (اختياري)...') }}</option>
-                                @foreach($products as $prod)
-                                    <option value="{{ $prod->id }}">{{ $prod->name }} ({{ $prod->sale_price }} JOD)</option>
-                                @endforeach
-                            </select>
-                            <button type="button" class="px-2 py-1 bg-gray-100 border rounded font-bold">{{ t('بحث') }}</button>
-                        </div>
+                        <select name="product_id" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                            <option value="">{{ t('جميع الأصناف المطابقة للتصفية (اختياري)...') }}</option>
+                            @foreach($products as $prod)
+                                <option value="{{ $prod->id }}">{{ $prod->name }} ({{ number_format((float) $prod->sale_price, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
 
@@ -132,13 +114,32 @@
 
                     <div class="flex items-center gap-2">
                         <span class="w-28 font-bold text-gray-700 text-left">{{ t('فئات سعر البيع:') }}</span>
-                        <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
-                            <option>{{ t('سعر البيع 1 (مفرق)') }}</option>
-                            <option>{{ t('سعر البيع 2 (جملة)') }}</option>
-                            <option>{{ t('سعر البيع 3 (موزع)') }}</option>
-                            <option>{{ t('سعر التكلفة') }}</option>
+                        <select name="price_target" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                            <option value="sale_price">{{ t('سعر البيع المعتمد') }}</option>
+                            <option value="cost_price">{{ t('سعر التكلفة') }}</option>
                         </select>
                     </div>
+                </div>
+            </div>
+
+            <!-- Actual Price Change Formula (Mandatory Adjustment Inputs) -->
+            <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <div>
+                    <label class="block font-black text-[#1F2E4A] mb-1">{{ t('طريقة تعديل السعر *') }}</label>
+                    <select name="adjustment_mode" required class="w-full bg-white border border-gray-300 rounded-lg px-2.5 py-2 font-bold">
+                        <option value="percent_increase">{{ t('زيادة بنسبة مئوية (+ %)') }}</option>
+                        <option value="percent_decrease">{{ t('تخفيض بنسبة مئوية (- %)') }}</option>
+                        <option value="fixed_increase">{{ t('زيادة بمبلغ ثابت (+)') }}</option>
+                        <option value="fixed_decrease">{{ t('تخفيض بمبلغ ثابت (-)') }}</option>
+                        <option value="set_price">{{ t('تثبيت سعر جديد محدد (=)') }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-black text-[#1F2E4A] mb-1">{{ t('قيمة التعديل (نسبة % أو مبلغ) *') }}</label>
+                    <input type="number" step="0.001" min="0" name="adjustment_value" required placeholder="10" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 font-mono font-bold text-center text-[#1F2E4A]">
+                </div>
+                <div class="text-[11px] text-gray-600 font-medium leading-relaxed">
+                    {{ t('سيتم تحديث أسعار الأصناف المطابقة في قاعدة البيانات بدقة 3 خانات عشرية وحفظ سند التعديل للتدقيق.') }}
                 </div>
             </div>
 

@@ -22,9 +22,16 @@ trait HasHrAndPayrollActions
         $totalEmployees = DB::table('employees')->where('tenant_id', $tid)->where('status', 'active')->count();
         $totalPayroll = DB::table('employees')->where('tenant_id', $tid)->where('status', 'active')->sum('net_salary');
 
-        // SSC cards come from the same engine that posts payroll (never recomputed in the view).
-        $sscConfigured = \App\Services\Accounting\PayrollService::configured();
+        // SSC cards and per-employee table rows come from the same engine that posts payroll (zero view discrepancy).
+        $sscConfigured = \App\Services\Accounting\PayrollRules::configuredFor($tid, date('Y-m'))
+            || \App\Services\Accounting\PayrollService::configured($tid);
+        $payrollSettings = \App\Services\Accounting\PayrollRules::settingsFor($tid, date('Y-m'));
+        $sscEmployeeRate = $sscConfigured && is_numeric($payrollSettings['ssc_employee_rate'] ?? null)
+            ? (float) $payrollSettings['ssc_employee_rate']
+            : null;
+        $sscCeiling = (float) ($payrollSettings['ssc_ceiling'] ?? 0);
         $employeeSscShare = $companySscShare = $totalSscLiability = null;
+        $payrollByEmployee = [];
         if ($sscConfigured && $totalEmployees > 0) {
             try {
                 $p = $payroll->preview($tid, date('Y-m'));
@@ -32,6 +39,9 @@ trait HasHrAndPayrollActions
                 $companySscShare = $p['totals_display']['ssc_employer'];
                 $totalSscLiability = $employeeSscShare + $companySscShare;
                 $totalPayroll = $p['totals_display']['net'];
+                foreach ($p['lines'] as $line) {
+                    $payrollByEmployee[(int) $line['employee_id']] = $line;
+                }
             } catch (AccountingException $e) {
                 // card stays empty; the payroll screen shows the reason
             }
@@ -39,7 +49,8 @@ trait HasHrAndPayrollActions
 
         return view('erp.hr', compact(
             'tenant', 'employees', 'totalPayroll', 'totalEmployees',
-            'employeeSscShare', 'companySscShare', 'totalSscLiability', 'sscConfigured'
+            'employeeSscShare', 'companySscShare', 'totalSscLiability', 'sscConfigured',
+            'payrollByEmployee', 'sscEmployeeRate', 'sscCeiling'
         ));
     }
 
@@ -50,7 +61,7 @@ trait HasHrAndPayrollActions
         $tenant = $this->getTenant();
         $tid = (int) $tenant->id;
         $month = $request->input('month', date('Y-m'));
-        $settings = \App\Services\Accounting\PayrollService::settings();
+        $settings = \App\Services\Accounting\PayrollService::settings($tid);
         $preview = null;
         $previewError = null;
         if ($request->boolean('preview') || $request->has('month')) {
@@ -163,8 +174,8 @@ trait HasHrAndPayrollActions
             'name' => $validated['name'],
             'job_title' => $validated['job_title'],
             'department' => $validated['department'],
-            'national_id' => $validated['national_id'],
-            'phone' => $validated['phone'],
+            'national_id' => $validated['national_id'] ?? null,
+            'phone' => $validated['phone'] ?? null,
             'basic_salary' => $validated['basic_salary'],
             'allowances' => $allowances,
             'deductions' => $deductions,
@@ -183,9 +194,18 @@ trait HasHrAndPayrollActions
     public function salaryEditor()
     {
         $tenant = $this->getTenant();
-        $employees = DB::table('employees')->get();
-        $adjustments = DB::table('salary_adjustments')->orderBy('id', 'desc')->get();
-        $nextNo = $adjustments->count() + 1;
+        $tenantId = (int) ($tenant->id ?? 1);
+        $employees = DB::table('employees')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', 'active');
+            })
+            ->orderBy('name')->get();
+        $empNames = $employees->pluck('name')->all();
+        $adjustments = empty($empNames)
+            ? collect()
+            : DB::table('salary_adjustments')->whereIn('employee_name', $empNames)->orderBy('id', 'desc')->get();
+        $nextNo = (DB::table('salary_adjustments')->max('id') ?? 0) + 1;
 
         return view('erp.hr.salary_editor', compact('tenant', 'employees', 'adjustments', 'nextNo'));
     }
@@ -193,6 +213,7 @@ trait HasHrAndPayrollActions
 
     public function storeSalaryEditor(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'voucher_no' => 'required|string',
             'date' => 'required|date',
@@ -206,12 +227,52 @@ trait HasHrAndPayrollActions
             'notes' => 'nullable|string|max:500'
         ]);
 
-        DB::table('salary_adjustments')->insert(array_merge($validated, [
-            'created_at' => now(),
-            'updated_at' => now()
-        ]));
+        $employee = DB::table('employees')
+            ->where('tenant_id', $tenantId)
+            ->where('name', $validated['employee_name'])
+            ->first();
 
-        return redirect()->route('erp.hr.salary_editor')->with('success', t('تم حفظ تعديل راتب الموظف في بطاقة الرواتب بنجاح!'));
+        if (!$employee) {
+            return back()->withInput()->with('error', t('الموظف غير موجود في هذه المنشأة.'));
+        }
+
+        DB::transaction(function () use ($tenantId, $validated, $employee): void {
+            DB::table('salary_adjustments')->insert(array_merge($validated, [
+                'employee_code' => $employee->emp_code ?? null,
+                'created_at' => now(),
+                'updated_at' => now()
+            ]));
+
+            $newBasic = \App\Services\Accounting\Money::round((float) $validated['monthly_salary']);
+            $allowances = (float) ($employee->allowances ?? 0);
+            $deductions = (float) ($employee->deductions ?? 0);
+            $newNet = max(0.0, \App\Services\Accounting\Money::round($newBasic + $allowances - $deductions));
+
+            $update = [
+                'basic_salary' => $newBasic,
+                'net_salary' => $newNet,
+                'updated_at' => now(),
+            ];
+            if (isset($validated['daily_salary']) && $validated['daily_salary'] !== null) {
+                $update['daily_salary'] = (float) $validated['daily_salary'];
+            }
+            if (isset($validated['hourly_salary']) && $validated['hourly_salary'] !== null) {
+                $update['hourly_rate'] = (float) $validated['hourly_salary'];
+            }
+            if (isset($validated['overtime_rate']) && $validated['overtime_rate'] !== null) {
+                $update['overtime_hourly_rate'] = (float) $validated['overtime_rate'];
+            }
+            if (isset($validated['sales_commission']) && $validated['sales_commission'] !== null) {
+                $update['sales_commission_pct'] = (float) $validated['sales_commission'];
+            }
+            if (!empty($validated['department'])) {
+                $update['department'] = $validated['department'];
+            }
+
+            DB::table('employees')->where('tenant_id', $tenantId)->where('id', $employee->id)->update($update);
+        });
+
+        return redirect()->route('erp.hr.salary_editor')->with('success', t('تم حفظ تعديل راتب الموظف وتحديث بطاقة الرواتب بنجاح!'));
     }
 
     // 7. Hotel Guests Registry & Blacklist (سجل النزلاء واستعلام الفنادق - hotel/h0_8ii.php)
@@ -219,8 +280,15 @@ trait HasHrAndPayrollActions
     public function employeeEditor($id = null)
     {
         $tenant = $this->getTenant();
-        $employee = $id ? DB::table('employees')->where('id', $id)->first() : null;
-        $nextCode = (DB::table('employees')->max('id') ?? 0) + 1;
+        $tenantId = (int) ($tenant->id ?? 1);
+        $employee = null;
+        if ($id) {
+            $employee = DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $id)->first();
+            if (!$employee) {
+                abort(404, t('الموظف غير موجود في هذه المنشأة.'));
+            }
+        }
+        $nextCode = DB::table('employees')->where('tenant_id', $tenantId)->count() + 1;
 
         return view('erp.hr.employee_editor', compact('tenant', 'employee', 'nextCode'));
     }
@@ -272,14 +340,21 @@ trait HasHrAndPayrollActions
             - ($validated['deductions'] ?? 0);
         $validated['updated_at'] = now();
 
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         if ($request->filled('id')) {
-            DB::table('employees')->where('id', $request->id)->update($validated);
+            $updated = DB::table('employees')
+                ->where('tenant_id', $tenantId)
+                ->where('id', (int) $request->id)
+                ->update($validated);
+            if ($updated === 0 && !DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $request->id)->exists()) {
+                abort(403, t('الموظف غير موجود في هذه المنشأة.'));
+            }
             $msg = t('تم تحديث بيانات بطاقة الموظف بنجاح!');
         } else {
-            $validated['tenant_id'] = (int) (session('active_tenant_id') ?: optional($this->getTenant())->id ?: 1);
+            $validated['tenant_id'] = $tenantId;
             $validated['created_at'] = now();
             DB::table('employees')->insert($validated);
-            $msg = t('تم حفظ الموظف الجديد في بطاقات حساباتي HR بنجاح!');
+            $msg = t('تم حفظ الموظف الجديد في سجلات وثيق HR بنجاح!');
         }
 
         return redirect()->route('erp.hr')->with('success', $msg);
@@ -290,7 +365,8 @@ trait HasHrAndPayrollActions
     public function hrSettings()
     {
         $tenant = $this->getTenant();
-        $settings = DB::table('hr_settings')->first();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $settings = DB::table('hr_settings')->where('tenant_id', $tenantId)->first();
 
         return view('erp.hr.settings', compact('tenant', 'settings'));
     }
@@ -298,15 +374,21 @@ trait HasHrAndPayrollActions
 
     public function storeHrSettings(Request $request)
     {
-        $data = $request->except(['_token']);
-        $data['count_leave_day_as_overtime'] = $request->has('count_leave_day_as_overtime');
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $allowedCols = [
+            'total_allowed_vacation_days', 'paid_sick_leave_days', 'half_paid_sick_leave_days',
+            'late_entry_multiplier', 'early_exit_multiplier', 'annual_resident_exemption',
+            'non_resident_exemption_pct', 'days_per_month',
+        ];
+        $data = $request->only($allowedCols);
+        $data['count_leave_day_as_overtime'] = $request->has('count_leave_day_as_overtime') ? 1 : 0;
         $data['updated_at'] = now();
 
-        $exists = DB::table('hr_settings')->first();
+        $exists = DB::table('hr_settings')->where('tenant_id', $tenantId)->first();
         if ($exists) {
-            DB::table('hr_settings')->where('id', $exists->id)->update($data);
+            DB::table('hr_settings')->where('tenant_id', $tenantId)->where('id', $exists->id)->update($data);
         } else {
-            $data['tenant_id'] = 1;
+            $data['tenant_id'] = $tenantId;
             $data['created_at'] = now();
             DB::table('hr_settings')->insert($data);
         }
@@ -319,8 +401,14 @@ trait HasHrAndPayrollActions
     public function employeeTermination()
     {
         $tenant = $this->getTenant();
-        $employees = DB::table('employees')->get();
-        $nextNo = (DB::table('employee_terminations')->count()) + 1;
+        $tenantId = (int) ($tenant->id ?? 1);
+        $employees = DB::table('employees')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', 'active');
+            })
+            ->orderBy('name')->get();
+        $nextNo = DB::table('employee_terminations')->where('tenant_id', $tenantId)->count() + 1;
 
         return view('erp.hr.termination', compact('tenant', 'employees', 'nextNo'));
     }
@@ -328,6 +416,7 @@ trait HasHrAndPayrollActions
 
     public function storeEmployeeTermination(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'termination_no' => 'required|string',
             'termination_date' => 'required|date',
@@ -337,16 +426,22 @@ trait HasHrAndPayrollActions
             'notes' => 'nullable|string'
         ]);
 
-        $validated['tenant_id'] = 1;
+        $emp = DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $validated['employee_id'])->first();
+        if (!$emp) {
+            abort(403, t('الموظف غير موجود في هذه المنشأة.'));
+        }
+
+        $validated['tenant_id'] = $tenantId;
         $validated['created_at'] = now();
         $validated['updated_at'] = now();
 
         DB::table('employee_terminations')->insert($validated);
 
-        // Update employee status in master table
-        DB::table('employees')->where('id', $validated['employee_id'])->update([
+        // Update employee status strictly inside current tenant
+        DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $validated['employee_id'])->update([
             'status' => 'terminated',
-            'stop_work_date' => $validated['termination_date']
+            'stop_work_date' => $validated['termination_date'],
+            'updated_at' => now(),
         ]);
 
         return redirect()->route('erp.hr.termination')->with('success', t('تم حفظ سند إنهاء خدمة الموظف وتحديث حالته في السجلات بنجاح!'));

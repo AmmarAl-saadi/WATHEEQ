@@ -103,6 +103,13 @@ class PostingService
                 }
                 if ($type === 'sale') {
                     $cogs += $this->inventory->issue($tenantId, (int) $ln['product']->id, $ln['qty'], 'sale', 'invoice', $invoiceId, $date, $invoiceNo);
+                } elseif ($type === 'return_sale') {
+                    $unitCost = (float) ($ln['product']->cost_price ?? 0);
+                    $this->inventory->receive($tenantId, (int) $ln['product']->id, $ln['qty'], $unitCost, 'sale_return', 'invoice', $invoiceId, $date, $invoiceNo);
+                    $cogs += Money::round($ln['qty'] * $unitCost);
+                } elseif ($type === 'return_purchase') {
+                    $this->inventory->issue($tenantId, (int) $ln['product']->id, $ln['qty'], 'purchase_return', 'invoice', $invoiceId, $date, $invoiceNo, $ln['net'] / $ln['qty']);
+                    $inventoryNet += $ln['net'];
                 } else {
                     $this->inventory->receive($tenantId, (int) $ln['product']->id, $ln['qty'], $ln['net'] / $ln['qty'], 'purchase', 'invoice', $invoiceId, $date, $invoiceNo);
                     $inventoryNet += $ln['net'];
@@ -116,11 +123,20 @@ class PostingService
                 }
             }
 
-            $lines = $type === 'sale'
-                ? $this->saleLines($method, $calc, Money::round($cogs))
-                : $this->purchaseLines($method, $calc, $inventoryNet, $serviceNet);
+            $lines = match ($type) {
+                'sale' => $this->saleLines($method, $calc, Money::round($cogs)),
+                'return_sale' => $this->returnSaleLines($method, $calc, Money::round($cogs)),
+                'return_purchase' => $this->returnPurchaseLines($method, $calc, $inventoryNet, $serviceNet),
+                default => $this->purchaseLines($method, $calc, $inventoryNet, $serviceNet),
+            };
 
-            $this->journals->post($tenantId, $date, ($type === 'sale' ? 'فاتورة مبيعات ' : 'فاتورة مشتريات ') . "{$invoiceNo} - {$contact->name}", $lines, [
+            $label = match ($type) {
+                'sale' => 'فاتورة مبيعات ',
+                'return_sale' => 'مردودات مبيعات ',
+                'return_purchase' => 'مردودات مشتريات ',
+                default => 'فاتورة مشتريات ',
+            };
+            $this->journals->post($tenantId, $date, $label . "{$invoiceNo} - {$contact->name}", $lines, [
                 'source_type' => 'invoice', 'source_id' => $invoiceId, 'posting_key' => "invoice:{$invoiceId}",
             ]);
 
@@ -130,7 +146,11 @@ class PostingService
             TaxSnapshotService::recordInvoice($tenantId, 'invoice_' . $type, $invoiceId, $calc['lines'], $date, $taxRule);
 
             if ($method === 'credit') {
-                DB::table('contacts')->where('id', $contact->id)->increment('balance', $calc['grand']);
+                if (in_array($type, ['return_sale', 'return_purchase'], true)) {
+                    DB::table('contacts')->where('id', $contact->id)->decrement('balance', $calc['grand']);
+                } else {
+                    DB::table('contacts')->where('id', $contact->id)->increment('balance', $calc['grand']);
+                }
             }
 
             AuditService::log('invoice.created', 'invoice', $invoiceId, null,
@@ -206,8 +226,24 @@ class PostingService
 
         return DB::transaction(function () use ($tenant, $tenantId, $v, $date, $amount) {
             PeriodGuard::assertOpen($date, $tenantId);
+            $contact = null;
+            if (! empty($v['contact_id'])) {
+                $contact = DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $v['contact_id'])->first();
+                if (! $contact) {
+                    throw new AccountingException(t('جهة الاتصال غير موجودة في هذه الشركة.'));
+                }
+                $v['contact_name'] = $contact->name;
+            } elseif (! empty($v['contact_name'])) {
+                $contact = DB::table('contacts')->where('tenant_id', $tenantId)->where('name', $v['contact_name'])->first();
+            }
+
             $isReceipt = $v['type'] === 'receipt';
-            $voucherNo = $this->numbers->next($tenantId, $isReceipt ? 'receipt' : 'payment', $date);
+            $requestedNo = isset($v['voucher_no']) ? trim((string) $v['voucher_no']) : '';
+            if ($requestedNo !== '' && !DB::table('vouchers')->where('tenant_id', $tenantId)->where('voucher_no', $requestedNo)->exists()) {
+                $voucherNo = $requestedNo;
+            } else {
+                $voucherNo = $this->numbers->next($tenantId, $isReceipt ? 'receipt' : 'payment', $date);
+            }
 
             $voucherId = DB::table('vouchers')->insertGetId([
                 'tenant_id' => $tenantId, 'voucher_no' => $voucherNo, 'type' => $v['type'], 'date' => $date,
@@ -235,8 +271,10 @@ class PostingService
 
             DocumentLifecycleService::markPosted($tenantId, 'vouchers', $voucherId);
 
-            DB::table('contacts')->where('tenant_id', $tenantId)->where('name', $v['contact_name'])
-                ->decrement('balance', $amount);
+            if ($contact) {
+                DB::table('contacts')->where('tenant_id', $tenantId)->where('id', $contact->id)
+                    ->decrement('balance', $amount);
+            }
 
             AuditService::log('voucher.created', 'voucher', $voucherId, null,
                 ['voucher_no' => $voucherNo, 'type' => $v['type'], 'amount' => $amount], null, $tenantId);
@@ -381,8 +419,16 @@ class PostingService
             }
             $gross = Money::toFils($qty * $price);
             $grossTotal += $gross;
+
+            $product = $this->inventory->findProduct($tenantId, $it);
+            // A typed code that matches no item is a typo, not a service line: refuse it
+            // instead of posting a sale that never relieves stock.
+            if ($product === null && trim((string) ($it['code'] ?? '')) !== '') {
+                throw new AccountingException(t('الصنف ذو الرمز :code غير موجود في هذا المستودع.', ['code' => trim((string) $it['code'])]));
+            }
+
             $rows[] = ['it' => $it, 'qty' => $qty, 'price' => $price, 'gross' => $gross,
-                'product' => $this->inventory->findProduct($tenantId, $it)];
+                'product' => $product];
         }
         if ($grossTotal <= 0) {
             throw new AccountingException(t('إجمالي الفاتورة يجب أن يكون أكبر من صفر.'));
@@ -473,6 +519,41 @@ class PostingService
             $lines[] = ['role' => 'input_tax', 'debit' => $calc['tax'], 'description' => 'ضريبة المدخلات'];
         }
         $lines[] = ['role' => $settle, 'credit' => $calc['grand'], 'description' => 'قيمة فاتورة المورد'];
+
+        return $lines;
+    }
+
+    private function returnSaleLines(string $method, array $calc, float $cogs): array
+    {
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_in', 'credit' => 'receivable'][$method];
+        $lines = [
+            ['role' => 'revenue', 'debit' => $calc['net'], 'description' => 'مردودات مبيعات'],
+            ['role' => $settle, 'credit' => $calc['grand'], 'description' => 'تسوية مردود المبيعات'],
+        ];
+        if ($calc['tax'] > 0) {
+            $lines[] = ['role' => 'output_tax', 'debit' => $calc['tax'], 'description' => 'رد ضريبة المبيعات'];
+        }
+        if ($cogs > 0) {
+            $lines[] = ['role' => 'inventory', 'debit' => $cogs, 'description' => 'إعادة بضاعة مردودة للمخزون'];
+            $lines[] = ['role' => 'cogs', 'credit' => $cogs, 'description' => 'عكس تكلفة البضاعة المردودة'];
+        }
+
+        return $lines;
+    }
+
+    private function returnPurchaseLines(string $method, array $calc, float $inventoryNet, float $serviceNet): array
+    {
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_out', 'credit' => 'payable'][$method];
+        $lines = [['role' => $settle, 'debit' => $calc['grand'], 'description' => 'تسوية مردود المشتريات']];
+        if ($inventoryNet > 0) {
+            $lines[] = ['role' => 'inventory', 'credit' => Money::round($inventoryNet), 'description' => 'مردود مشتريات مخزون'];
+        }
+        if ($serviceNet > 0) {
+            $lines[] = ['role' => 'general_expense', 'credit' => Money::round($serviceNet), 'description' => 'مردود مشتريات خدمات'];
+        }
+        if ($calc['tax'] > 0) {
+            $lines[] = ['role' => 'input_tax', 'credit' => $calc['tax'], 'description' => 'عكس ضريبة المدخلات'];
+        }
 
         return $lines;
     }

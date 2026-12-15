@@ -3,12 +3,12 @@
 @section('title', 'الفترات المحاسبية وإقفال السنة المالية | وثيق ERP')
 
 @section('content')
-<div class="space-y-5 font-sans text-xs" dir="rtl">
+<div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
             <h1 class="text-lg font-black text-[#1F2E4A]">{{ t('الفترات المحاسبية وإقفال السنة المالية') }}</h1>
-            <p class="text-[11px] text-gray-500 mt-0.5">{{ t('إقفال الفترات يمنع أي ترحيل بتاريخ يقع داخلها (PeriodGuard)؛ إقفال السنة يثبّت صافي الربح المرحّل.') }}</p>
+            <p class="text-[11px] text-gray-500 mt-0.5">{{ t('إقفال الفترات يمنع أي ترحيل بتاريخ يقع داخلها؛ إقفال السنة يثبّت صافي الربح المرحّل.') }}</p>
         </div>
         <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">
             {{ $tenant->name ?? t('المنشأة') }} — {{ $tenant->currency ?? 'JOD' }}

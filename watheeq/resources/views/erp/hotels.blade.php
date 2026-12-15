@@ -3,7 +3,7 @@
 @section('title', 'إدارة الفنادق والضيافة | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
@@ -19,7 +19,10 @@
             <a href="{{ route('erp.hotels.guests') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('سجل واستعلام النزلاء (Guests)') }}
             </a>
-            <button onclick="document.getElementById('newBookingModal').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+            <button onclick="document.getElementById('newRoomModal').classList.remove('hidden')" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                {{ t('+ إضافة غرفة / جناح') }}
+            </button>
+            <button onclick="openHotelBookingModal(null)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('+ تسكين وحجز غرفة') }}
             </button>
             <button onclick="window.print()" class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold transition">
@@ -50,7 +53,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('إجمالي إيرادات النزلاء المفتوحة') }}</div>
-            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format($totalRevenue ?? 1250.00, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format((float) ($totalRevenue ?? $totalRev ?? 0), 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">{{ t('ذمم فندقية جارية') }}</div>
         </div>
     </div>
@@ -73,8 +76,8 @@
                     <span>{{ t('• الغرف ومخطط الطوابق') }}</span>
                     <span class="text-[9px] text-gray-400">{{ t('مخطط') }}</span>
                 </a>
-                <a href="{{ route('erp.price_adjustment.editor') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
-                    <span>{{ t('• تعديل أسعار بيع الغرف') }}</span>
+                <a href="#roomRackSection" onclick="document.getElementById('newRoomModal').classList.remove('hidden')" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                    <span>{{ t('• تعديل وإضافة أسعار الغرف') }}</span>
                     <span class="text-[9px] text-amber-600 font-bold">{{ t('تسعير') }}</span>
                 </a>
                 <a href="#roomRackSection" class="block p-1 rounded hover:bg-gray-50">{{ t('• أنواع الغرف والأجنحة') }}</a>
@@ -89,9 +92,9 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('سياسات') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.customizer') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• وقت تسجيل الدخول والخروج الرسمي (Check-in/out)') }}</a>
-                <a href="{{ route('erp.customizer') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سياسات التأمين والضمان المالي') }}</a>
-                <a href="{{ route('erp.hotels') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• جدول تنظيف وصيانة الغرف اليومي') }}</a>
+                <a href="{{ route('erp.settings.preferences') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• وقت تسجيل الدخول والخروج الرسمي (Check-in/out)') }}</a>
+                <a href="{{ route('erp.settings.preferences') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سياسات التأمين والضمان المالي') }}</a>
+                <a href="#roomRackSection" class="block p-1 rounded hover:bg-gray-50">{{ t('• جدول تنظيف وصيانة الغرف اليومي') }}</a>
             </div>
         </div>
 
@@ -102,7 +105,7 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">{{ t('تسكين') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <button type="button" onclick="document.getElementById('newBookingModal').classList.remove('hidden')" class="w-full text-right block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <button type="button" onclick="openHotelBookingModal(null)" class="w-full text-right block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• تسجيل حجز فردي') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('+ حجز') }}</span>
                 </button>
@@ -155,18 +158,40 @@
                             <span class="text-[10px] font-mono text-gray-500">{{ t('حالة: مشغولة') }}</span>
                         @else
                             <span class="text-xs font-bold text-emerald-800 block">{{ $isMaintenance ? t('صيانة / تنظيف') : t('شاغرة وجاهزة') }}</span>
-                            <span class="text-[10px] font-mono text-gray-500">{{ $roomRate }} {{ t('JOD / ليلة') }}</span>
+                            <span class="text-[10px] font-mono text-gray-500">{{ number_format((float) $roomRate, 3) }} {{ $tenant->currency ?? 'JOD' }} / {{ t('ليلة') }}</span>
                         @endif
                     </div>
-                    <div>
-                        @if($isOccupied)
-                            <button onclick="if(window.WatheeqScanner && window.WatheeqScanner.showToast) { WatheeqScanner.showToast('{{ t('تم بدء إجراءات مغادرة الغرفة :room وحساب النزيل', ['room' => $roomNumber]) }}', true); } else { console.log('Checkout {{ $roomNumber }}'); }" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
-                                {{ t('مغادرة (Checkout)') }}
-                            </button>
-                        @elseif(!$isMaintenance)
-                            <button onclick="document.getElementById('newBookingModal').classList.remove('hidden')" class="w-full py-1 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">
+                    @php $roomId = is_array($room) ? ($room['id'] ?? null) : ($room->id ?? null); @endphp
+                    <div class="space-y-1">
+                        @if($isOccupied && $roomId)
+                            <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
+                                @csrf
+                                <input type="hidden" name="status" value="cleaning">
+                                <button type="submit" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
+                                    {{ t('مغادرة → تنظيف') }}
+                                </button>
+                            </form>
+                        @elseif($isMaintenance && $roomId)
+                            <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
+                                @csrf
+                                <input type="hidden" name="status" value="available">
+                                <button type="submit" class="w-full py-1 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">
+                                    {{ t('تجهيز (متاحة)') }}
+                                </button>
+                            </form>
+                        @else
+                            <button type="button" onclick="openHotelBookingModal({{ $roomId ?? 'null' }})" class="w-full py-1 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">
                                 {{ t('تسكين سريع') }}
                             </button>
+                            @if($roomId)
+                                <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
+                                    @csrf
+                                    <input type="hidden" name="status" value="maintenance">
+                                    <button type="submit" class="w-full py-0.5 bg-white/80 border border-amber-200 hover:bg-amber-100 text-amber-800 rounded text-[9px] font-bold">
+                                        {{ t('تحويل للصيانة') }}
+                                    </button>
+                                </form>
+                            @endif
                         @endif
                     </div>
                 </div>
@@ -200,24 +225,24 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('اختر الغرفة:') }}</label>
-                        <select name="room_id" class="w-full border rounded px-3 py-1.5 font-bold font-mono">
+                        <select name="room_id" id="bookingRoomSelect" onchange="syncBookingRoomRate()" class="w-full border rounded px-3 py-1.5 font-bold font-mono">
                             @foreach($rooms as $r)
                                 @php
                                     $rStatus = is_array($r) ? ($r['status'] ?? '') : ($r->status ?? '');
                                     $rNum = is_array($r) ? ($r['number'] ?? $r['room_number'] ?? '') : ($r->room_number ?? $r->number ?? '');
                                     $rType = is_array($r) ? ($r['type'] ?? $r['room_type'] ?? '') : ($r->room_type ?? $r->type ?? '');
-                                    $rRate = is_array($r) ? ($r['rate'] ?? $r['nightly_rate'] ?? '') : ($r->nightly_rate ?? $r->rate ?? '');
+                                    $rRate = (float) (is_array($r) ? ($r['rate'] ?? $r['nightly_rate'] ?? 50) : ($r->nightly_rate ?? $r->rate ?? 50));
                                     $rId = is_array($r) ? ($r['id'] ?? '') : ($r->id ?? '');
                                 @endphp
                                 @if($rStatus === 'available' || $rStatus === 'vacant')
-                                    <option value="{{ $rId }}">{{ t('غرفة') }} {{ $rNum }} ({{ $rType }} - {{ $rRate }} JOD)</option>
+                                    <option value="{{ $rId }}" data-rate="{{ number_format($rRate, 3, '.', '') }}">{{ t('غرفة') }} {{ $rNum }} ({{ $rType }} - {{ number_format($rRate, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
                                 @endif
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة (JOD):') }}</label>
-                        <input type="number" step="0.01" name="rate" value="50.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة') }} ({{ $tenant->currency ?? 'JOD' }}):</label>
+                        <input type="number" step="0.001" name="rate" id="bookingRateInput" value="50.000" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -230,6 +255,10 @@
                         <input type="date" name="check_out" value="{{ date('Y-m-d', strtotime('+2 days')) }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('الدفعة النقدية المستلمة (JOD):') }}</label>
+                    <input type="number" step="0.001" min="0" name="paid_amount" value="0" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                </div>
                 <div class="flex justify-end gap-2 pt-2 border-t">
                     <button type="button" onclick="document.getElementById('newBookingModal').classList.add('hidden')" class="px-4 py-2 border rounded font-bold text-gray-600">{{ t('إلغاء') }}</button>
                     <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold">{{ t('تسكين وتأكيد الحجز') }}</button>
@@ -238,6 +267,70 @@
         </div>
     </div>
 
+    <!-- Modal to Add Hotel Room / Suite -->
+    <div id="newRoomModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-gray-200">
+            <div class="flex justify-between items-center border-b pb-2">
+                <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة غرفة أو جناح فندقي جديد') }}</h3>
+                <button type="button" onclick="document.getElementById('newRoomModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+            </div>
+            <form method="POST" action="{{ route('erp.hotels.rooms.store') }}" class="space-y-3">
+                @csrf
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الغرفة:') }}</label>
+                        <input type="text" name="room_number" required placeholder="101" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('الطابق:') }}</label>
+                        <input type="text" name="floor" value="1" class="w-full border rounded px-3 py-1.5 font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('نوع الغرفة:') }}</label>
+                        <select name="room_type" class="w-full border rounded px-3 py-1.5 font-bold">
+                            <option value="غرفة مفردة">{{ t('غرفة مفردة') }}</option>
+                            <option value="غرفة مزدوجة">{{ t('غرفة مزدوجة') }}</option>
+                            <option value="جناح تنفيذي">{{ t('جناح تنفيذي') }}</option>
+                            <option value="جناح ملكي">{{ t('جناح ملكي') }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة (JOD):') }}</label>
+                        <input type="number" step="0.001" min="1" name="nightly_rate" value="65.000" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="document.getElementById('newRoomModal').classList.add('hidden')" class="px-4 py-2 border rounded font-bold text-gray-600">{{ t('إلغاء') }}</button>
+                    <button type="submit" class="px-5 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded font-bold">{{ t('حفظ الغرفة') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
+
+<script>
+    function syncBookingRoomRate() {
+        const sel = document.getElementById('bookingRoomSelect');
+        const rateInput = document.getElementById('bookingRateInput');
+        if (!sel || !rateInput) return;
+        const opt = sel.options[sel.selectedIndex];
+        const r = opt ? opt.getAttribute('data-rate') : null;
+        if (r && !isNaN(parseFloat(r))) {
+            rateInput.value = parseFloat(r).toFixed(3);
+        }
+    }
+    function openHotelBookingModal(roomId) {
+        const sel = document.getElementById('bookingRoomSelect');
+        if (sel && roomId !== null && roomId !== undefined) {
+            sel.value = String(roomId);
+        }
+        syncBookingRoomRate();
+        document.getElementById('newBookingModal').classList.remove('hidden');
+    }
+    document.addEventListener('DOMContentLoaded', syncBookingRoomRate);
+</script>
 @endsection
 

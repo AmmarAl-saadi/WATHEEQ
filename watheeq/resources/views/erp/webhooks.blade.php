@@ -3,12 +3,12 @@
 @section('title', 'الويبهوك الموقّع (Webhooks) | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <div class="flex items-center gap-2">
             <a href="{{ route('erp.settings.preferences') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('خصائص البرنامج') }}</a>
             <span class="text-xs text-gray-400">/</span>
-            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§14-04 التكاملات الصادرة') }}</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('التكاملات الصادرة') }}</span>
         </div>
         <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('الويبهوك الموقّع (Signed Webhooks)') }}</h1>
         <p class="text-xs text-gray-500">

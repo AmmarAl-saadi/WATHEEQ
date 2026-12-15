@@ -3,7 +3,7 @@
 @section('title', 'تعريفات النظام الشاملة | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -252,7 +252,7 @@
                     <span>{{ t('• طلبية استيراد وشحن') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('شحن') }}</span>
                 </a>
-                <a href="{{ route('erp.invoicing.hub') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• توزيع الرسوم الجمركية على التكلفة') }}</a>
+                <a href="{{ route('erp.landed_costs') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• توزيع الرسوم الجمركية على التكلفة') }}</a>
             </div>
         </div>
 

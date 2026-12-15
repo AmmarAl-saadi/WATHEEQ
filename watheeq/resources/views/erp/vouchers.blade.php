@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'القبض والصرف وإدارة محفظة الشيكات | وثيق ERP')
 
@@ -10,9 +10,12 @@
             <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('سندات القبض والصرف وإدارة محفظة الشيكات') }}</h2>
             <p class="text-xs text-gray-500">{{ t('توثيق المقبوضات النقدية والبنكية والشيكات برسم التحصيل والمدفوعات') }}</p>
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
             <button onclick="document.getElementById('newVoucherModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
                 <span>+</span> {{ t('تحرير سند مالي جديد') }}
+            </button>
+            <button onclick="document.getElementById('treasuryTransferModal').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow transition whitespace-nowrap">
+                ⇄ {{ t('تحويل بين الصناديق / البنوك') }}
             </button>
             <button onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
                 <span></span> {{ t('طباعة اليومية') }}
@@ -78,7 +81,13 @@
                 <tbody class="divide-y divide-gray-100 font-medium">
                     @foreach($vouchers as $v)
                     <tr class="hover:bg-gray-50 transition voucher-row" data-type="{{ $v->type }}">
-                        <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $v->voucher_no }}</td>
+                        <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">
+                            <div>{{ $v->voucher_no }}</div>
+                            @php $vStatus = $v->document_status ?? 'draft'; @endphp
+                            <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-sans font-bold {{ $vStatus === 'posted' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($vStatus === 'reversed' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200') }}">
+                                {{ $vStatus === 'posted' ? t('مرحّل') : ($vStatus === 'reversed' ? t('معكوس') : t('مسودة')) }}
+                            </span>
+                        </td>
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $v->type === 'receipt' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800' }}">
                                 {{ $v->type === 'receipt' ? t('سند قبض') : t('سند صرف') }}
@@ -100,9 +109,14 @@
                         </td>
                         <td class="py-3.5 px-4 text-gray-600 max-w-xs truncate">{{ $v->statement }}</td>
                         <td class="py-3.5 px-4 text-center no-print">
-                            <button type="button" onclick="openVoucherPrint({{ json_encode($v) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
-                                 {{ t('طباعة') }}
-                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openVoucherPrint({{ json_encode($v) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
+                                     {{ t('طباعة') }}
+                                </button>
+                                <button type="button" onclick="openJournalEntryModal('voucher', {{ $v->id }}, '{{ $v->voucher_no }}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white border border-emerald-200 rounded text-[11px] font-bold transition">
+                                     {{ t('عرض القيد') }}
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     @endforeach
@@ -110,6 +124,58 @@
             </table>
         </div>
         <div class="px-4 py-3 border-t border-gray-100 no-print">{{ $vouchers->links() }}</div>
+    </div>
+</div>
+
+<!-- Modal: Cashbox-to-Cashbox / Treasury Transfer (Hesabate 2_7i parity) -->
+@php
+    $treasuryAccounts = \Illuminate\Support\Facades\DB::table('accounts')
+        ->where('tenant_id', $tenant->id ?? 1)
+        ->where('type', 'asset')
+        ->orderBy('code')
+        ->get();
+@endphp
+<div id="treasuryTransferModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 my-8" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+        <div class="flex justify-between items-center pb-3 border-b">
+            <h3 class="text-base font-bold text-[#1F2E4A]">{{ t('سند تحويل بين الصناديق والبنوك') }}</h3>
+            <button type="button" onclick="document.getElementById('treasuryTransferModal').classList.add('hidden')" class="text-gray-400 text-xl font-bold">&times;</button>
+        </div>
+        <form action="{{ route('erp.treasury.transfer') }}" method="POST" class="space-y-3 text-xs">
+            @csrf
+            <div>
+                <label class="block font-semibold mb-1">{{ t('التاريخ') }}</label>
+                <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">{{ t('من صندوق / حساب (المصدر)') }}</label>
+                <select name="from_account_id" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
+                    @foreach($treasuryAccounts as $ta)
+                        <option value="{{ $ta->id }}">{{ $ta->code }} — {{ $ta->name }} ({{ number_format($ta->balance, 3) }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">{{ t('إلى صندوق / حساب (الوجهة)') }}</label>
+                <select name="to_account_id" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
+                    @foreach($treasuryAccounts as $idx => $ta)
+                        <option value="{{ $ta->id }}" {{ $idx === 1 ? 'selected' : '' }}>{{ $ta->code }} — {{ $ta->name }} ({{ number_format($ta->balance, 3) }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">{{ t('المبلغ (JOD)') }}</label>
+                <input type="number" step="0.001" min="0.001" name="amount" required placeholder="0.000" class="w-full p-2 border rounded-lg bg-gray-50 font-mono font-bold">
+            </div>
+            <div>
+                <label class="block font-semibold mb-1">{{ t('البيان / الملاحظات') }}</label>
+                <input type="text" name="narration" placeholder="{{ t('تغذية الصندوق أو إيداع بنكي...') }}" class="w-full p-2 border rounded-lg bg-gray-50">
+            </div>
+            <div class="pt-2 flex justify-end gap-2 border-t">
+                <button type="button" onclick="document.getElementById('treasuryTransferModal').classList.add('hidden')" class="px-4 py-2 bg-gray-100 text-gray-700 font-bold rounded-lg">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg shadow">{{ t('ترحيل التحويل') }}</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -137,7 +203,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('المبلغ المالي') }}</label>
-                    <input type="number" step="0.01" name="amount" required placeholder="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                    <input type="number" step="0.001" name="amount" required placeholder="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('طريقة القبض / الصرف') }}</label>
@@ -170,7 +236,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('وذلك لقاء / البيان والشرح') }}</label>
-                <textarea name="statement" required rows="2" placeholder="70" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50"></textarea>
+                <textarea name="statement" required rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50"></textarea>
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -268,7 +334,7 @@
         document.getElementById('vpDate').innerText = @json(t('التاريخ: ')) + v.date;
         document.getElementById('vpContact').innerText = v.contact_name;
         document.getElementById('vpLabelContact').innerText = v.type === 'receipt' ? @json(t('وصلنا من السيد / الشركة:')) : @json(t('صُرف إلى السيد / الشركة:'));
-        document.getElementById('vpAmount').innerText = parseFloat(v.amount).toFixed(2) + ' ' + v.currency;
+        document.getElementById('vpAmount').innerText = parseFloat(v.amount).toFixed(3) + ' ' + v.currency;
         document.getElementById('vpMethod').innerText = v.payment_type === 'cash' ? @json(t('نقداً (كاش)')) : (v.payment_type === 'cheque' ? (@json(t('شيك رقم ')) + (v.cheque_no || '—')) : @json(t('حوالة بنكية')));
         document.getElementById('vpStatement').innerText = v.statement;
 

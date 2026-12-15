@@ -3,7 +3,7 @@
 @section('title', 'مسير الرواتب | وثيق ERP')
 
 @section('content')
-<div class="space-y-5" dir="rtl">
+<div class="space-y-5" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex justify-between items-center">
         <div>
             <h1 class="text-lg font-black text-gray-900">{{ t('مسير الرواتب الشهري') }}</h1>
@@ -20,16 +20,63 @@
             <div class="p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg font-bold">{{ t('لن يعمل المسير قبل إدخال نسبة الضمان للموظف والمنشأة.') }}</div>
         @endunless
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <label>{{ t('نسبة الضمان – الموظف %') }}<input type="number" step="0.01" name="ssc_employee_rate" required value="{{ $settings['ssc_employee_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('نسبة الضمان – المنشأة %') }}<input type="number" step="0.01" name="ssc_employer_rate" required value="{{ $settings['ssc_employer_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('نسبة الضمان – الموظف %') }}<input type="number" step="0.001" name="ssc_employee_rate" required value="{{ $settings['ssc_employee_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('نسبة الضمان – المنشأة %') }}<input type="number" step="0.001" name="ssc_employer_rate" required value="{{ $settings['ssc_employer_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
             <label>{{ t('سقف الراتب الخاضع للضمان (0 = بلا سقف)') }}<input type="number" step="0.001" name="ssc_ceiling" value="{{ $settings['ssc_ceiling'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
             <label>{{ t('الإعفاء الشهري لضريبة الدخل') }}<input type="number" step="0.001" name="income_tax_monthly_exemption" value="{{ $settings['income_tax_monthly_exemption'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
         </div>
-        <label class="block">{{ t('شرائح ضريبة الدخل الشهرية (JSON) مثال: [{"upto":500,"rate":5},{"upto":null,"rate":10}]') }}
-            <input type="text" name="income_tax_brackets" value="{{ json_encode($settings['income_tax_brackets'], JSON_UNESCAPED_UNICODE) }}" class="w-full border rounded px-2 py-1 font-mono" dir="ltr">
-        </label>
+        <div class="space-y-2 border rounded-xl p-3 bg-gray-50/70">
+            <div class="flex justify-between items-center">
+                <span class="font-bold text-[#1F2E4A]">{{ t('شرائح ضريبة الدخل الشهرية') }}</span>
+                <button type="button" onclick="addTaxBracketRow()" class="px-2.5 py-1 bg-white border border-gray-300 hover:bg-gray-100 rounded text-[11px] font-bold">{{ t('+ إضافة شريحة') }}</button>
+            </div>
+            <div id="taxBracketsContainer" class="space-y-1.5"></div>
+            <input type="hidden" name="income_tax_brackets" id="incomeTaxBracketsJson" value="{{ json_encode($settings['income_tax_brackets'], JSON_UNESCAPED_UNICODE) }}">
+        </div>
         <button class="px-4 py-1.5 bg-[#1F2E4A] text-white font-bold rounded-lg">{{ t('حفظ النسب') }}</button>
     </form>
+    <script>
+        (function() {
+            const hidden = document.getElementById('incomeTaxBracketsJson');
+            const box = document.getElementById('taxBracketsContainer');
+            if (!hidden || !box) return;
+            let brackets = [];
+            try { brackets = JSON.parse(hidden.value || '[]') || []; } catch (e) { brackets = []; }
+            if (!Array.isArray(brackets) || !brackets.length) {
+                brackets = [{ upto: 416.667, rate: 5 }, { upto: 833.333, rate: 10 }, { upto: null, rate: 15 }];
+            }
+            function syncJson() {
+                const rows = Array.from(box.querySelectorAll('.tb-row')).map(r => {
+                    const u = r.querySelector('.tb-upto').value.trim();
+                    const rt = parseFloat(r.querySelector('.tb-rate').value || '0') || 0;
+                    return { upto: u === '' ? null : parseFloat(u), rate: rt };
+                });
+                hidden.value = JSON.stringify(rows);
+            }
+            function render() {
+                box.innerHTML = brackets.map((b, idx) => `
+                    <div class="tb-row grid grid-cols-12 gap-2 items-center">
+                        <div class="col-span-5 flex items-center gap-1.5">
+                            <span class="text-[11px] text-gray-500 whitespace-nowrap">${@json(t('حتى مبلغ:'))}</span>
+                            <input type="number" step="0.001" class="tb-upto w-full border rounded px-2 py-1 font-mono bg-white" placeholder="${@json(t('بلا حد'))}" value="${b.upto ?? ''}" oninput="window.__syncTaxBrackets()">
+                        </div>
+                        <div class="col-span-5 flex items-center gap-1.5">
+                            <span class="text-[11px] text-gray-500 whitespace-nowrap">${@json(t('النسبة %:'))}</span>
+                            <input type="number" step="0.1" class="tb-rate w-full border rounded px-2 py-1 font-mono bg-white" value="${b.rate ?? 0}" oninput="window.__syncTaxBrackets()">
+                        </div>
+                        <div class="col-span-2 text-center">
+                            <button type="button" onclick="window.__removeTaxBracket(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-2">✕</button>
+                        </div>
+                    </div>
+                `).join('');
+                syncJson();
+            }
+            window.__syncTaxBrackets = syncJson;
+            window.__removeTaxBracket = function(i) { brackets.splice(i, 1); render(); };
+            window.addTaxBracketRow = function() { brackets.push({ upto: null, rate: 10 }); render(); };
+            render();
+        })();
+    </script>
 
     {{-- 2. Preview --}}
     {{-- 1b. Statutory rules with effective dates (§09-02) --}}
@@ -37,7 +84,7 @@
         <div class="flex justify-between items-center">
             <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('قواعد الرواتب القانونية (سارية المفعول)') }}</h2>
             @if($activeRule)
-                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold">{{ t('السارية عن') }} {{ $month }}: {{ $activeRule->rule_name }} {{ t('(موظف') }} {{ rtrim(rtrim(number_format((float)$activeRule->employee_ssc_pct, 3), '0'), '.') }}{{ t('% / منشأة') }} {{ rtrim(rtrim(number_format((float)$activeRule->employer_ssc_pct, 3), '0'), '.') }}%)</span>
+                <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold">{{ t('السارية عن') }} {{ $month }}: {{ str_replace(' (Pending Sign-off)', '', (string) $activeRule->rule_name) }} {{ t('(موظف') }} {{ rtrim(rtrim(number_format((float)$activeRule->employee_ssc_pct, 3), '0'), '.') }}{{ t('% / منشأة') }} {{ rtrim(rtrim(number_format((float)$activeRule->employer_ssc_pct, 3), '0'), '.') }}%)</span>
             @else
                 <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">{{ t('لا توجد قاعدة تغطي') }} {{ $month }} {{ t('— سيُستخدم ما هو محفوظ في النسب أعلاه.') }}</span>
             @endif
@@ -57,7 +104,7 @@
             <tbody class="divide-y font-mono">
                 @forelse($rules as $r)
                     <tr class="{{ $activeRule && $activeRule->id === $r->id ? 'bg-emerald-50' : '' }}">
-                        <td class="p-2 font-sans">{{ $r->rule_name }}</td>
+                        <td class="p-2 font-sans">{{ str_replace(' (Pending Sign-off)', '', (string) $r->rule_name) }}</td>
                         <td>{{ rtrim(rtrim(number_format((float)$r->employee_ssc_pct, 3), '0'), '.') }}</td>
                         <td>{{ rtrim(rtrim(number_format((float)$r->employer_ssc_pct, 3), '0'), '.') }}</td>
                         <td>{{ $r->ssc_cap === null ? t('بلا سقف') : number_format((float)$r->ssc_cap, 3) }}</td>

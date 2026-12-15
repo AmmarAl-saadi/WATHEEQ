@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'تخصيص النظام للمشترك | وثيق ERP')
 
@@ -50,7 +50,7 @@
             </div>
             <div>
                 <label class="block font-semibold mb-1">{{ t('نسبة ضريبة المبيعات (%)') }}</label>
-                <input type="number" step="0.01" name="tax_rate" value="{{ $tenant->tax_rate }}" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
+                <input type="number" step="0.01" name="tax_rate" value="{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
             </div>
             <div>
                 <label class="block font-semibold mb-1">{{ t('نموذج الطباعة الافتراضي') }}</label>
@@ -70,7 +70,7 @@
             </div>
             <div class="md:col-span-2">
                 <label class="block font-semibold mb-1">{{ t('شروط وملاحظات الفاتورة الثابتة أسفل الصفحة') }}</label>
-                <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-lg bg-gray-50">39</textarea>
+                <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-lg bg-gray-50">{{ $tenant->invoice_notes ?? '' }}</textarea>
             </div>
         </div>
 

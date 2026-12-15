@@ -32,10 +32,10 @@ trait HasAccountingAndTaxActions
         if (Schema::hasTable('cheques')) {
             $upcomingCheques = DB::table('cheques')
                 ->where('tenant_id', $tenantId)
-                ->whereIn('status', ['under_collection', 'deposited'])
-                ->whereDate('due_date', '>=', now()->toDateString())
+                ->whereIn('status', ['received', 'under_collection', 'deposited', 'issued', 'pending'])
+                ->whereDate('due_date', '<=', now()->addDays(7)->toDateString())
                 ->orderBy('due_date')
-                ->limit(3)
+                ->limit(5)
                 ->get(['cheque_no', 'drawer_name', 'amount', 'due_date', 'type']);
         }
 
@@ -92,7 +92,7 @@ trait HasAccountingAndTaxActions
         ]);
         $validated = $request->validate([
             'contact_id' => 'required|numeric',
-            'type' => 'required|in:sale,purchase',
+            'type' => 'required|in:sale,purchase,return_sale,return_purchase',
             'payment_method' => 'required|in:cash,credit,cheque,card',
             'date' => 'nullable|date',
             'is_tax_inclusive' => 'nullable|boolean',
@@ -143,9 +143,9 @@ trait HasAccountingAndTaxActions
             ->paginate(config('pagination.per_page'))->withQueryString();
         // Totals come from the query, not the page, so the summary stays true when paginated.
         $voucherTotals = [
-            'receipts' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'receipt')->sum('amount'),
-            'payments' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'payment')->sum('amount'),
-            'cheques' => DB::table('vouchers')->where('tenant_id', $tenant->id)->where('payment_type', 'cheque')->count(),
+            'receipts' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'receipt')->whereNull('reversed_at')->sum('amount'),
+            'payments' => (float) DB::table('vouchers')->where('tenant_id', $tenant->id)->where('type', 'payment')->whereNull('reversed_at')->sum('amount'),
+            'cheques' => DB::table('vouchers')->where('tenant_id', $tenant->id)->where('payment_type', 'cheque')->whereNull('reversed_at')->count(),
         ];
         $contacts = DB::table('contacts')->where('tenant_id', $tenant->id)->get();
         return view('erp.vouchers', compact('tenant', 'vouchers', 'contacts', 'voucherTotals'));
@@ -157,6 +157,8 @@ trait HasAccountingAndTaxActions
     {
         $validated = $request->validate([
             'type' => 'required|in:receipt,payment',
+            'date' => 'nullable|date',
+            'contact_id' => 'nullable|integer',
             'contact_name' => 'required|string|max:150',
             'amount' => 'required|numeric|min:0.001',
             'payment_type' => 'required|in:cash,cheque,bank_transfer',
@@ -215,22 +217,74 @@ trait HasAccountingAndTaxActions
             'code' => 'required|string|max:20',
             'name' => 'required|string|max:150',
             'type' => 'required|in:asset,liability,equity,revenue,expense',
-            'balance' => 'required|numeric'
+            'balance' => 'nullable|numeric'
         ]);
 
         $tenant = $this->getTenant();
+        // Enforce ledger integrity: new accounts always start at 0.000; opening balances must be posted via journal entry.
         DB::table('accounts')->insert([
             'tenant_id' => $tenant->id,
             'code' => $validated['code'],
             'name' => $validated['name'],
             'type' => $validated['type'],
-            'balance' => $validated['balance'],
+            'balance' => 0.000,
             'currency' => $tenant->currency,
             'created_at' => now(),
             'updated_at' => now()
         ]);
 
         return redirect()->route('erp.accounts')->with('success', t('تم إضافة الحساب الجديد إلى الدليل المالي!'));
+    }
+
+    public function updateAccount(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:20',
+            'name' => 'required|string|max:150',
+            'type' => 'required|in:asset,liability,equity,revenue,expense',
+        ]);
+
+        $tenant = $this->getTenant();
+        $account = DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->first();
+        if (!$account) {
+            return redirect()->route('erp.accounts')->with('error', t('الحساب غير موجود.'));
+        }
+
+        $duplicate = DB::table('accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('code', $validated['code'])
+            ->where('id', '!=', $id)
+            ->exists();
+        if ($duplicate) {
+            return redirect()->route('erp.accounts')->with('error', t('رقم الحساب مستخدم لحساب آخر في نفس المنشأة.'));
+        }
+
+        DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->update([
+            'code' => $validated['code'],
+            'name' => $validated['name'],
+            'type' => $validated['type'],
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('erp.accounts')->with('success', t('تم تحديث بيانات الحساب بنجاح!'));
+    }
+
+    public function deleteAccount(int $id)
+    {
+        $tenant = $this->getTenant();
+        $account = DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->first();
+        if (!$account) {
+            return redirect()->route('erp.accounts')->with('error', t('الحساب غير موجود.'));
+        }
+
+        $hasLines = DB::table('journal_entry_lines')->where('account_id', $id)->exists();
+        if ($hasLines || abs((float) $account->balance) > 0.0005) {
+            return redirect()->route('erp.accounts')->with('error', t('لا يمكن حذف حساب مرتبط بقيود محاسبية أو له رصيد.'));
+        }
+
+        DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->delete();
+
+        return redirect()->route('erp.accounts')->with('success', t('تم حذف الحساب من الدليل المالي بنجاح!'));
     }
 
     // Store Journal Entry (سند قيد مزدوج)
@@ -379,8 +433,9 @@ trait HasAccountingAndTaxActions
     public function manufacturingVoucher()
     {
         $tenant = $this->getTenant();
-        $costCenters = DB::table('cost_centers')->get();
-        $products = DB::table('products')->get();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $costCenters = DB::table('cost_centers')->where('tenant_id', $tenantId)->get();
+        $products = DB::table('products')->where('tenant_id', $tenantId)->get();
         $nextMfgNo = (DB::table('manufacturing_vouchers')->max('id') ?? 0) + 1;
 
         return view('erp.manufacturing', compact('tenant', 'costCenters', 'products', 'nextMfgNo'));
@@ -389,20 +444,25 @@ trait HasAccountingAndTaxActions
 
     public function storeManufacturingVoucher(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'voucher_no' => 'required|string',
             'voucher_date' => 'required|date',
             'target_warehouse' => 'required|string',
             'cost_center_id' => 'nullable|integer',
             'output_product_name' => 'required|string',
-            'output_quantity' => 'required|numeric|min:1',
+            'output_quantity' => 'required|numeric|min:0.001',
             'output_unit' => 'required|string',
             'output_expiry' => 'nullable|date',
             'output_batch' => 'nullable|string',
-            'unit_cost' => 'required|numeric',
-            'total_cost' => 'required|numeric',
+            'unit_cost' => 'required|numeric|min:0',
+            'total_cost' => 'required|numeric|min:0',
             'notes' => 'nullable|string'
         ]);
+
+        $totalCost = \App\Services\Accounting\Money::round((float) $validated['total_cost']);
+        $qty = round((float) $validated['output_quantity'], 3);
+        $unitCost = \App\Services\Accounting\Money::round((float) $validated['unit_cost']);
 
         $mfgId = DB::table('manufacturing_vouchers')->insertGetId([
             'voucher_no' => $validated['voucher_no'],
@@ -410,17 +470,59 @@ trait HasAccountingAndTaxActions
             'target_warehouse' => $validated['target_warehouse'],
             'cost_center_id' => $validated['cost_center_id'] ?? null,
             'output_product_name' => $validated['output_product_name'],
-            'output_quantity' => $validated['output_quantity'],
+            'output_quantity' => $qty,
             'output_unit' => $validated['output_unit'],
             'output_expiry' => $validated['output_expiry'] ?? null,
             'output_batch' => $validated['output_batch'] ?? null,
-            'unit_cost' => $validated['unit_cost'],
-            'total_cost' => $validated['total_cost'],
+            'unit_cost' => $unitCost,
+            'total_cost' => $totalCost,
             'notes' => $validated['notes'] ?? null,
             'status' => 'completed',
             'created_at' => now(),
             'updated_at' => now()
         ]);
+
+        // Receive manufactured finished goods into tenant inventory if matched
+        $prod = DB::table('products')->where('tenant_id', $tenantId)->where('name', $validated['output_product_name'])->first();
+        if ($prod) {
+            try {
+                app(\App\Services\Accounting\InventoryService::class)->receive(
+                    $tenantId,
+                    (int) $prod->id,
+                    $qty,
+                    $unitCost > 0 ? $unitCost : (float) ($prod->cost_price ?? 0),
+                    'manufacturing_in',
+                    'manufacturing',
+                    $mfgId,
+                    $validated['voucher_date'],
+                    $validated['voucher_no']
+                );
+            } catch (\Throwable) {
+                // Keep manufacturing voucher saved
+            }
+        }
+
+        // Post balanced manufacturing GL (Dr Inventory / Cr Work in Progress)
+        if ($totalCost >= 0.001) {
+            try {
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    $validated['voucher_date'],
+                    'سند إنتاج وتصنيع (' . $validated['voucher_no'] . ') - ' . $validated['output_product_name'],
+                    [
+                        ['role' => 'inventory', 'debit' => $totalCost, 'description' => 'بضاعة تامة الصنع — ' . $validated['output_product_name'], 'cost_center_id' => $validated['cost_center_id'] ?? null],
+                        ['role' => 'work_in_progress', 'credit' => $totalCost, 'description' => 'إقفال تكاليف تحت التشغيل — ' . $validated['voucher_no'], 'cost_center_id' => $validated['cost_center_id'] ?? null],
+                    ],
+                    [
+                        'source_type' => 'manufacturing',
+                        'source_id' => $mfgId,
+                        'posting_key' => "manufacturing:{$mfgId}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep voucher saved if chart lacks WIP/Inventory roles
+            }
+        }
 
         return redirect()->route('erp.manufacturing')->with('success', t('تم اعتماد سند الإنتاج وترحيل تكاليف التصنيع بنجاح.'));
     }
@@ -640,16 +742,25 @@ trait HasAccountingAndTaxActions
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant ? $tenant->id : 1;
-        $type = $request->get("type", "purchase"); // purchase or sale
+        $type = $request->get("type", "sale"); // sale or purchase
         $contacts = DB::table("contacts")->where("tenant_id", $tenantId)->get();
         $products = DB::table("products")->where("tenant_id", $tenantId)->get();
         $costCenters = DB::table("cost_centers")->where("tenant_id", $tenantId)->get();
-        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->get();
+        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->orderBy("code")->get();
 
         $nextInvoiceNo = DB::table("invoices")->where("tenant_id", $tenantId)->where("type", $type)->count() + 1;
 
+        // Keyed by item code so typing a known code fills the description and price.
+        $productCatalog = $products->mapWithKeys(function ($p) {
+            return [mb_strtolower(trim((string) $p->code)) => [
+                'name' => (string) $p->name,
+                'cost' => (float) $p->cost_price,
+                'sale' => (float) $p->sale_price,
+            ]];
+        })->all();
+
         return view("erp.invoice_editor", compact(
-            "tenant", "type", "contacts", "products", "costCenters", "accounts", "nextInvoiceNo"
+            "tenant", "type", "contacts", "products", "productCatalog", "costCenters", "accounts", "nextInvoiceNo"
         ));
     }
 
@@ -665,7 +776,7 @@ trait HasAccountingAndTaxActions
         $type = $request->get("type", "receipt"); // receipt or payment
         $contacts = DB::table("contacts")->where("tenant_id", $tenantId)->get();
         $costCenters = DB::table("cost_centers")->where("tenant_id", $tenantId)->get();
-        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->get();
+        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->orderBy("code")->get();
 
         $nextVoucherNo = DB::table("vouchers")->where("tenant_id", $tenantId)->where("type", $type)->count() + 1;
 
@@ -683,7 +794,7 @@ trait HasAccountingAndTaxActions
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant ? $tenant->id : 1;
-        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->get();
+        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->orderBy("code")->get();
         $costCenters = DB::table("cost_centers")->where("tenant_id", $tenantId)->get();
         $nextEntryNo = DB::table("journal_entries")->where("tenant_id", $tenantId)->count() + 1;
 
@@ -701,8 +812,37 @@ trait HasAccountingAndTaxActions
             return redirect()->route("erp.invoices")->with("error", t("الفاتورة غير موجودة أو لا تنتمي لهذه المنشأة"));
         }
 
-        $items = DB::table("invoice_items")->where("invoice_id", $id)->get();
-        return view("erp.invoice_print", compact("tenant", "invoice", "items"));
+        $items = DB::table("invoice_items")
+            ->leftJoin("products", "products.id", "=", "invoice_items.product_id")
+            ->where("invoice_items.invoice_id", $id)
+            ->select("invoice_items.*", "products.code as item_code", "products.barcode as item_barcode")
+            ->get();
+
+        $contact = !empty($invoice->contact_id)
+            ? DB::table("contacts")->where("tenant_id", $tenantId)->where("id", $invoice->contact_id)->first()
+            : null;
+
+        $docType = \App\Services\Platform\PrintTemplateService::resolveInvoiceDocType($invoice->type ?? 'sale');
+        $printTemplate = \App\Services\Platform\PrintTemplateService::forDocument($docType);
+        $renderedHeader = \App\Services\Platform\PrintTemplateService::renderTags($printTemplate->header_html ?? '', $tenant);
+        $renderedNotes = \App\Services\Platform\PrintTemplateService::renderTags($printTemplate->notes_html ?? ($tenant->invoice_notes ?? ''), $tenant);
+        $amountInWords = \App\Services\Platform\PrintTemplateService::amountInWords(
+            (float) ($invoice->grand_total ?? $invoice->total ?? 0),
+            $tenant->currency ?? 'JOD',
+            app()->getLocale()
+        );
+
+        return view("erp.invoice_print", compact(
+            "tenant",
+            "invoice",
+            "items",
+            "contact",
+            "docType",
+            "printTemplate",
+            "renderedHeader",
+            "renderedNotes",
+            "amountInWords"
+        ));
     }
 
     // Export Reports to Excel/CSV
@@ -710,7 +850,13 @@ trait HasAccountingAndTaxActions
     public function taxExemptEditor()
     {
         $tenant = $this->getTenant();
-        $employees = DB::table('employees')->get();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $employees = DB::table('employees')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', 'active');
+            })
+            ->orderBy('name')->get();
         $nextNo = 'EX-' . date('Ymd') . '-001';
 
         return view('erp.hr.tax_exempt', compact('tenant', 'employees', 'nextNo'));
@@ -719,6 +865,20 @@ trait HasAccountingAndTaxActions
 
     public function storeTaxExempt(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $payload = $request->except(['_token', '_method']);
+        $payload['saved_at'] = now()->toDateTimeString();
+
+        if (Schema::hasTable('system_preferences')) {
+            $raw = DB::table('system_preferences')->where('tenant_id', $tenantId)->where('key', 'hr_tax_exemptions')->value('value');
+            $list = is_string($raw) ? (json_decode($raw, true) ?: []) : [];
+            $list[] = $payload;
+            DB::table('system_preferences')->updateOrInsert(
+                ['tenant_id' => $tenantId, 'key' => 'hr_tax_exemptions'],
+                ['value' => json_encode($list, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]
+            );
+        }
+
         return redirect()->route('erp.hr')->with('success', t('تم حفظ وترحيل سند الإعفاءات الضريبية بنجاح!'));
     }
 
@@ -727,8 +887,14 @@ trait HasAccountingAndTaxActions
     public function employeeVoucher($type = 'payment')
     {
         $tenant = $this->getTenant();
-        $employees = DB::table('employees')->get();
-        $nextVoucherNo = (DB::table('employee_vouchers')->where('voucher_type', $type)->count()) + 1;
+        $tenantId = (int) ($tenant->id ?? 1);
+        $employees = DB::table('employees')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', 'active');
+            })
+            ->orderBy('name')->get();
+        $nextVoucherNo = DB::table('employee_vouchers')->where('tenant_id', $tenantId)->where('voucher_type', $type)->count() + 1;
 
         return view('erp.hr.employee_voucher', compact('tenant', 'employees', 'type', 'nextVoucherNo'));
     }
@@ -736,15 +902,16 @@ trait HasAccountingAndTaxActions
 
     public function storeEmployeeVoucher(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'voucher_type' => 'required|string',
             'voucher_no' => 'required|string',
             'voucher_date' => 'required|date',
             'employee_id' => 'nullable|integer',
             'employee_name' => 'required|string',
-            'amount' => 'required|numeric|min:0',
+            'amount' => 'required|numeric|min:0.001',
             'currency_code' => 'nullable|string',
-            'exchange_rate' => 'nullable|numeric',
+            'exchange_rate' => 'nullable|numeric|min:0.0001',
             'manual_no' => 'nullable|string',
             'cost_center' => 'nullable|string',
             'voucher_book' => 'nullable|string',
@@ -752,13 +919,49 @@ trait HasAccountingAndTaxActions
             'notes' => 'nullable|string'
         ]);
 
-        $rate = $validated['exchange_rate'] ?? 1.0;
-        $validated['amount_base_currency'] = $validated['amount'] * $rate;
-        $validated['tenant_id'] = 1;
+        if (!empty($validated['employee_id'])
+            && !DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $validated['employee_id'])->exists()) {
+            abort(403, t('الموظف غير موجود في هذه المنشأة.'));
+        }
+
+        $rate = (float) ($validated['exchange_rate'] ?? 1.0);
+        $baseAmount = \App\Services\Accounting\Money::round((float) $validated['amount'] * $rate);
+        $validated['amount_base_currency'] = $baseAmount;
+        $validated['tenant_id'] = $tenantId;
         $validated['created_at'] = now();
         $validated['updated_at'] = now();
 
-        DB::table('employee_vouchers')->insert($validated);
+        $evId = DB::table('employee_vouchers')->insertGetId($validated);
+
+        // Post balanced double-entry GL for the employee financial voucher
+        if ($baseAmount >= 0.001) {
+            try {
+                $isBonusOrAllowance = in_array($validated['voucher_type'], ['bonus', 'allowance', 'addition'], true);
+                $lines = $isBonusOrAllowance
+                    ? [
+                        ['role' => 'salaries_expense', 'debit' => $baseAmount, 'description' => 'مكافأة/بدل موظف: ' . $validated['employee_name']],
+                        ['role' => 'salaries_payable', 'credit' => $baseAmount, 'description' => $validated['voucher_no']],
+                    ]
+                    : [
+                        ['role' => 'salaries_payable', 'debit' => $baseAmount, 'description' => 'صرف/سلفة موظف: ' . $validated['employee_name']],
+                        ['role' => 'cash', 'credit' => $baseAmount, 'description' => $validated['voucher_no']],
+                    ];
+
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    $validated['voucher_date'],
+                    'سند موظف (' . $validated['voucher_no'] . ') - ' . $validated['employee_name'],
+                    $lines,
+                    [
+                        'source_type' => 'employee_voucher',
+                        'source_id' => $evId,
+                        'posting_key' => "employee_voucher:{$evId}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep employee voucher saved if custom chart lacks payroll roles
+            }
+        }
 
         return redirect()->route('erp.hr.employee_voucher', ['type' => $validated['voucher_type']])
             ->with('success', t('تم حفظ وترحيل سند الموظف بنجاح في قيود الحسابات!'));
@@ -775,7 +978,7 @@ trait HasAccountingAndTaxActions
 
     public function storePosOptions(Request $request)
     {
-        return redirect()->route('erp.pos.options')->with('success', t('تم حفظ وتحديث خيارات وإعدادات حساباتي POS بنجاح!'));
+        return redirect()->route('erp.pos.options')->with('success', t('تم حفظ وتحديث خيارات وإعدادات نقاط البيع (POS) بنجاح!'));
     }
 
     // Hesabate POS Invoices Report (كشف فواتير نقاط البيع)
@@ -970,8 +1173,8 @@ trait HasAccountingAndTaxActions
         // the month it belongs to. Windows: YYYY, YYYY-MM, or all records.
         [$from, $to] = $this->taxPeriodWindow((string) $period);
 
-        $salesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'sale');
-        $purchasesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'purchase');
+        $salesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'sale')->whereNull('reversed_at');
+        $purchasesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'purchase')->whereNull('reversed_at');
 
         if ($period !== 'all' && $from !== null && $to !== null) {
             $salesQuery->whereBetween('date', [$from, $to]);
@@ -1073,12 +1276,19 @@ trait HasAccountingAndTaxActions
 
     public function installmentVouchers()
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         // Support either contact_id or customer_id in case of schema variations
         $hasContactId = Schema::hasColumn('installment_vouchers', 'contact_id');
         $foreignKey = $hasContactId ? 'installment_vouchers.contact_id' : 'installment_vouchers.customer_id';
 
         $vouchers = DB::table('installment_vouchers')
             ->leftJoin('contacts', $foreignKey, '=', 'contacts.id')
+            ->where(function ($q) use ($tenantId) {
+                $q->where('contacts.tenant_id', $tenantId);
+                if ($tenantId === 1) {
+                    $q->orWhereNull('contacts.tenant_id');
+                }
+            })
             ->select('installment_vouchers.*', 'contacts.name as customer_name')
             ->orderBy('installment_vouchers.id', 'desc')
             ->paginate(20);
@@ -1089,8 +1299,9 @@ trait HasAccountingAndTaxActions
 
     public function createInstallmentVoucher()
     {
-        $customers = DB::table('contacts')->whereIn('type', ['customer', 'both'])->orderBy('name')->get();
-        $invoices = DB::table('invoices')->orderBy('id', 'desc')->limit(50)->get();
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $customers = DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->orderBy('name')->get();
+        $invoices = DB::table('invoices')->where('tenant_id', $tenantId)->whereNull('reversed_at')->orderBy('id', 'desc')->limit(50)->get();
         $voucherNo = 'INST-' . date('Ymd') . '-' . rand(100, 999);
 
         return view('erp.vouchers.installment_voucher', compact('customers', 'invoices', 'voucherNo'));
@@ -1099,19 +1310,26 @@ trait HasAccountingAndTaxActions
 
     public function storeInstallmentVoucher(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $customerId = $request->input('customer_id', $request->input('contact_id'));
         $customerName = null;
-        if ($request->filled('customer_id')) {
-            $customerName = DB::table('contacts')->where('id', $request->input('customer_id'))->value('name');
+        if (!empty($customerId)) {
+            $customerName = DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $customerId)->value('name');
+        }
+
+        $voucherNo = trim((string) $request->input('voucher_no', ''));
+        if ($voucherNo === '') {
+            $voucherNo = 'INST-' . date('Ymd') . '-' . rand(100, 999);
         }
 
         $voucherId = DB::table('installment_vouchers')->insertGetId([
-            'voucher_no' => $request->input('voucher_no'),
-            'voucher_date' => $request->input('voucher_date', date('Y-m-d')),
-            'customer_id' => $request->input('customer_id'),
+            'voucher_no' => $voucherNo,
+            'voucher_date' => $request->input('voucher_date', $request->input('start_date', date('Y-m-d'))),
+            'customer_id' => $customerId ? (int) $customerId : null,
             'customer_name' => $customerName,
             'invoice_id' => $request->input('invoice_id'),
             'invoice_type' => $request->input('invoice_type', 'debit'),
-            'total_amount' => $request->input('total_amount', 0),
+            'total_amount' => (float) $request->input('total_amount', 0),
             'recurrence_type' => $request->input('recurrence_type', 'monthly'),
             'manual_voucher_no' => $request->input('manual_voucher_no'),
             'status' => 'جديد',

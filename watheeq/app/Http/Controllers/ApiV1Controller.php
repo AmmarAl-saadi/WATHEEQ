@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesTenant;
 use App\Services\Accounting\AuditService;
+use App\Services\Platform\ApiWriteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -125,6 +126,18 @@ class ApiV1Controller extends Controller
     public function jofotaraSubmissions(Request $request): JsonResponse
     {
         return $this->paginated($request, 'jofotara_outbox');
+    }
+
+    /** FR-E1 — create a customer with a bearer token (idempotent by code). */
+    public function storeCustomer(Request $request, ApiWriteService $writes): JsonResponse
+    {
+        return $writes->createCustomer($request);
+    }
+
+    /** FR-E1 — post a balanced journal with an Idempotency-Key. */
+    public function storeJournal(Request $request, ApiWriteService $writes): JsonResponse
+    {
+        return $writes->postJournal($request);
     }
 
     public function openapi(): JsonResponse

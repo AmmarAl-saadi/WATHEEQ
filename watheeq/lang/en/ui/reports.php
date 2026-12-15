@@ -165,4 +165,19 @@ return [
     'ريال سعودي (SAR)' => 'Saudi riyal (SAR)',
     'درهم إماراتي (AED)' => 'UAE dirham (AED)',
     'يورو (EUR)' => 'Euro (EUR)',
+
+    // Ledger-derived statement screen
+    'تحذير مطابقة الأرصدة المخزنة' => 'Stored-balance reconciliation warning',
+    'القيود المرحّلة لا تطابق الأرصدة المخزنة في شجرة الحسابات. الفرق:' => 'Posted entries do not match the stored chart-of-accounts balance. Difference:',
+    'القوائم أدناه محسوبة من القيود المرحّلة. صحّح قيود الافتتاح أو أعد ترحيل المستندات قبل اعتماد الأرقام.' => 'The statements below are calculated from posted entries. Correct the opening entries or repost the documents before relying on these figures.',
+    'من القيود المرحّلة خلال الفترة' => 'From entries posted during the period',
+    'حالة ميزان المراجعة' => 'Trial balance status',
+    'متوازن (مدين = دائن)' => 'Balanced (debit = credit)',
+    'التقارير الجاهزة في هذه النسخة' => 'Reports available in this build',
+    'لا توجد حركة مرحّلة في هذه الفترة.' => 'No posted movement in this period.',
+    'إجمالي الالتزامات وحقوق الملكية:' => 'Total liabilities and equity:',
+    'فرق الميزانية:' => 'Balance difference:',
+    'الأصول والالتزامات وحقوق الملكية' => 'Assets, liabilities and equity',
+    'الإيرادات والمصروفات من القيود المرحّلة' => 'Revenue and expenses from posted entries',
+    'كل رقم في هذا الميزان مستخرج من سطور القيود المرحّلة، وليس من رصيد مخزّن.' => 'Every figure in this trial balance comes from posted journal lines, not from a stored balance.',
 ];

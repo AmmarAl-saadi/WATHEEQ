@@ -6,7 +6,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-briefcase-fill me-2"></i>{{ t('إدارة المشاريع والعطاءات والخدمة الميدانية (Projects & Tenders)') }}</h4>
-            <span class="text-muted small">{{ t('متابعة ربحية المشاريع، جداول الكميات (BOQ)، التكلفة الفعلية مقابل التقديرية، والمحتجزات النقدية (Section 10 & Visual Page 53)') }}</span>
+            <span class="text-muted small">{{ t('متابعة ربحية المشاريع، جداول الكميات (BOQ)، التكلفة الفعلية مقابل التقديرية، والمحتجزات النقدية') }}</span>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary btn-sm px-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#newProjectModal">
@@ -120,7 +120,7 @@
                                 </div>
                             </td>
 
-                            <td class="font-mono small">{{ number_format($p->retention_amount, 3) }} ({{ $p->retention_rate }}%)</td>
+                            <td class="font-mono small">{{ number_format($p->retention_amount, 3) }} ({{ rtrim(rtrim(number_format((float) ($p->retention_rate ?? 0), 2, '.', ''), '0'), '.') }}%)</td>
                             <td>
                                 <span class="badge {{ $p->status == 'completed' ? 'bg-success' : ($p->status == 'in_progress' ? 'bg-primary' : 'bg-secondary') }}">
                                     {{ $p->status == 'completed' ? t('مكتمل') : ($p->status == 'in_progress' ? t('قيد التنفيذ') : t('عطاء / مسودة')) }}
@@ -204,7 +204,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold">{{ t('ملاحظات ومواصفات المشروع:') }}</label>
-                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="88"></textarea>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
                         </div>
                     </div>
                 </div>

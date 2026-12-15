@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -48,6 +48,13 @@
 
     <div class="w-full max-w-md bg-white border border-[#CED4DA] rounded-3xl p-8 sm:p-10 shadow-xl space-y-6">
         
+        <div class="flex justify-end">
+            <a href="{{ route('locale.public', app()->getLocale() === 'en' ? 'ar' : 'en') }}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200 text-[11px] font-bold transition" rel="nofollow">
+                <span>🌐</span>
+                <span>{{ app()->getLocale() === 'en' ? 'العربية' : 'English' }}</span>
+            </a>
+        </div>
+
         <!-- Header & Branding (Pure Typography - No Icons) -->
         <div class="text-center space-y-2 pb-2 border-b border-gray-100">
             <div class="inline-block px-3 py-1 bg-[#1F2E4A]/10 border border-[#1F2E4A]/20 rounded-full text-xs font-bold text-[#1F2E4A] mb-1">
@@ -61,7 +68,7 @@
             </p>
             @if($tenant && $tenant->name)
                 <div class="text-[11px] font-bold text-gray-700 bg-gray-50 py-1 px-3 rounded-lg border border-gray-200">
-                    {{ $tenant->name }}
+                    {{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : $tenant->name }}
                 </div>
             @endif
         </div>
@@ -134,8 +141,11 @@
             </button>
         </form>
 
-        <!-- Footer Notice -->
-        <div class="text-center pt-2 border-t border-gray-100 space-y-1">
+        <!-- Footer Notice + SaaS Sign-Up -->
+        <div class="text-center pt-3 border-t border-gray-100 space-y-2.5">
+            <a href="{{ route('register') }}" class="block w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-black transition">
+                {{ t('ليس لديك حساب؟ إنشاء حساب شركة جديد (Sign Up)') }}
+            </a>
             <p class="text-[11px] text-gray-400 font-medium">
                 {{ t('وثيق ERP — نظام محاسبي وإداري متكامل ومرخص') }}
             </p>

@@ -3,7 +3,7 @@
 @section('title', ($type === 'customer' ? 'بطاقة عميل جديدة' : 'بطاقة مورد جديد') . ' | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.contacts.store') }}" id="watheeqContactForm">
         @csrf
@@ -95,7 +95,7 @@
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرصيد الافتتاحي القائم:') }}</label>
-                        <input type="number" step="0.01" name="balance" value="0.00" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-gray-800">
+                        <input type="number" step="0.001" name="balance" value="0.00" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-gray-800">
                     </div>
 
                     <div>

@@ -1,9 +1,9 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'بطاقات الأصول الثابتة والإهلاك | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
@@ -80,7 +80,7 @@
                             <td class="p-3 font-mono text-gray-600">{{ $asset->purchase_date }}</td>
                             <td class="p-3 text-gray-700">{{ $asset->location ?? t('المقر الرئيسي') }}</td>
                             <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($cost, 3) }}</td>
-                            <td class="p-3 font-mono text-gray-600">{{ $asset->depreciation_rate }}%</td>
+                            <td class="p-3 font-mono text-gray-600">{{ rtrim(rtrim(number_format((float) ($asset->depreciation_rate ?? 0), 2, '.', ''), '0'), '.') }}%</td>
                             <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($bookVal, 3) }}</td>
                             <td class="p-3 text-center">
                                 <button type="button" class="text-blue-600 hover:underline font-bold text-[11px]">{{ t('كشف الإهلاك') }}</button>
@@ -138,7 +138,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تكلفة الشراء (JOD):') }}</label>
-                        <input type="number" step="0.01" name="cost" required placeholder="5000.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <input type="number" step="0.001" name="cost" required placeholder="5000.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('نسبة الإهلاك السنوي (%):') }}</label>

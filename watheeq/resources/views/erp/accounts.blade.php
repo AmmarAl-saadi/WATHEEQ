@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'شجرة الحسابات وسندات القيد المحاسبية | وثيق ERP')
 
@@ -43,6 +43,7 @@
                         <th class="py-3 px-4">{{ t('طبيعة الحساب') }}</th>
                         <th class="py-3 px-4">{{ t('العملة') }}</th>
                         <th class="py-3 px-4 text-left">{{ t('الرصيد المالي الحالي') }}</th>
+                        <th class="py-3 px-4 text-center no-print">{{ t('الإجراءات') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 font-medium">
@@ -74,6 +75,16 @@
                         <td class="py-3.5 px-4 font-mono text-gray-500">{{ $acc->currency }}</td>
                         <td class="py-3.5 px-4 text-left font-mono font-black text-sm text-gray-900">
                             {{ number_format($acc->balance, 3) }} {{ $acc->currency }}
+                        </td>
+                        <td class="py-3.5 px-4 text-center no-print">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openEditAccountModal({{ $acc->id }}, @js($acc->code), @js($acc->name), @js($acc->type))" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded font-bold text-[11px] transition">{{ t('تعديل') }}</button>
+                                <form method="POST" action="{{ route('erp.accounts.delete', $acc->id) }}" class="inline m-0" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذا الحساب؟')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-bold text-[11px] transition">{{ t('حذف') }}</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @endforeach
@@ -164,7 +175,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('الرصيد الافتتاحي') }}</label>
-                <input type="number" step="0.01" name="balance" value="0.00" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                <input type="number" step="0.001" name="balance" value="0.00" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -267,10 +278,10 @@
                 </select>
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.01" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('مدين'))}Debit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.001" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('مدين'))}Debit" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.01" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('دائن'))}Credit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.001" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('دائن'))}Credit" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
                 <input type="text" name="lines[${jvLineIndex}][description]" placeholder="${@json(t('شرح السطر...'))}" class="w-full p-1.5 border rounded">
@@ -307,9 +318,9 @@
         }
 
         const diff = Math.abs(totalDebit - totalCredit);
-        document.getElementById('jvTotalDebitDisplay').innerText = totalDebit.toFixed(2);
-        document.getElementById('jvTotalCreditDisplay').innerText = totalCredit.toFixed(2);
-        document.getElementById('jvDiffDisplay').innerText = diff.toFixed(2);
+        document.getElementById('jvTotalDebitDisplay').innerText = totalDebit.toFixed(3);
+        document.getElementById('jvTotalCreditDisplay').innerText = totalCredit.toFixed(3);
+        document.getElementById('jvDiffDisplay').innerText = diff.toFixed(3);
 
         const status = document.getElementById('journalBalanceStatus');
         const submitBtn = document.getElementById('btnSubmitJournal');
@@ -331,7 +342,52 @@
         addJournalLine(100, 0);
         addJournalLine(0, 100);
     });
+
+    function openEditAccountModal(id, code, name, type) {
+        const form = document.getElementById('editAccountForm');
+        form.action = '/accounts/' + id;
+        document.getElementById('editAccCode').value = code;
+        document.getElementById('editAccName').value = name;
+        document.getElementById('editAccType').value = type;
+        document.getElementById('editAccountModal').classList.remove('hidden');
+    }
 </script>
+
+<!-- Modal: Edit Account -->
+<div id="editAccountModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-gray-800">{{ t('تعديل بيانات الحساب') }}</h3>
+            <button type="button" onclick="document.getElementById('editAccountModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+        </div>
+        <form id="editAccountForm" method="POST" action="" class="space-y-3 text-xs">
+            @csrf
+            @method('PUT')
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('رقم / كود الحساب') }}</label>
+                <input type="text" name="code" id="editAccCode" required class="w-full border rounded-lg p-2 font-mono font-bold">
+            </div>
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الحساب') }}</label>
+                <input type="text" name="name" id="editAccName" required class="w-full border rounded-lg p-2 font-bold">
+            </div>
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('التبويب المحاسبي') }}</label>
+                <select name="type" id="editAccType" class="w-full border rounded-lg p-2 font-bold">
+                    <option value="asset">{{ t('أصول (موجودات)') }}</option>
+                    <option value="liability">{{ t('خصوم (التزامات)') }}</option>
+                    <option value="equity">{{ t('حقوق ملكية ورأس مال') }}</option>
+                    <option value="revenue">{{ t('إيرادات ومبيعات') }}</option>
+                    <option value="expense">{{ t('مصاريف ونفقات') }}</option>
+                </select>
+            </div>
+            <div class="pt-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editAccountModal').classList.add('hidden')" class="px-4 py-2 border rounded-xl font-bold">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl font-bold">{{ t('حفظ التعديلات') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 

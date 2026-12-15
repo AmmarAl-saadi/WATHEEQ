@@ -55,17 +55,32 @@ class JoFotaraController extends Controller
             'jofotara_secret_key' => 'nullable|string|max:255',
             'jofotara_activity_no' => 'required|string|max:50',
             'jofotara_environment' => 'required|in:sandbox,production',
+            'jofotara_endpoint' => 'nullable|url|max:255',
         ]);
 
         $autoSync = $request->has('jofotara_auto_sync') ? 1 : 0;
 
-        DB::table('tenants')->where('id', $tenantId)->update(array_merge($validated, [
+        $update = array_merge($validated, [
             'jofotara_auto_sync' => $autoSync,
             'updated_at' => now()
-        ]));
+        ]);
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('tenants', 'jofotara_endpoint')) {
+            unset($update['jofotara_endpoint']);
+        }
+
+        DB::table('tenants')->where('id', $tenantId)->update($update);
 
         return redirect()->route('erp.jofotara.hub')
             ->with('success', t('تم حفظ إعدادات الربط مع نظام الفوترة الوطني الأردني (JoFotara) بنجاح!'));
+    }
+
+    public function testConnection(JoFotaraService $jofotara)
+    {
+        $tenant = $this->getTenant();
+        $result = $jofotara->testConnection($tenant);
+
+        return redirect()->route('erp.jofotara.hub')
+            ->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function submitInvoice($id, JoFotaraService $jofotara)

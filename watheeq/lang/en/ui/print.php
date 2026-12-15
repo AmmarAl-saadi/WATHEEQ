@@ -143,4 +143,9 @@ return [
     'البضاعة المباعة لا ترد ولا تستبدل بعد 3 أيام / يشترط وجود الفاتورة الأصلية...' => 'Goods sold are neither returned nor exchanged after 3 days / the original invoice is required...',
     'عزيزي [CUSTOMER_NAME]، تم إصدار الفاتورة رقم [INVOICE_NO] بقيمة [TOTAL_AMOUNT] دينار. شكراً لتعاملكم معنا.' => 'Dear [CUSTOMER_NAME], invoice no. [INVOICE_NO] has been issued for [TOTAL_AMOUNT] dinars. Thank you for your business.',
     'مرحباً [CUSTOMER_NAME]، تجدون طياً تفاصيل الفاتورة رقم [INVOICE_NO] بمبلغ [TOTAL_AMOUNT] دينار.' => 'Hello [CUSTOMER_NAME], please find attached the details of invoice no. [INVOICE_NO] for [TOTAL_AMOUNT] dinars.',
+    'الإجمالي مع الضريبة' => 'Gross incl. tax',
+    'لم تُرسل هذه الفاتورة إلى الفوترة الوطنية بعد.' => 'This invoice has not been submitted to the national e-invoicing platform yet.',
+    'لا تحتوي هذه النسخة على رمز تحقق ضريبي معتمد.' => 'This copy carries no approved tax verification code.',
+    'اسم المورد / الطرف الثاني' => 'Supplier / second party',
+    'اسم المورد / الطرف الثاني:' => 'Supplier / second party:',
 ];

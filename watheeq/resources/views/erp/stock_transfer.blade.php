@@ -3,25 +3,20 @@
 @section('title', 'إرسالية داخلية ومناقلة بين المخازن | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.transfers.store') }}" id="watheeqTransferForm">
         @csrf
 
-        <!-- Top Tool Command Ribbon (مطابق لحساباتي Frame 6_1i) -->
+        <!-- Top Tool Command Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">|&lt;&lt;</button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&lt;&lt;</button>
-                <button type="button" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200">{{ t('استعلام') }}</button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;</button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border font-mono">&gt;&gt;|</button>
-
-                <div class="h-6 w-px bg-gray-300 mx-1"></div>
-
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ وترحيل') }}
                 </button>
+                <a href="{{ route('erp.reports.stock_ledger') }}" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200 transition">
+                    {{ t('دفتر المخزون') }}
+                </a>
                 <button type="button" onclick="window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('طباعة') }}
                 </button>
@@ -31,12 +26,9 @@
                 <button type="button" onclick="window.location.reload()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-bold border border-rose-200 transition">
                     {{ t('إلغاء') }}
                 </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <a href="{{ route('erp.attachments') }}" target="_blank" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('مرفقات') }}
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold transition">
-                    {{ t('إكسل') }}
-                </button>
+                </a>
             </div>
 
             <div class="flex items-center gap-3">
@@ -62,19 +54,29 @@
                     <input type="date" name="transfer_date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
                 </div>
 
+                @php
+                    $transferWarehouses = [
+                        'المستودع الرئيسي - عمان' => t('المستودع الرئيسي - عمان'),
+                        'مستودع المعرض / صالة العرض' => t('مستودع المعرض / صالة العرض'),
+                        'مستودع فرع إربد' => t('مستودع فرع إربد'),
+                        'مستودع فرع الزرقاء' => t('مستودع فرع الزرقاء'),
+                    ];
+                @endphp
                 <div class="md:col-span-3 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('من مخزن:') }}</span>
                     <select name="from_warehouse" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
-                        <option value="المستودع الرئيسي - عمان">{{ t('المستودع الرئيسي - عمان') }}</option>
-                        <option value="مستودع فرع إربد">{{ t('مستودع فرع إربد') }}</option>
+                        @foreach($transferWarehouses as $wKey => $wLabel)
+                            <option value="{{ $wKey }}" {{ $wKey === 'المستودع الرئيسي - عمان' ? 'selected' : '' }}>{{ $wLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('إلى مخزن:') }}</span>
                     <select name="to_warehouse" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
-                        <option value="مستودع المعرض / صالة العرض">{{ t('مستودع المعرض / صالة العرض') }}</option>
-                        <option value="مستودع فرع الزرقاء">{{ t('مستودع فرع الزرقاء') }}</option>
+                        @foreach($transferWarehouses as $wKey => $wLabel)
+                            <option value="{{ $wKey }}" {{ $wKey === 'مستودع المعرض / صالة العرض' ? 'selected' : '' }}>{{ $wLabel }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -162,7 +164,7 @@
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-2">
             <label class="block font-bold text-gray-700">{{ t('بيان وأسباب المناقلة:') }}</label>
-            <textarea name="notes" rows="2" placeholder="52" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+            <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
         </div>
 
     </form>

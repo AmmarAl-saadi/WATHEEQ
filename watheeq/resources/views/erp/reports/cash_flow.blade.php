@@ -3,13 +3,13 @@
 @section('title', 'قائمة التدفقات النقدية | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('التقارير المالية') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§02-05 التدفقات النقدية') }}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('التدفقات النقدية') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('قائمة التدفقات النقدية (Cash Flow Statement)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('تُبنى من القيود التي حرّكت حسابات الصندوق والبنك فعلياً، ومصنّفة حسب المستند المُنشئ للقيد.') }}</p>
@@ -43,14 +43,14 @@
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">{{ t('الفترة') }}</span>
-            <h3 class="text-xs font-black text-gray-700 mt-2">{{ $from }} ← {{ $to }}</h3>
+            <h3 class="text-xs font-black text-gray-700 mt-2">{{ $from }} {{ app()->getLocale() === 'en' ? '→' : '←' }} {{ $to }}</h3>
         </div>
     </div>
 
     @foreach([
-        ['key' => 'operating', 'title' => 'التدفقات النقدية من الأنشطة التشغيلية', 'tone' => 'bg-[#1F2E4A]'],
-        ['key' => 'investing', 'title' => 'التدفقات النقدية من الأنشطة الاستثمارية', 'tone' => 'bg-[#343A40]'],
-        ['key' => 'financing', 'title' => 'التدفقات النقدية من الأنشطة التمويلية', 'tone' => 'bg-[#35573E]'],
+        ['key' => 'operating', 'title' => t('التدفقات النقدية من الأنشطة التشغيلية'), 'tone' => 'bg-[#1F2E4A]'],
+        ['key' => 'investing', 'title' => t('التدفقات النقدية من الأنشطة الاستثمارية'), 'tone' => 'bg-[#343A40]'],
+        ['key' => 'financing', 'title' => t('التدفقات النقدية من الأنشطة التمويلية'), 'tone' => 'bg-[#35573E]'],
     ] as $section)
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="{{ $section['tone'] }} text-white px-4 py-3 font-black text-sm flex justify-between">

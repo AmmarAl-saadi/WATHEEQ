@@ -5,7 +5,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-buildings-fill me-2"></i>{{ t('سجل الأصول الثابتة ومحرك الإهلاك الآلي (Fixed Assets & Depreciation)') }}</h4>
-            <span class="text-muted small">{{ t('إدارة الأصول الرأسمالية، حساب نسب الإهلاك السنوي، وتوليد القيود المحاسبية التلقائية للأستاذ العام (Section 11)') }}</span>
+            <span class="text-muted small">{{ t('إدارة الأصول الرأسمالية، حساب نسب الإهلاك السنوي، وتوليد القيود المحاسبية التلقائية للأستاذ العام') }}</span>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newAssetModal"><i class="bi bi-plus-lg me-1"></i>{{ t('إضافة أصل جديد') }}</button>
@@ -85,7 +85,7 @@
                             <td>{{ $a->purchase_date }}</td>
                             <td>{{ $a->location }}</td>
                             <td class="fw-bold font-mono">{{ number_format($a->purchase_cost, 3) }}</td>
-                            <td class="font-mono text-danger fw-bold">{{ $a->depreciation_rate }}%</td>
+                            <td class="font-mono text-danger fw-bold">{{ rtrim(rtrim(number_format((float) ($a->depreciation_rate ?? 0), 2, '.', ''), '0'), '.') }}%</td>
                             <td class="font-mono text-danger">{{ number_format($a->accumulated_depreciation, 3) }}</td>
                             <td class="font-mono text-success fw-bold">{{ number_format($a->book_value, 3) }}</td>
                         </tr>

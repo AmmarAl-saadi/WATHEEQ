@@ -95,16 +95,24 @@ class InventoryService
         });
     }
 
-    /** Resolve a product from product_id, then barcode/code. */
+    /**
+     * Resolve a product from product_id, then barcode/code.
+     *
+     * The comparison is case-insensitive: a code typed as `itm-002` is the same
+     * item as `ITM-002`. Without this a lowercase code silently posted the line as
+     * a service, so stock never moved and no cost of sales was booked.
+     */
     public function findProduct(int $tenantId, array $item): ?object
     {
         $q = DB::table('products')->where('tenant_id', $tenantId);
         if (!empty($item['product_id'])) {
             return (clone $q)->where('id', $item['product_id'])->first();
         }
-        $code = trim((string) ($item['code'] ?? ''));
+        $code = mb_strtolower(trim((string) ($item['code'] ?? '')));
         if ($code !== '') {
-            return (clone $q)->where(fn ($w) => $w->where('code', $code)->orWhere('barcode', $code))->first();
+            return (clone $q)->where(function ($w) use ($code) {
+                $w->whereRaw('LOWER(code) = ?', [$code])->orWhereRaw('LOWER(barcode) = ?', [$code]);
+            })->first();
         }
 
         return null;

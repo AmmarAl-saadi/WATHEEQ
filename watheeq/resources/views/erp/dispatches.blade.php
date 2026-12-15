@@ -170,12 +170,12 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('إجمالي عدد الطرود / الكمية') }}</label>
-                <input type="number" step="0.01" name="total_qty" value="1.00" required class="w-full border rounded-lg p-2 font-mono font-bold">
+                <input type="number" step="0.001" name="total_qty" value="1.00" required class="w-full border rounded-lg p-2 font-mono font-bold">
             </div>
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات الإرسالية وموقع التفريغ') }}</label>
-                <textarea name="notes" rows="2" placeholder="70" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

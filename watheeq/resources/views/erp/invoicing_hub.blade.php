@@ -3,7 +3,7 @@
 @section('title', 'الفواتير والسندات | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -53,11 +53,14 @@
                     <span>{{ t('• فاتورة مشتريات') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('محطة') }}</span>
                 </a>
-                <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.invoices.editor', ['type' => 'return_sale']) }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• مردودات المبيعات') }}</span>
-                    <span class="text-[9px] text-gray-400">{{ t('سجل') }}</span>
+                    <span class="text-[9px] text-rose-600 font-bold">{{ t('محطة') }}</span>
                 </a>
-                <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• مردودات المشتريات') }}</a>
+                <a href="{{ route('erp.invoices.editor', ['type' => 'return_purchase']) }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                    <span>{{ t('• مردودات المشتريات') }}</span>
+                    <span class="text-[9px] text-rose-600 font-bold">{{ t('محطة') }}</span>
+                </a>
                 <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• عرض سعر رسمي') }}</a>
                 <a href="{{ route('erp.pos') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• المبيعات المباشرة (POS)') }}</a>
             </div>
@@ -80,8 +83,8 @@
                 </a>
                 <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• طلبية مبيعات (حجز)') }}</a>
                 <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• طلبية مشتريات') }}</a>
-                <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• إرسالية داخلية (تحويل)') }}</a>
-                <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• طلبية استيراد') }}</a>
+                <a href="{{ route('erp.transfers') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• إرسالية داخلية (تحويل)') }}</a>
+                <a href="{{ route('erp.landed_costs') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• طلبية استيراد') }}</a>
             </div>
         </div>
 
@@ -108,7 +111,7 @@
                     <span>{{ t('• سند قيد يومية مزدوج') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('توازن') }}</span>
                 </a>
-                <a href="{{ route('erp.vouchers') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند الأقساط') }}</a>
+                <a href="{{ route('erp.vouchers.installments') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند الأقساط') }}</a>
                 <a href="{{ route('erp.vouchers') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تسديد الفواتير الآلي') }}</a>
             </div>
         </div>
@@ -164,8 +167,8 @@
                 <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الترحيل الآلي للحركات') }}</a>
                 <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الطباعة الآلية') }}</a>
                 <a href="{{ route('erp.customizer') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تعديل دفتر السندات') }}</a>
-                <a href="{{ route('erp.price_adjustment.editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل تواريخ الصلاحية والـ Batch') }}</a>
-                <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل السيريال والقياسات') }}</a>
+                <a href="{{ route('erp.reports.expiry') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل تواريخ الصلاحية والـ Batch') }}</a>
+                <a href="{{ route('erp.serials') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل السيريال والقياسات') }}</a>
             </div>
         </div>
 
@@ -209,9 +212,9 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('خدمات') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند استلام جهاز للصيانة') }}</a>
-                <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند الصيانة وقطع الغيار') }}</a>
-                <a href="{{ route('erp.dispatches') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تسليم الجهاز') }}</a>
+                <a href="{{ route('erp.field_service') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند استلام جهاز للصيانة') }}</a>
+                <a href="{{ route('erp.field_service') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند الصيانة وقطع الغيار') }}</a>
+                <a href="{{ route('erp.field_service') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تسليم الجهاز') }}</a>
             </div>
         </div>
 
@@ -234,8 +237,8 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('تصنيع') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند إنتاج وتجميع أصناف') }}</a>
-                <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• شجرة مكونات المادة (BOM)') }}</a>
+                <a href="{{ route('erp.manufacturing') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند إنتاج وتجميع أصناف') }}</a>
+                <a href="{{ route('erp.manufacturing.bom') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• شجرة مكونات المادة (BOM)') }}</a>
             </div>
         </div>
 
@@ -250,7 +253,7 @@
                     <span>{{ t('• الفوترة الدورية المجدولة') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('آلي') }}</span>
                 </a>
-                <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• استيراد الفواتير من ملف Excel') }}</a>
+                <a href="{{ route('erp.import') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• استيراد الفواتير من ملف Excel') }}</a>
             </div>
         </div>
 

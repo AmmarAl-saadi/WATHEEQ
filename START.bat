@@ -16,8 +16,8 @@ if not exist "database\database.sqlite" (
     php artisan migrate --force
 )
 
-echo [*] Launching server on: http://127.0.0.1:8000
-start http://127.0.0.1:8000
+echo [*] Launching server on: http://127.0.0.1:8001
+start http://127.0.0.1:8001
 
 echo.
 echo ========================================================
@@ -25,5 +25,5 @@ echo Watheeq ERP Server is running. To stop it, close this window or run STOP.ba
 echo ========================================================
 echo.
 
-php artisan serve --host=0.0.0.0 --port=8000
+php artisan serve --host=0.0.0.0 --port=8001
 pause

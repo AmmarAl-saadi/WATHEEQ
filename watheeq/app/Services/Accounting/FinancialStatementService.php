@@ -213,7 +213,7 @@ class FinancialStatementService
             if (abs($amount) < 0.0005) {
                 continue;
             }
-            $bucket = $this->classify((string) ($entry->source_type ?? 'manual'));
+            $bucket = $this->classify((string) ($entry->source_type ?? 'manual'), (int) $entry->id, $tenantId);
             $buckets[$bucket][] = [
                 'date' => $entry->date,
                 'entry_no' => $entry->entry_no,
@@ -243,16 +243,27 @@ class FinancialStatementService
         ];
     }
 
-    private function classify(string $sourceType): string
+    private function classify(string $sourceType, int $entryId = 0, int $tenantId = 0): string
     {
         $investing = ['depreciation', 'fixed_asset', 'asset', 'asset_purchase', 'asset_disposal'];
-        $financing = ['capital', 'loan', 'dividend', 'equity', 'share_capital'];
+        $financing = ['capital', 'loan', 'dividend', 'equity', 'share_capital', 'opening'];
 
         if (in_array($sourceType, $investing, true)) {
             return 'investing';
         }
         if (in_array($sourceType, $financing, true)) {
             return 'financing';
+        }
+
+        if ($entryId > 0 && in_array($sourceType, ['manual', 'manual_journal', ''], true)) {
+            $hitsEquity = DB::table('journal_entry_lines as l')
+                ->join('accounts as a', 'a.id', '=', 'l.account_id')
+                ->where('l.journal_entry_id', $entryId)
+                ->where('a.type', 'equity')
+                ->exists();
+            if ($hitsEquity) {
+                return 'financing';
+            }
         }
 
         return 'operating';

@@ -146,7 +146,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات إضافية') }}</label>
-                <textarea name="notes" rows="2" placeholder="52" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

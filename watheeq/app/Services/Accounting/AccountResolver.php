@@ -10,18 +10,25 @@ class AccountResolver
     public const DEFAULT_RULES = [
         'cash' => '101', 'bank' => '102', 'cheques_in' => '103', 'receivable' => '104',
         'inventory' => '105', 'input_tax' => '106', 'accumulated_depreciation' => '107',
+        'fixed_asset' => '108', 'work_in_progress' => '109', 'retention_receivable' => '110',
         'payable' => '201', 'cheques_out' => '202', 'output_tax' => '203',
         'retained_earnings' => '302', 'revenue' => '401', 'cogs' => '501',
         'rent_expense' => '503', 'utilities_expense' => '504', 'general_expense' => '505',
         'depreciation_expense' => '506',
         'salaries_expense' => '502', 'salaries_payable' => '204', 'ssc_payable' => '205',
         'income_tax_payable' => '206', 'other_deductions_payable' => '207',
+        'gain_on_disposal' => '402', 'loss_on_disposal' => '507',
     ];
 
     public const ROLE_LABELS = [
         'cash' => 'الصندوق', 'bank' => 'البنك', 'cheques_in' => 'شيكات برسم التحصيل',
         'receivable' => 'الذمم المدينة (العملاء)', 'inventory' => 'المخزون',
-        'input_tax' => 'ضريبة المدخلات القابلة للاسترداد', 'accumulated_depreciation' => 'مجمع الإهلاك',
+        'input_tax' => 'ضريبة المدخلات القابلة للاسترداد',         'accumulated_depreciation' => 'مجمع الإهلاك',
+        'fixed_asset' => 'الأصول الثابتة (التكلفة)',
+        'work_in_progress' => 'إنتاج تحت التشغيل',
+        'retention_receivable' => 'محتجزات مستحقة لدى العملاء',
+        'gain_on_disposal' => 'أرباح بيع الأصول الثابتة',
+        'loss_on_disposal' => 'خسائر بيع الأصول الثابتة',
         'payable' => 'الذمم الدائنة (الموردون)', 'cheques_out' => 'شيكات مؤجلة الدفع',
         'output_tax' => 'ضريبة المخرجات (أمانات المبيعات)', 'retained_earnings' => 'الأرباح المحتجزة',
         'revenue' => 'إيرادات المبيعات', 'cogs' => 'تكلفة البضاعة المباعة',
@@ -40,6 +47,9 @@ class AccountResolver
         '105' => ['بضاعة المخزون والمستودع العام', 'asset'],
         '106' => ['ضريبة المدخلات القابلة للاسترداد (مشتريات)', 'asset'],
         '107' => ['مجمع إهلاك الأصول الثابتة', 'asset'],
+        '108' => ['الأصول الثابتة (التكلفة)', 'asset'],
+        '109' => ['إنتاج تحت التشغيل', 'asset'],
+        '110' => ['محتجزات مستحقة لدى العملاء', 'asset'],
         '201' => ['الذمم الدائنة (الموردين والشركاء)', 'liability'],
         '202' => ['شيكات مؤجلة الدفع (شيكات صادرة)', 'liability'],
         '203' => ['أمانات ضريبة المبيعات المحصلة (المخرجات)', 'liability'],
@@ -50,12 +60,14 @@ class AccountResolver
         '301' => ['رأس المال المدفوع والمصرح به', 'equity'],
         '302' => ['الأرباح المحتجزة (المبقاة)', 'equity'],
         '401' => ['إيرادات المبيعات والخدمات', 'revenue'],
+        '402' => ['أرباح بيع الأصول الثابتة', 'revenue'],
         '501' => ['تكلفة البضاعة المباعة (COGS)', 'expense'],
         '502' => ['رواتب وأجور الموظفين والكادر', 'expense'],
         '503' => ['إيجارات الفروع والمباني والمستودعات', 'expense'],
         '504' => ['مصاريف تشغيلية وطاقة واتصالات', 'expense'],
         '505' => ['مصاريف بنكية وإدارية متنوعة', 'expense'],
         '506' => ['مصروف إهلاك الأصول الثابتة', 'expense'],
+        '507' => ['خسائر بيع الأصول الثابتة', 'expense'],
     ];
 
     private static array $cache = [];

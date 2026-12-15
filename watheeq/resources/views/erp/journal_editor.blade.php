@@ -1,9 +1,9 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'سند قيد محاسبي مزدوج | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.journals.store') }}" id="watheeqJournalForm">
         @csrf
@@ -26,8 +26,8 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <span id="balanceBadge" class="px-2.5 py-1 bg-rose-500 text-white font-bold rounded text-[11px]">
-                    {{ t('غير متوازن') }}
+                <span id="balanceBadge" class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded text-[11px]">
+                    {{ t('أدخل مبالغ القيد') }}
                 </span>
                 <span class="font-bold text-gray-700 text-sm">
                     {{ t('سند قيد محاسبي مزدوج (Journal Entry)') }}
@@ -71,18 +71,27 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium" id="jvRows">
+                        @php
+                            $accTypeLabels = [
+                                'asset' => t('أصول'),
+                                'liability' => t('التزامات'),
+                                'equity' => t('حقوق ملكية'),
+                                'revenue' => t('إيرادات'),
+                                'expense' => t('مصروفات'),
+                            ];
+                        @endphp
                         <!-- Line 1: Debit -->
                         <tr class="hover:bg-gray-50/80 transition" id="row_0">
                             <td class="py-2 px-2 text-center font-mono text-gray-400">1</td>
                             <td class="py-2 px-2">
                                 <select name="lines[0][account_id]" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                                     @foreach($accounts as $acc)
-                                        <option value="{{ $acc->id }}" {{ $acc->code === '501' ? 'selected' : '' }}>[{{ $acc->code }}] {{ $acc->name }} ({{ $acc->type }})</option>
+                                        <option value="{{ $acc->id }}" {{ $acc->code === '502' ? 'selected' : '' }}>[{{ $acc->code }}] {{ $acc->name }} ({{ $accTypeLabels[$acc->type] ?? $acc->type }})</option>
                                     @endforeach
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="text" name="lines[0][description]" value="إثبات مصاريف تشغيلية" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                                <input type="text" name="lines[0][description]" value="" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                             </td>
                             <td class="py-2 px-2">
                                 <select name="lines[0][cost_center_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
@@ -93,10 +102,10 @@
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="number" step="0.01" name="lines[0][debit]" id="debit_0" value="500.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-emerald-800">
+                                <input type="number" step="0.001" name="lines[0][debit]" id="debit_0" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-emerald-800">
                             </td>
                             <td class="py-2 px-2">
-                                <input type="number" step="0.01" name="lines[0][credit]" id="credit_0" value="0.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono text-gray-400">
+                                <input type="number" step="0.001" name="lines[0][credit]" id="credit_0" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono text-gray-400">
                             </td>
                             <td class="py-2 px-2 text-center">
                                 <button type="button" onclick="removeJvRow(0)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded">×</button>
@@ -109,12 +118,12 @@
                             <td class="py-2 px-2">
                                 <select name="lines[1][account_id]" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                                     @foreach($accounts as $acc)
-                                        <option value="{{ $acc->id }}" {{ $acc->code === '101' ? 'selected' : '' }}>[{{ $acc->code }}] {{ $acc->name }} ({{ $acc->type }})</option>
+                                        <option value="{{ $acc->id }}" {{ $acc->code === '101' ? 'selected' : '' }}>[{{ $acc->code }}] {{ $acc->name }} ({{ $accTypeLabels[$acc->type] ?? $acc->type }})</option>
                                     @endforeach
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="text" name="lines[1][description]" value="صرف نقد من الصندوق الرئيسي" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                                <input type="text" name="lines[1][description]" value="" placeholder="{{ t('شرح السطر...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                             </td>
                             <td class="py-2 px-2">
                                 <select name="lines[1][cost_center_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
@@ -125,10 +134,10 @@
                                 </select>
                             </td>
                             <td class="py-2 px-2">
-                                <input type="number" step="0.01" name="lines[1][debit]" id="debit_1" value="0.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono text-gray-400">
+                                <input type="number" step="0.001" name="lines[1][debit]" id="debit_1" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono text-gray-400">
                             </td>
                             <td class="py-2 px-2">
-                                <input type="number" step="0.01" name="lines[1][credit]" id="credit_1" value="500.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-rose-800">
+                                <input type="number" step="0.001" name="lines[1][credit]" id="credit_1" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-rose-800">
                             </td>
                             <td class="py-2 px-2 text-center">
                                 <button type="button" onclick="removeJvRow(1)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded">×</button>
@@ -151,15 +160,15 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
                 <div class="bg-gray-50 p-3 rounded-xl border flex justify-between items-center">
                     <span class="font-bold text-gray-600">{{ t('إجمالي المدين (Debit):') }}</span>
-                    <span class="font-black text-base text-emerald-800" id="totalDebitDisp">500.00 {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-black text-base text-emerald-800" id="totalDebitDisp">0.000 {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="bg-gray-50 p-3 rounded-xl border flex justify-between items-center">
                     <span class="font-bold text-gray-600">{{ t('إجمالي الدائن (Credit):') }}</span>
-                    <span class="font-black text-base text-rose-800" id="totalCreditDisp">500.00 {{ $tenant->currency ?? 'JOD' }}</span>
+                    <span class="font-black text-base text-rose-800" id="totalCreditDisp">0.000 {{ $tenant->currency ?? 'JOD' }}</span>
                 </div>
                 <div class="bg-[#1F2E4A]/10 p-3 rounded-xl border border-[#1F2E4A]/30 flex justify-between items-center">
                     <span class="font-bold text-[#1F2E4A]">{{ t('الفارق والتوازن (Diff):') }}</span>
-                    <span class="font-black text-base text-[#1F2E4A]" id="diffDisp">{{ t('0.00 (متوازن تماماً)') }}</span>
+                    <span class="font-black text-base text-[#1F2E4A]" id="diffDisp">0.000</span>
                 </div>
             </div>
         </div>
@@ -205,10 +214,10 @@
                 </select>
             </td>
             <td class="py-2 px-2">
-                <input type="number" step="0.01" name="lines[${jvIndex}][debit]" id="debit_${jvIndex}" value="0.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-emerald-800">
+                <input type="number" step="0.001" name="lines[${jvIndex}][debit]" id="debit_${jvIndex}" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-emerald-800">
             </td>
             <td class="py-2 px-2">
-                <input type="number" step="0.01" name="lines[${jvIndex}][credit]" id="credit_${jvIndex}" value="0.00" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-rose-800">
+                <input type="number" step="0.001" name="lines[${jvIndex}][credit]" id="credit_${jvIndex}" value="0.000" min="0" oninput="calculateJvTotals()" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-left font-mono font-bold text-rose-800">
             </td>
             <td class="py-2 px-2 text-center">
                 <button type="button" onclick="removeJvRow(${jvIndex})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded">×</button>
@@ -243,27 +252,35 @@
         });
 
         const currency = "{{ $tenant->currency ?? 'JOD' }}";
-        document.getElementById('totalDebitDisp').innerText = `${totalDebit.toFixed(2)} ${currency}`;
-        document.getElementById('totalCreditDisp').innerText = `${totalCredit.toFixed(2)} ${currency}`;
+        document.getElementById('totalDebitDisp').innerText = `${totalDebit.toFixed(3)} ${currency}`;
+        document.getElementById('totalCreditDisp').innerText = `${totalCredit.toFixed(3)} ${currency}`;
 
         const diff = Math.abs(totalDebit - totalCredit);
+        const isEmpty = totalDebit < 0.0005 && totalCredit < 0.0005;
         const isBalanced = diff < 0.001 && totalDebit > 0;
 
         const badge = document.getElementById('balanceBadge');
         const submitBtn = document.getElementById('btnSubmitJournal');
         const diffDisp = document.getElementById('diffDisp');
 
-        if (isBalanced) {
+        if (isEmpty) {
+            badge.innerText = @json(t('أدخل مبالغ القيد'));
+            badge.className = 'px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded text-[11px]';
+            diffDisp.innerText = `0.000 ${currency}`;
+            diffDisp.className = 'font-black text-base text-[#1F2E4A]';
+            submitBtn.disabled = true;
+            submitBtn.className = 'px-4 py-1.5 bg-gray-400 cursor-not-allowed text-white rounded font-bold shadow-sm';
+        } else if (isBalanced) {
             badge.innerText = @json(t('متوازن وجاهز للترحيل'));
             badge.className = 'px-2.5 py-1 bg-emerald-600 text-white font-bold rounded text-[11px]';
-            diffDisp.innerText = @json(t('0.00 (متوازن تماماً)'));
+            diffDisp.innerText = @json(t('0.000 (متوازن تماماً)'));
             diffDisp.className = 'font-black text-base text-emerald-800';
             submitBtn.disabled = false;
             submitBtn.className = 'px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition';
         } else {
-            badge.innerText = `${@json(t('غير متوازن'))}(${@json(t('فارق:'))}${diff.toFixed(2)})`;
+            badge.innerText = `${@json(t('غير متوازن'))} (${@json(t('فارق:'))} ${diff.toFixed(3)})`;
             badge.className = 'px-2.5 py-1 bg-rose-600 text-white font-bold rounded text-[11px]';
-            diffDisp.innerText = `${@json(t('فارق غير متوازن:'))}${diff.toFixed(2)} ${currency}`;
+            diffDisp.innerText = `${@json(t('فارق غير متوازن:'))} ${diff.toFixed(3)} ${currency}`;
             diffDisp.className = 'font-black text-base text-rose-700';
             submitBtn.disabled = true;
             submitBtn.className = 'px-4 py-1.5 bg-gray-400 cursor-not-allowed text-white rounded font-bold shadow-sm';

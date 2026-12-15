@@ -3,13 +3,13 @@
 @section('title', 'الميزانية العمومية (قائمة المركز المالي) | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('erp.reports') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('التقارير المالية') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§02-05 المركز المالي') }}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('المركز المالي') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('قائمة المركز المالي (Statement of Financial Position)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('مستخرجة من القيود المرحّلة حتى تاريخ معين — لا تعتمد على الأرصدة المخزّنة.') }}</p>
@@ -20,6 +20,7 @@
                 <input type="date" name="as_of" value="{{ $asOf }}" class="text-xs p-2 border rounded-lg">
             </div>
             <button type="submit" class="px-4 py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">{{ t('تحديث') }}</button>
+            <a href="{{ route('erp.reports.export_csv', ['statement' => 'balance', 'to' => $asOf]) }}" class="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-lg">{{ t('تصدير Excel (CSV)') }}</a>
             <button type="button" onclick="window.print()" class="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg">{{ t('طباعة') }}</button>
         </form>
     </div>

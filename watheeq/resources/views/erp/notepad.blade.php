@@ -127,7 +127,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('تفاصيل الملاحظة والإجراء المطلوب') }}</label>
-                <textarea name="content" rows="3" required placeholder="49" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="content" rows="3" required placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

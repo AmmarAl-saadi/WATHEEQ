@@ -1,40 +1,25 @@
 @extends('layouts.app')
 
-@section('title', 'إنهاء خدمة موظف | حساباتي HR | وثيق ERP')
+@section('title', 'إنهاء خدمة موظف | وثيق HR | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.termination.store') }}">
         @csrf
 
-        <!-- Ribbon (Hesabate 3_3_5i) -->
+        <!-- Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-5 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    {{ t('حفظ') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;|
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;&gt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('استعلام') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &lt;&lt;
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    |&lt;
+                    {{ t('حفظ واعتماد') }}
                 </button>
                 <a href="{{ route('erp.hr.termination') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('إلغاء') }}
-                </button>
+                <a href="{{ route('erp.hr') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                    {{ t('رجوع للموارد البشرية') }}
+                </a>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-sm font-black text-gray-800">{{ t('إنهاء خدمة موظف') }}</span>
@@ -93,7 +78,7 @@
 
             <div class="pt-2 border-t border-gray-100">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('ملاحظات وسبب إنهاء الخدمة / مستحقات مكافأة نهاية الخدمة:') }}</label>
-                <textarea name="notes" rows="3" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="29"></textarea>
+                <textarea name="notes" rows="3" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
             </div>
         </div>
     </form>

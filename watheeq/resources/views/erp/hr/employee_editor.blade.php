@@ -1,51 +1,33 @@
 @extends('layouts.app')
 
-@section('title', 'بطاقة الموظف | حساباتي HR | وثيق ERP')
+@section('title', 'بطاقة الموظف | وثيق HR | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.employee_editor.store') }}" id="employeeForm">
         @csrf
         <input type="hidden" name="id" value="{{ $employee->id ?? '' }}">
 
-        <!-- Top Navigation & Action Ribbon (مطابق تماماً لهيدر حساباتي Frame 3_3i) -->
+        <!-- Top Navigation & Action Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ') }}
                 </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;|
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;&gt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('استعلام') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &lt;&lt;
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    |&lt;
-                </button>
+                <a href="{{ route('erp.hr') }}" class="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded font-bold border border-sky-200 transition">
+                    {{ t('سجل الموظفين') }}
+                </a>
                 <a href="{{ route('erp.hr.employee_editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('جديد مشابه') }}
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded font-bold border border-red-200 transition">
-                    {{ t('حذف') }}
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <a href="{{ route('erp.attachments') }}" target="_blank" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('مرفقات') }}
-                </button>
+                </a>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-gray-500 font-semibold">{{ t('شاشة بطاقة الموظف المعتمدة') }}</span>
-                <span class="bg-[#1F2E4A] text-white text-[11px] px-2.5 py-0.5 rounded font-black">{{ t('حساباتي HR') }}</span>
+                <span class="bg-[#1F2E4A] text-white text-[11px] px-2.5 py-0.5 rounded font-black">{{ t('وثيق HR') }}</span>
             </div>
         </div>
 
@@ -211,7 +193,7 @@
                         </button>
                         <div class="w-full mt-2">
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('ملاحظات عامة:') }}</label>
-                            <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-1.5 text-xs">91</textarea>
+                            <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ $employee->notes ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -231,7 +213,7 @@
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الراتب الشهري الأساسي:') }}</label>
                             <div class="flex">
-                                <input type="number" step="0.01" name="basic_salary" id="basic_salary" value="{{ $employee->basic_salary ?? '0' }}" required class="w-full border border-gray-300 rounded-r px-2.5 py-1 font-bold text-gray-900 bg-yellow-50 focus:bg-white">
+                                <input type="number" step="0.001" name="basic_salary" id="basic_salary" value="{{ $employee->basic_salary ?? '0' }}" required class="w-full border border-gray-300 rounded-r px-2.5 py-1 font-bold text-gray-900 bg-yellow-50 focus:bg-white">
                                 <select name="currency_code" class="bg-gray-100 border border-l-0 border-gray-300 rounded-l px-2 font-bold text-gray-700">
                                     <option value="JOD">JOD</option>
                                     <option value="USD">USD</option>
@@ -240,15 +222,15 @@
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الراتب اليومي:') }}</label>
-                            <input type="number" step="0.01" name="daily_salary" id="daily_salary" value="{{ $employee->daily_salary ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
+                            <input type="number" step="0.001" name="daily_salary" id="daily_salary" value="{{ $employee->daily_salary ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('راتب الساعة:') }}</label>
-                            <input type="number" step="0.01" name="hourly_rate" id="hourly_rate" value="{{ $employee->hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
+                            <input type="number" step="0.001" name="hourly_rate" id="hourly_rate" value="{{ $employee->hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('راتب الساعة إضافي:') }}</label>
-                            <input type="number" step="0.01" name="overtime_hourly_rate" id="overtime_hourly_rate" value="{{ $employee->overtime_hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="number" step="0.001" name="overtime_hourly_rate" id="overtime_hourly_rate" value="{{ $employee->overtime_hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                     </div>
 
@@ -311,7 +293,7 @@
                     <tbody>
                         <tr>
                             <td class="p-2 border border-gray-200"><input type="text" value="ضمان اجتماعي 7.5%" class="w-full bg-transparent border-0 outline-none"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" step="0.01" value="0.00" class="w-24 text-center border rounded px-1"></td>
+                            <td class="p-2 border border-gray-200"><input type="number" step="0.001" value="0.00" class="w-24 text-center border rounded px-1"></td>
                             <td class="p-2 border border-gray-200"><input type="number" step="0.1" value="7.5" class="w-16 text-center border rounded px-1"></td>
                             <td class="p-2 border border-gray-200 text-center"><input type="checkbox" checked></td>
                             <td class="p-2 border border-gray-200"><input type="date" value="{{ date('Y-m-d') }}" class="border rounded px-1"></td>
@@ -392,9 +374,9 @@ function switchTab(tabId) {
 function calcDailySalary() {
     const basic = parseFloat(document.getElementById('basic_salary').value) || 0;
     const daysInMonth = 30.4375; // Payroll standard (Jordanian labour law)
-    const daily = basic > 0 ? (basic / daysInMonth).toFixed(2) : 0;
-    const hourly = daily > 0 ? (daily / 8).toFixed(2) : 0;
-    const overtime = hourly > 0 ? (hourly * 1.25).toFixed(2) : 0;
+    const daily = basic > 0 ? (basic / daysInMonth).toFixed(3) : 0;
+    const hourly = daily > 0 ? (daily / 8).toFixed(3) : 0;
+    const overtime = hourly > 0 ? (hourly * 1.25).toFixed(3) : 0;
 
     document.getElementById('daily_salary').value = daily;
     document.getElementById('hourly_rate').value = hourly;

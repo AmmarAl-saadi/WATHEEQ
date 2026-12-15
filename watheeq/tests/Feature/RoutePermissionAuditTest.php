@@ -22,8 +22,11 @@ class RoutePermissionAuditTest extends TestCase
         'setup.save',
         'login',
         'login.submit',
+        'register',
+        'register.submit',
         'login.mfa',
         'login.mfa.verify',
+        'locale.public',
         'logout',
         'api.v1.openapi',
         'api.v1.health',
@@ -32,6 +35,13 @@ class RoutePermissionAuditTest extends TestCase
         // service provider, not by routes/web.php.
         'storage.local',
         'storage.local.upload',
+        // FR-B5: the customer portal is reached with a single-use, expiring
+        // token that is itself the credential; there is no ERP session.
+        'erp.portal.view',
+        // FR-E1: the write API authenticates with a bearer token that carries a
+        // tenant and explicit abilities; there is no ERP session to gate on.
+        'api.v1.customers.store',
+        'api.v1.journals.store',
     ];
 
     public function test_every_erp_and_api_route_carries_an_enforced_permission(): void

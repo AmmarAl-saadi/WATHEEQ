@@ -3,7 +3,7 @@
 @section('title', 'لوحة تحكم المسؤول وتخصيص الواجهات | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Admin Master Banner -->
     <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -15,17 +15,51 @@
             <h1 class="text-xl font-black text-gray-900 mt-2">{{ t('لوحة تحكم المسؤول: تخصيص النظام وحسابات المستخدمين') }}</h1>
             <p class="text-xs text-gray-500 mt-0.5">{{ t('تحكم كامل وسهل بواجهات كل مستخدم بدون أي حاجة لخبرة تقنية أو برمجية') }}</p>
         </div>
-        <div class="flex gap-2.5">
+        <div class="flex flex-wrap gap-2.5">
+            @if(!empty($isPlatformAdmin))
+                <a href="{{ route('erp.platform.approvals') }}" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    {{ t('👑 إدارة المنصة والموافقات') }}
+                </a>
+            @endif
             <a href="{{ route('erp.admin.permissions') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('🛡️ مصفوفة الصلاحيات (حساباتي Manage)') }}
+                {{ t('🛡️ مصفوفة الصلاحيات والأدوار') }}
             </a>
             <button onclick="document.getElementById('newUserModal').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('إضافة مستخدم جديد') }}
             </button>
+            <a href="{{ route('erp.company.backup') }}" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                {{ t('💾 نسختي الاحتياطية ونقل البيانات') }}
+            </a>
+            @if(!empty($isPlatformAdmin))
+                <a href="{{ route('erp.admin.backup_download', ['scope' => 'full']) }}" data-no-instant class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    {{ t('تنزيل نسخة احتياطية كاملة (SQL)') }}
+                </a>
+            @endif
             <a href="{{ route('erp.jofotara.hub') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border">
                 {{ t('إعدادات الفوترة (JoFotara)') }}
             </a>
         </div>
+    </div>
+
+    <!-- 1-Click Industry Profile Selector (All-in-One Workplace Suite) -->
+    @php $activeProfile = $tenant->industry_profile ?? 'all'; @endphp
+    <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+        <div>
+            <h2 class="text-sm font-black text-[#1F2E4A]">{{ t('ملف القطاع التجاري للمنشأة (Industry Workplace Profile)') }}</h2>
+            <p class="text-[11px] text-gray-500">{{ t('اختر طبيعة عمل الشركة لتفعيل الأدوات التخصصية المناسبة لبيئة العمل بضغطة واحدة') }}</p>
+        </div>
+        <form method="POST" action="{{ route('erp.admin.industry_profile') }}" class="flex flex-wrap items-center gap-2 text-xs">
+            @csrf
+            <select name="industry_profile" class="p-2 border rounded-xl bg-gray-50 font-bold text-[#1F2E4A]">
+                <option value="all" {{ $activeProfile === 'all' ? 'selected' : '' }}>{{ t('شامل لجميع القطاعات (All-in-One Enterprise)') }}</option>
+                <option value="trading" {{ $activeProfile === 'trading' ? 'selected' : '' }}>{{ t('التجارة والتوزيع والمستودعات (Trading & Distribution)') }}</option>
+                <option value="restaurant" {{ $activeProfile === 'restaurant' ? 'selected' : '' }}>{{ t('المطاعم والمقاهي ونقاط البيع (Retail & Restaurant POS)') }}</option>
+                <option value="pharmacy" {{ $activeProfile === 'pharmacy' ? 'selected' : '' }}>{{ t('الصيدليات والمواد الغذائية (Batch & Expiry)') }}</option>
+                <option value="hotel" {{ $activeProfile === 'hotel' ? 'selected' : '' }}>{{ t('الفنادق والضيافة (Hotels PMS)') }}</option>
+                <option value="services" {{ $activeProfile === 'services' ? 'selected' : '' }}>{{ t('المقاولات والخدمات والقطاع الحكومي (Projects & Cost Centers)') }}</option>
+            </select>
+            <button type="submit" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow-sm">{{ t('تفعيل ملف القطاع') }}</button>
+        </form>
     </div>
 
     <!-- Interactive Navigation Tabs -->
@@ -65,6 +99,9 @@
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">
                                     {{ t($u->role_name_ar) }}
                                 </span>
+                                @if(!empty($u->mfa_enabled))
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">🔐 2FA</span>
+                                @endif
                                 @if(!$u->is_active)
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700">{{ t('معطل') }}</span>
                                 @endif
@@ -89,7 +126,7 @@
                     <!-- User Actions -->
                     <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
                         @if(!$isCurrent)
-                            <a href="{{ route('erp.users.switch', $u->id) }}" class="flex-1 text-center py-1.5 px-3 bg-blue-50 hover:bg-blue-100 text-[#1F2E4A] font-bold text-xs rounded-xl border border-blue-200 transition">
+                            <a href="{{ route('erp.users.switch', $u->id) }}" data-no-instant class="flex-1 text-center py-1.5 px-3 bg-blue-50 hover:bg-blue-100 text-[#1F2E4A] font-bold text-xs rounded-xl border border-blue-200 transition">
                                 {{ t('تبديل ومعاينة الواجهة') }}
                             </a>
                         @else
@@ -101,6 +138,15 @@
                         <button type="button" onclick="openEditUserModal({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ addslashes($u->username ?? '') }}', '{{ addslashes($u->email) }}', '{{ addslashes($u->role_name_ar) }}', {{ json_encode($uMods) }}, {{ $u->is_active ? 'true' : 'false' }})" class="p-1.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl border transition">
                             {{ t('تعديل وتخصيص') }}
                         </button>
+
+                        @if(!empty($u->mfa_enabled))
+                            <form action="{{ route('erp.admin.users.reset_2fa', $u->id) }}" method="POST" onsubmit="return confirm('{{ t('هل تريد إعادة تعيين التحقق الثنائي (2FA) لهذا المستخدم؟') }}')">
+                                @csrf
+                                <button type="submit" class="p-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition" title="{{ t('إعادة تعيين 2FA') }}">
+                                    {{ t('إعادة 2FA') }}
+                                </button>
+                            </form>
+                        @endif
 
                         @if($users->count() > 1 && !$isCurrent)
                             <form action="{{ route('erp.admin.users.delete', $u->id) }}" method="POST" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف هذا المستخدم؟') }}')">
@@ -224,7 +270,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('نسبة ضريبة المبيعات (%)') }}</label>
-                    <input type="number" step="0.01" name="tax_rate" value="{{ $tenant->tax_rate }}" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
+                    <input type="number" step="0.001" name="tax_rate" value="{{ $tenant->tax_rate }}" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('نموذج الطباعة الافتراضي') }}</label>
@@ -243,7 +289,7 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="block font-semibold mb-1">{{ t('شروط وملاحظات الفاتورة الثابتة أسفل الصفحة') }}</label>
-                    <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-xl bg-gray-50">103</textarea>
+                    <textarea name="invoice_notes" rows="2" class="w-full p-2.5 border rounded-xl bg-gray-50">{{ $tenant->invoice_notes ?? '' }}</textarea>
                 </div>
             </div>
 
@@ -259,7 +305,7 @@
 
 <!-- ── MODAL: Create New User ── -->
 <div id="newUserModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <h3 class="font-bold text-sm text-[#1F2E4A]">{{ t('إضافة حساب مستخدم جديد وتخصيص واجهته') }}</h3>
             <button type="button" onclick="document.getElementById('newUserModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
@@ -292,6 +338,10 @@
                 <select name="role" id="newUserRoleSelect" onchange="onRolePresetChange(this.value)" class="w-full p-2.5 border rounded-xl bg-gray-50 font-bold">
                     <option value="admin">{{ t('مدير النظام (Super Admin - يرى كل شيء)') }}</option>
                     <option value="accountant">{{ t('محاسب مالي معتمد (الفواتير، السندات، التقارير والفوترة)') }}</option>
+                    <option value="finance_manager">{{ t('مدير مالي (Finance Manager)') }}</option>
+                    <option value="sales">{{ t('موظف مبيعات وعلاقات عملاء (Sales & CRM)') }}</option>
+                    <option value="warehouse">{{ t('أمين مستودع ومشتريات (Warehouse)') }}</option>
+                    <option value="auditor">{{ t('مدقق مالي (Auditor - قراءة فقط)') }}</option>
                     <option value="cashier">{{ t('كاشير نقاط بيع (POS والمبيعات السريعة فقط)') }}</option>
                     <option value="hr">{{ t('مسؤول موارد بشرية (الموظفين، الرواتب، الدوام)') }}</option>
                     <option value="hotel">{{ t('موظف استقبال وفنادق (حجوزات الغرف وسجل النزلاء)') }}</option>
@@ -326,7 +376,7 @@
 
 <!-- ── MODAL: Edit User Interface ── -->
 <div id="editUserModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <h3 class="font-bold text-sm text-[#1F2E4A]">{{ t('تخصيص واجهة المستخدم:') }} <span id="editModalUserName"></span></h3>
             <button type="button" onclick="document.getElementById('editUserModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>

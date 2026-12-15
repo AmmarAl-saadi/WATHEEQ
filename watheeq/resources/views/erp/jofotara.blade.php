@@ -3,7 +3,7 @@
 @section('title', 'نظام الفوترة الوطني الأردني (JoFotara) | الربط الإلكتروني المباشر ISTD')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Status Ribbon -->
     <div class="bg-white p-5 rounded-2xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -70,7 +70,7 @@
                 <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">REST API / UBL 2.1</span>
             </div>
 
-            <form action="{{ route('erp.jofotara.settings.update') }}" method="POST" class="space-y-4 text-xs">
+            <form action="{{ route('erp.jofotara.settings.update') }}" method="POST" autocomplete="off" class="space-y-4 text-xs">
                 @csrf
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -92,12 +92,18 @@
 
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('معرف العميل (Client ID):') }}</label>
-                    <input type="text" name="jofotara_client_id" value="{{ $tenant->jofotara_client_id ?? '' }}" placeholder="{{ t('أدخل Client-Id المستخرج من بوابة jofotara') }}" class="w-full p-2.5 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                    <input type="text" name="jofotara_client_id" value="{{ $tenant->jofotara_client_id ?? '' }}" autocomplete="off" data-lpignore="true" spellcheck="false" dir="ltr" placeholder="{{ t('أدخل Client-Id المستخرج من بوابة jofotara') }}" class="w-full p-2.5 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
                 </div>
 
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المفتاح السري (Secret Key):') }}</label>
-                    <input type="password" name="jofotara_secret_key" value="{{ $tenant->jofotara_secret_key ?? '' }}" placeholder="{{ t('أدخل Secret-Key المستخرج من بوابة jofotara') }}" class="w-full p-2.5 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                    <input type="password" name="jofotara_secret_key" value="{{ $tenant->jofotara_secret_key ?? '' }}" autocomplete="new-password" data-lpignore="true" dir="ltr" placeholder="{{ t('أدخل Secret-Key المستخرج من بوابة jofotara') }}" class="w-full p-2.5 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('رابط خادم JoFotara (API Endpoint URL — اختياري):') }}</label>
+                    <input type="url" name="jofotara_endpoint" value="{{ $tenant->jofotara_endpoint ?? '' }}" placeholder="https://backend.jofotara.gov.jo/core/invoices/" dir="ltr" class="w-full p-2.5 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                    <span class="text-[10px] text-gray-400 mt-0.5 block">{{ t('اتركه فارغاً لاستخدام الرابط الرسمي المعتمد من دائرة الضريبة (backend.jofotara.gov.jo/core/invoices/)') }}</span>
                 </div>
 
                 <div class="p-3 bg-[#F8F9FA] rounded-xl border border-[#CED4DA]">
@@ -108,7 +114,10 @@
                     <p class="text-[11px] text-gray-500 mr-5 mt-1">{{ t('عند تفعيل هذا الخيار، سيقوم النظام تلقائياً بإرسال كل فاتورة مبيعات جديدة إلى خوادم الفوترة الوطنية فور إصدارها والحصول على رمز الاستجابة السريع (QR Code) دون تدخل يدوي.') }}</p>
                 </div>
 
-                <div class="flex justify-end pt-2">
+                <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+                    <button type="submit" formaction="{{ route('erp.jofotara.test_connection') }}" class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-xl transition">
+                        {{ t('🔌 اختبار الاتصال مع JoFotara') }}
+                    </button>
                     <button type="submit" class="px-6 py-2.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow transition">
                         {{ t('حفظ بيانات الربط والتفعيل') }}
                     </button>

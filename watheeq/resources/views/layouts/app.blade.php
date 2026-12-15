@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title($__env->yieldContent('title', t('منظومة وثيق لإدارة الأعمال | Watheeq ERP'))) }}</title>
+    <title>{{ page_title(html_entity_decode($__env->yieldContent('title', t('منظومة وثيق لإدارة الأعمال | Watheeq ERP')), ENT_QUOTES, 'UTF-8')) }}</title>
     <!-- Local Fast Cached Tailwind Engine -->
     <script src="/js/tailwind.js"></script>
     <!-- Instant Page Prefetcher for Instant Navigation -->
@@ -24,20 +24,16 @@
             serverError: @json(t('خطأ في الاتصال بالخادم'))
         };
     </script>
-    <!-- Google Fonts: Official Almarai + Plus Jakarta Sans Architecture -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
-    <!-- Bootstrap 5 RTL & Bootstrap Icons (Scoped for Enterprise Hubs & Modals) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Local Self-Hosted Bootstrap 5 (RTL/LTR) & Bootstrap Icons (Zero External CDN Dependencies) -->
+    <link rel="stylesheet" href="{{ $watheeqLocale === 'ar' ? '/vendor/bootstrap/bootstrap.rtl.min.css' : '/vendor/bootstrap/bootstrap.min.css' }}">
+    <link rel="stylesheet" href="/vendor/bootstrap/bootstrap-icons.min.css">
+    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 fontFamily: {
-                    sans: ['"Plus Jakarta Sans"', '"Almarai"', 'sans-serif'],
-                    mono: ['"Plus Jakarta Sans"', '"Almarai"', 'sans-serif']
+                    sans: ['"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
+                    mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
                 },
                 extend: {
                     colors: {
@@ -281,54 +277,34 @@
                 <span>{{ date('Y-m-d') }}</span>
             </div>
             <div class="flex items-center gap-3 text-[11px]">
-                <span class="text-[#CED4DA]">{{ t('العملة:') }} <strong class="text-white font-mono">{{ $tenant->currency ?? 'JOD' }}</strong> ({{ $tenant->tax_rate ?? 16 }}% {{ t('ض.م') }})</span>
+                @php
+                    $fmtTaxRate = rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.');
+                    $headerTenantName = ($watheeqLocale === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال'));
+                @endphp
+                <span class="text-[#CED4DA]">{{ t('العملة:') }} <strong class="text-white font-mono">{{ $tenant->currency ?? 'JOD' }}</strong> ({{ $fmtTaxRate }}% {{ t('ض.م') }})</span>
                 <span class="text-white/30">|</span>
-                <span class="text-[#CED4DA]">{{ t('الرقم الضريبي:') }} <strong class="text-white font-mono">{{ $tenant->tax_number ?? '1004829103' }}</strong></span>
+                <span class="text-[#CED4DA]">{{ t('الرقم الضريبي:') }} <strong class="text-white font-mono">{{ $tenant->tax_number ?? '—' }}</strong></span>
             </div>
         </div>
 
         <!-- Corporate Brand Header (Pure Executive Typography, Zero Icons) -->
-        <div class="w-full px-4 sm:px-8 py-2.5 flex justify-between items-center">
+        <div class="w-full px-4 sm:px-8 py-2.5 flex flex-wrap gap-2 justify-between items-center">
             <!-- Brand Identity: Watheeq | وثيق -->
-            <a href="{{ route('erp.dashboard') }}" class="block">
+            <a href="{{ route('erp.dashboard') }}" class="block min-w-0 max-w-full">
                 <div class="flex items-center gap-2">
-                    <h1 class="text-xl font-bold tracking-tight text-white">{{ t('وثيق | Watheeq') }}</h1>
-                    <span class="bg-white/15 text-[10px] text-white font-bold px-2 py-0.5 rounded border border-white/20 font-mono">ERP Suite</span>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white truncate">{{ $watheeqLocale === 'en' ? 'Watheeq ERP' : 'وثيق | Watheeq' }}</h1>
+                    <span class="hidden sm:inline-block bg-white/15 text-[10px] text-white font-bold px-2 py-0.5 rounded border border-white/20 font-mono shrink-0">ERP Suite</span>
                 </div>
-                <p class="text-xs text-[#CED4DA] font-medium">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</p>
+                <p class="text-xs text-[#CED4DA] font-medium truncate">{{ $headerTenantName }}</p>
             </a>
 
-            <!-- User Account Profile Dropdown & Tenant Switcher -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Company / Tenant Switcher Dropdown (If more than 1 tenant exists or admin) -->
-                @if(isset($allTenants) && count($allTenants) > 1)
-                <div class="relative">
-                    <button type="button" onclick="document.getElementById('tenantSwitchMenu').classList.toggle('hidden')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-2.5 py-1.5 rounded-lg border border-white/20 transition text-xs font-bold" title="{{ t('تبديل المنشأة / الفرع') }}">
-                        <span class="text-[11px]">🏢 {{ $tenant->name ?? t('المنشأة') }}</span>
-                        <span class="text-[8px] text-white/70">▼</span>
-                    </button>
-                    <div id="tenantSwitchMenu" class="hidden absolute left-0 mt-2 w-56 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
-                        <div class="px-3 py-1.5 border-b border-gray-100 font-bold text-gray-700 bg-gray-50 text-[11px]">
-                            {{ t('المنشآت والشركات المتاحة') }}
-                        </div>
-                        <div class="max-h-48 overflow-y-auto divide-y divide-gray-50">
-                            @foreach($allTenants as $t)
-                                <a href="{{ route('erp.tenants.switch', $t->id) }}" class="flex items-center justify-between px-3 py-2 hover:bg-blue-50 transition {{ ($tenant->id ?? 1) == $t->id ? 'bg-blue-50/70 font-bold text-blue-900' : 'text-gray-700' }}">
-                                    <span>{{ $t->name }}</span>
-                                    @if(($tenant->id ?? 1) == $t->id)
-                                        <span class="text-[9px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">{{ t('الحالية') }}</span>
-                                    @endif
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-                @endif
+            <!-- User Account Profile Dropdown -->
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
 
                 <!-- User Profile Dropdown -->
-                <div class="relative">
-                    <button type="button" onclick="document.getElementById('userSwitchMenu').classList.toggle('hidden')" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 text-white px-3.5 py-1.5 rounded-lg border border-white/15 transition text-xs">
-                        <div class="text-right">
+                <div class="relative" data-header-dropdown>
+                    <button type="button" onclick="window.watheeqToggleHeaderMenu('userSwitchMenu', event)" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 text-white px-3.5 py-1.5 rounded-lg border border-white/15 transition text-xs">
+                        <div class="{{ $watheeqLocale === 'en' ? 'text-left' : 'text-right' }}">
                             <span class="block font-bold text-xs leading-none text-white">{{ $currentUser->name ?? t('المدير العام') }}</span>
                             <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ t($currentUser->role_name_ar ?? t('مدير النظام')) }}</span>
                         </div>
@@ -336,7 +312,7 @@
                     </button>
 
                     <!-- Dropdown Menu -->
-                    <div id="userSwitchMenu" class="hidden absolute left-0 mt-2 w-64 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
+                    <div id="userSwitchMenu" data-header-menu class="hidden absolute end-0 mt-2 w-64 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
                         @if(($currentUser->role ?? '') === 'admin')
                             <div class="px-3.5 py-2 border-b border-gray-100 flex justify-between items-center bg-gray-50/70">
                                 <span class="font-bold text-gray-700">{{ t('تبديل الحساب (للمشرف فقط)') }}</span>
@@ -344,7 +320,7 @@
                             </div>
                             <div class="max-h-60 overflow-y-auto divide-y divide-gray-50">
                                 @foreach($allUsers as $u)
-                                    <a href="{{ route('erp.users.switch', $u->id) }}" class="flex items-center justify-between px-3.5 py-2.5 hover:bg-gray-100 transition {{ ($currentUser->id ?? null) == $u->id ? 'bg-blue-50 font-bold' : '' }}">
+                                    <a href="{{ route('erp.users.switch', $u->id) }}" data-no-instant class="flex items-center justify-between px-3.5 py-2.5 hover:bg-gray-100 transition {{ ($currentUser->id ?? null) == $u->id ? 'bg-blue-50 font-bold' : '' }}">
                                         <div>
                                             <div class="text-gray-900 font-bold">{{ $u->name }}</div>
                                             <div class="text-[10px] text-gray-500">{{ t($u->role_name_ar) }}</div>
@@ -362,20 +338,82 @@
                             </div>
                         @endif
                         <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1.5">
+                            @if(!empty($isPlatformAdmin))
+                                <a href="{{ route('erp.platform.approvals') }}" class="block w-full py-1.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition text-center border border-amber-300">
+                                    {{ t('👑 إدارة المنصة والموافقات') }}
+                                </a>
+                            @endif
+                            <a href="{{ route('erp.security.2fa') }}" class="block w-full py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg text-xs transition text-center border border-emerald-200">
+                                {{ t('🔐 التحقق الثنائي (2FA / MFA)') }}
+                            </a>
                             @if(($currentUser->role ?? '') === 'admin')
+                                <a href="{{ route('erp.company.backup') }}" class="block w-full py-1.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold rounded-lg text-xs transition text-center border border-sky-200">
+                                    {{ t('💾 نسختي الاحتياطية ونقل البيانات') }}
+                                </a>
                                 <a href="{{ route('erp.admin') }}" class="block w-full py-1.5 px-3 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-lg text-xs transition text-center shadow-sm">
                                     {{ t('لوحة الإدارة وتخصيص الحسابات') }}
                                 </a>
                             @endif
-                            <a href="{{ route('logout') }}" class="block w-full py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg text-xs transition text-center border border-rose-200">
-                                {{ t('تسجيل الخروج من النظام') }}
-                            </a>
+                            <form method="POST" action="{{ route('logout') }}" class="m-0">
+                                @csrf
+                                <button type="submit" class="block w-full py-1.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-lg text-xs transition text-center border border-rose-200 cursor-pointer">
+                                    {{ t('تسجيل الخروج من النظام') }}
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
 
+                <!-- Live Operational Notifications Bell -->
+                @if(($erpAlerts['total'] ?? 0) >= 0 && $currentUser)
+                <div class="relative" data-header-dropdown>
+                    <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('التنبيهات التشغيلية المباشرة') }}">
+                        <span>🔔</span>
+                        @if(($erpAlerts['total'] ?? 0) > 0)
+                            <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black animate-pulse">{{ $erpAlerts['total'] }}</span>
+                        @endif
+                    </button>
+                    <div id="erpAlertsMenu" data-header-menu class="hidden absolute end-0 mt-2 w-72 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
+                        <div class="px-3.5 py-1.5 border-b font-black text-[#1F2E4A] bg-gray-50 text-[11px] flex items-center justify-between">
+                            <span>{{ t('مركز التنبيهات المباشرة') }}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">{{ t('هام') }}</span>
+                        </div>
+                        @if(!empty($isPlatformAdmin))
+                            <a href="{{ route('erp.platform.approvals') }}" class="flex justify-between items-center px-3.5 py-2.5 hover:bg-rose-50/70 border-b border-gray-100 {{ ($erpAlerts['pending_signups'] ?? 0) > 0 ? 'bg-rose-50/40 font-bold' : '' }}">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
+                                    <span>{{ t('طلبات تسجيل شركات جديدة') }}</span>
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['pending_signups'] ?? 0) > 0 ? 'bg-rose-600 text-white' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['pending_signups'] ?? 0 }}</span>
+                            </a>
+                        @endif
+                        <a href="{{ route('erp.products') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
+                            <span class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold">{{ t('هام') }}</span>
+                                <span>{{ t('أصناف وصلت حد الطلب') }}</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['low_stock'] ?? 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['low_stock'] ?? 0 }}</span>
+                        </a>
+                        <a href="{{ route('erp.cheques') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
+                            <span class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
+                                <span>{{ t('شيكات مستحقة خلال 7 أيام') }}</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['due_cheques'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['due_cheques'] ?? 0 }}</span>
+                        </a>
+                        <a href="{{ route('erp.reports.expiry') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
+                            <span class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
+                                <span>{{ t('أصناف تقارب انتهاء الصلاحية') }}</span>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['expiring'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['expiring'] ?? 0 }}</span>
+                        </a>
+                    </div>
+                </div>
+                @endif
+
                 <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
-                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
+                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
                     <span class="text-xs">🌐</span>
                     <span id="langLabel">{{ app()->getLocale() === 'en' ? t('العربية') : 'English' }}</span>
                 </a>
@@ -387,90 +425,263 @@
                     </a>
                 @endif
 
-                <!-- Logout Direct Button -->
-                <a href="{{ route('logout') }}" class="flex items-center px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-bold text-xs border border-white/20 hover:border-rose-500 transition" title="{{ t('تسجيل الخروج') }}">
-                    {{ t('خروج') }}
-                </a>
+                <!-- Logout Direct Button (POST CSRF Protected) -->
+                <form method="POST" action="{{ route('logout') }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="flex items-center px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-bold text-xs border border-white/20 hover:border-rose-500 transition cursor-pointer" title="{{ t('تسجيل الخروج') }}">
+                        {{ t('خروج') }}
+                    </button>
+                </form>
             </div>
         </div>
     </header>
 
-    <!-- Master Navigation Mega-Menu (Dynamically Filtered by Current User Interface Permissions) -->
+    @php
+        $can = $canPerm ?? static fn (string $p): bool => true;
+        $hasMod = isset($hasModule) && is_callable($hasModule) ? $hasModule : static fn (string $m): bool => true;
+        $isAdmin = ($currentUser->role ?? '') === 'admin';
+    @endphp
+
+    <!-- Master Navigation Mega-Menu (Strictly Separated by Department Role & RBAC Permissions) -->
+    @php
+        $navBtnPad = $watheeqLocale === 'en' ? 'px-2.5 py-1.5 text-[12px] whitespace-nowrap' : 'px-3 py-2 text-xs md:text-[13px] whitespace-nowrap';
+    @endphp
     <nav class="bg-white border-b border-[#E6E7E9] shadow-sm sticky top-[76px] z-20 no-print">
-        <div class="w-full px-4 sm:px-8">
-            <div class="flex items-center space-x-1 space-x-reverse overflow-x-auto py-2 no-scrollbar text-xs md:text-sm font-semibold">
-                @if(in_array('dashboard', $userModules))
-                    <a href="{{ route('erp.dashboard') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.dashboard') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('الواجهة الرئيسية') }}
+        <div class="w-full px-4 sm:px-6">
+            <div class="flex flex-wrap items-center gap-0.5 py-1.5 font-semibold">
+                @if($can('dashboard.view'))
+                    <div class="relative group">
+                        <a href="{{ route('erp.dashboard') }}" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.dashboard') || request()->routeIs('erp.insights*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('الواجهة الرئيسية') }} @if($can('reports.view'))<span class="text-[10px]">▾</span>@endif
+                        </a>
+                        @if($can('reports.view'))
+                            <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-48 z-50">
+                                <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                    <a href="{{ route('erp.dashboard') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الواجهة الرئيسية') }}</a>
+                                    <a href="{{ route('erp.insights') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('لوحة المؤشرات') }}</a>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                @if($hasMod('accounting') && ($can('accounting.view') || $can('taxes.view')))
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.accounts*') || request()->routeIs('erp.journals*') || request()->routeIs('erp.fiscal*') || request()->routeIs('erp.recurring*') || request()->routeIs('erp.amortisation*') || request()->routeIs('erp.budgets*') || request()->routeIs('erp.write_offs*') || request()->routeIs('erp.consolidation*') || request()->routeIs('erp.tax_classification*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('المحاسبة والإقفال') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-56 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($can('accounting.view'))
+                                    <a href="{{ route('erp.accounts') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('شجرة الحسابات') }}</a>
+                                    <a href="{{ route('erp.journals.editor') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سند قيد يومية') }}</a>
+                                    <a href="{{ route('erp.fiscal.index') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الفترات المحاسبية وإقفال السنة') }}</a>
+                                    <a href="{{ route('erp.recurring') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('القيود الدورية') }}</a>
+                                    <a href="{{ route('erp.amortisation') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الاستحقاقات') }}</a>
+                                    <a href="{{ route('erp.budgets') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الموازنات') }}</a>
+                                    <a href="{{ route('erp.write_offs') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الديون المعدومة') }}</a>
+                                    <a href="{{ route('erp.consolidation') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التوحيد') }}</a>
+                                @endif
+                                @if($can('taxes.view'))
+                                    <a href="{{ route('erp.tax_classification') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تصنيف الضريبة') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('pos') && $can('pos.view'))
+                    <div class="relative group">
+                        <a href="{{ route('erp.pos.hub') }}" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.pos*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('نقاط البيع (POS)') }} <span class="text-[10px]">▾</span>
+                        </a>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                <a href="{{ route('erp.pos') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 font-bold text-[#1F2E4A]">{{ t('شاشة الكاشير (POS)') }}</a>
+                                <a href="{{ route('erp.pos.reports') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 font-bold">{{ t('سجل فواتير والمبيعات (POS)') }}</a>
+                                <a href="{{ route('erp.products') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الأصناف والباركود') }}</a>
+                                <a href="{{ route('erp.pos.shifts') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('ورديات الكاشير') }}</a>
+                                <a href="{{ route('erp.pos.campaigns') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الحملات والخصومات') }}</a>
+                                <a href="{{ route('erp.pos.tables') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('خريطة الطاولات والصالة') }}</a>
+                                <a href="{{ route('erp.pos.hub') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مركز نقاط البيع') }}</a>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('accounting') && ($can('invoicing.view') || $can('crm.view')))
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.invoicing.hub') || request()->routeIs('erp.invoices*') || request()->routeIs('erp.vouchers*') || request()->routeIs('erp.crm*') || request()->routeIs('erp.sales*') || request()->routeIs('erp.customer_portal*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ $can('crm.view') ? t('المبيعات والعملاء') : t('الفواتير والسندات') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($can('invoicing.view'))
+                                    <a href="{{ route('erp.invoicing.hub') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الفواتير والسندات') }}</a>
+                                    <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('فاتورة مبيعات') }}</a>
+                                    <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سند قبض مالي') }}</a>
+                                @endif
+                                @if($can('crm.view'))
+                                    <a href="{{ route('erp.crm.index') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">CRM</a>
+                                    <a href="{{ route('erp.crm.pipeline') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مسار المبيعات') }}</a>
+                                    <a href="{{ route('erp.sales.commercial') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الدورة التجارية') }}</a>
+                                @endif
+                                @if($can('contacts.manage'))
+                                    <a href="{{ route('erp.customer_portal') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('بوابة العميل') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('inventory') && ($can('inventory.manage') || $can('purchasing.view')))
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.products*') || request()->routeIs('erp.landed_costs*') || request()->routeIs('erp.serials') || request()->routeIs('erp.reports.stock_ledger') || request()->routeIs('erp.procurement*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('المشتريات والمخزون') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($can('inventory.view'))
+                                    <a href="{{ route('erp.products') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سجل الأصناف') }}</a>
+                                    <a href="{{ route('erp.inventory.stocktake') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مطابقة الجرد الفعلي') }}</a>
+                                    <a href="{{ route('erp.reports.expiry') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تقارير الصلاحية والتشغيلات') }}</a>
+                                    <a href="{{ route('erp.serials') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الأرقام التسلسلية') }}</a>
+                                @endif
+                                @if($can('reports.view'))
+                                    <a href="{{ route('erp.reports.stock_ledger') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('دفتر المخزون') }}</a>
+                                @endif
+                                @if($can('purchasing.view'))
+                                    <a href="{{ route('erp.landed_costs') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الاستيراد') }}</a>
+                                    <a href="{{ route('erp.procurement.matching') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('المطابقة الثلاثية') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('accounting') && ($can('banking.view') || $can('cheques.view')))
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.banking*') || request()->routeIs('erp.cheques*') || request()->routeIs('erp.collections*') || request()->routeIs('erp.dunning*') || request()->routeIs('erp.reports.cheques') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('البنوك والتحصيل') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($can('banking.view'))
+                                    <a href="{{ route('erp.banking.reconciliation') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تسوية البنوك') }}</a>
+                                @endif
+                                @if($can('cheques.view'))
+                                    <a href="{{ route('erp.cheques') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('حافظة الشيكات') }}</a>
+                                    <a href="{{ route('erp.reports.cheques') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تقرير الشيكات') }}</a>
+                                @endif
+                                @if($can('accounting.view'))
+                                    <a href="{{ route('erp.collections') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التحصيل والتنبيهات') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('hr') && $can('hr.view'))
+                    <div class="relative group">
+                        <a href="{{ route('erp.hr') }}" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.hr*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('الموارد البشرية (HR)') }} <span class="text-[10px]">▾</span>
+                        </a>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                <a href="{{ route('erp.hr') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سجل الموظفين والرواتب') }}</a>
+                                <a href="{{ route('erp.hr.leaves') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('إجازات الموظفين') }}</a>
+                                @if($can('hr.manage'))
+                                    <a href="{{ route('erp.hr.employee_editor') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('بطاقة موظف جديد') }}</a>
+                                    <a href="{{ route('erp.hr.payroll') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مسير الرواتب والضمان') }}</a>
+                                    <a href="{{ route('erp.hr.settings') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('إعدادات الموارد البشرية') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                @if($hasMod('hotels') && $can('hotels.view') && !$isAdmin)
+                    <a href="{{ route('erp.hotels') }}" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.hotels*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                        {{ t('إدارة الفنادق') }}
                     </a>
                 @endif
 
-                @if(in_array('definitions', $userModules))
-                    <a href="{{ route('erp.definitions') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.definitions') || request()->routeIs('erp.price_lists') || request()->routeIs('erp.price_adjustment.editor') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('تعريفات') }}
-                    </a>
+                @if(($hasMod('projects') && ($can('projects.view') || $can('field_service.view') || $can('manufacturing.view'))) || ($hasMod('hotels') && $can('hotels.view')))
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.projects*') || request()->routeIs('erp.field_service*') || request()->routeIs('erp.operations*') || request()->routeIs('erp.manufacturing*') || request()->routeIs('erp.hotels*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('المشاريع والعمليات') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-56 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($hasMod('hotels') && $can('hotels.view'))
+                                    <a href="{{ route('erp.hotels') }}" class="block px-4 py-2 text-[#1F2E4A] font-bold hover:bg-blue-50">{{ t('🏨 إدارة الفنادق والغرف') }}</a>
+                                @endif
+                                @if($hasMod('projects') && $can('projects.view'))
+                                    <a href="{{ route('erp.projects') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('المشاريع') }}</a>
+                                @endif
+                                @if($hasMod('projects') && $can('field_service.view'))
+                                    <a href="{{ route('erp.field_service') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الصيانة الميدانية') }}</a>
+                                @endif
+                                @if($hasMod('projects') && $can('manufacturing.view'))
+                                    <a href="{{ route('erp.manufacturing') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التصنيع والإنتاج') }}</a>
+                                @endif
+                                @if($hasMod('projects') && $can('accounting.view'))
+                                    <a href="{{ route('erp.operations') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('العمليات التشغيلية') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
                 @endif
 
-                @if(in_array('invoicing', $userModules))
-                    <a href="{{ route('erp.invoicing.hub') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.invoicing.hub') || request()->routeIs('erp.invoices*') || request()->routeIs('erp.vouchers*') || request()->routeIs('erp.journals*') || request()->routeIs('erp.dispatches') || request()->routeIs('erp.stock_count') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('الفواتير والسندات') }}
-                    </a>
+                @if($hasMod('accounting') && $can('reports.view'))
+                    <div class="relative group">
+                        <a href="{{ route('erp.reports') }}" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.reports*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ t('التقارير المالية') }} <span class="text-[10px]">▾</span>
+                        </a>
+                        <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-52 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                <a href="{{ route('erp.reports') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التقارير المالية') }}</a>
+                                <a href="{{ route('erp.reports.trial_balance_6col') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('ميزان مراجعة شامل (6 أعمدة)') }}</a>
+                                <a href="{{ route('erp.reports.balance_sheet') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الميزانية العمومية') }}</a>
+                                <a href="{{ route('erp.reports.income_statement') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('قائمة الدخل') }}</a>
+                                <a href="{{ route('erp.reports.cash_flow') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التدفقات النقدية') }}</a>
+                                <a href="{{ route('erp.reports.sales_profit') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('أرباح المبيعات') }}</a>
+                                <a href="{{ route('erp.reports.cost_centers') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مراكز التكلفة') }}</a>
+                                <a href="{{ route('erp.reports.aging', ['type' => 'customer']) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تقرير أعمار الديون والذمم') }}</a>
+                                <a href="{{ route('erp.reports.audit_log') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سجل التدقيق (Audit Log)') }}</a>
+                            </div>
+                        </div>
+                    </div>
                 @endif
 
-                @if(in_array('hr', $userModules))
-                    <a href="{{ route('erp.hr') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.hr*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('الموارد البشرية (HR)') }}
-                    </a>
+                @if($can('definitions.view') || $can('settings.view') || $isAdmin)
+                    <div class="relative group">
+                        <button type="button" class="inline-flex items-center gap-1 {{ $navBtnPad }} rounded-lg transition {{ request()->routeIs('erp.definitions') || request()->routeIs('erp.companies') || request()->routeIs('erp.platform*') || request()->routeIs('erp.import*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
+                            {{ $can('settings.view') || $isAdmin ? t('الإدارة') : t('تعريفات') }} <span class="text-[10px]">▾</span>
+                        </button>
+                        <div class="hidden group-hover:block absolute end-0 top-full pt-1 w-56 z-50">
+                            <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+                                @if($can('definitions.view'))
+                                    <a href="{{ route('erp.definitions') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تعريفات') }}</a>
+                                @endif
+                                @if($can('settings.view'))
+                                    <a href="{{ route('erp.companies') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الشركات والفروع') }}</a>
+                                    <a href="{{ route('erp.import') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('استيراد البيانات') }}</a>
+                                @endif
+                                @if(!empty($isPlatformAdmin))
+                                    <a href="{{ route('erp.platform.approvals') }}" class="block px-4 py-2 text-amber-900 font-bold hover:bg-amber-50 border-t border-gray-100">{{ t('👑 إدارة المنصة والموافقات') }}</a>
+                                    <a href="{{ route('erp.platform') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('منصة التكامل والأدلة') }}</a>
+                                @endif
+                                @if($isAdmin)
+                                    <a href="{{ route('erp.company.backup') }}" class="block px-4 py-2 text-sky-900 font-bold hover:bg-sky-50">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                                @endif
+                                @if(!empty($isPlatformAdmin))
+                                    <a href="{{ route('erp.admin.backup_download', ['scope' => 'full']) }}" data-no-instant class="block px-4 py-2 text-emerald-800 font-bold hover:bg-emerald-50">{{ t('تنزيل نسخة احتياطية كاملة (SQL)') }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
                 @endif
-
-                @if(in_array('pos', $userModules))
-                    <a href="{{ route('erp.pos.hub') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.pos*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('نقاط البيع (POS)') }}
-                    </a>
-                @endif
-
-                @if(in_array('reports', $userModules))
-                    <a href="{{ route('erp.reports') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}">
-                        {{ t('التقارير المالية') }}
-                    </a>
-                @endif
-
-                <a href="{{ route('erp.banking.reconciliation') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.banking*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('التسوية والمطابقة البنكية') }}">
-                    {{ t('تسوية البنوك') }}
-                </a>
-                <a href="{{ route('erp.projects') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.projects*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('المشاريع والعطاءات والربحية') }}">
-                    {{ t('المشاريع') }}
-                </a>
-                <a href="{{ route('erp.crm.index') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.crm*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('إدارة علاقات العملاء') }}">
-                    CRM
-                </a>
-                <a href="{{ route('erp.field_service') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.field_service*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('الخدمة الميدانية والصيانة') }}">
-                    {{ t('الصيانة الميدانية') }}
-                </a>
-                <a href="{{ route('erp.landed_costs') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.landed_costs*') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('التكاليف الاستيرادية') }}">
-                    {{ t('الاستيراد') }}
-                </a>
-                <a href="{{ route('erp.reports.cheques') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.cheques') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('تقرير الشيكات') }}">
-                    {{ t('تقرير الشيكات') }}
-                </a>
-                <a href="{{ route('erp.reports.stock_ledger') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.stock_ledger') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('دفتر حركة المخزون') }}">
-                    {{ t('دفتر المخزون') }}
-                </a>
-                <a href="{{ route('erp.reports.balance_sheet') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.balance_sheet') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('قائمة المركز المالي') }}">
-                    {{ t('الميزانية العمومية') }}
-                </a>
-                <a href="{{ route('erp.reports.income_statement') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.income_statement') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('قائمة الدخل') }}">
-                    {{ t('قائمة الدخل') }}
-                </a>
-                <a href="{{ route('erp.reports.cash_flow') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.reports.cash_flow') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('قائمة التدفقات النقدية') }}">
-                    {{ t('التدفقات النقدية') }}
-                </a>
-                <a href="{{ route('erp.serials') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.serials') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('متابعة الأرقام التسلسلية') }}">
-                    {{ t('الأرقام التسلسلية') }}
-                </a>
-                <a href="{{ route('erp.companies') }}" class="px-3.5 py-2 rounded-lg transition {{ request()->routeIs('erp.companies') ? 'bg-[#1F2E4A] text-white shadow' : 'text-gray-700 hover:bg-gray-100' }}" title="{{ t('الشركات والفروع وأسعار الصرف') }}">
-                    {{ t('الشركات والفروع') }}
-                </a>
             </div>
         </div>
     </nav>
@@ -479,6 +690,15 @@
     <div class="w-full px-4 sm:px-8 py-5 flex-1 flex flex-col lg:flex-row gap-6">
         <!-- Main Workspace Canvas -->
         <main class="flex-1 min-w-0">
+            @if(!empty($impersonatorAdmin))
+                <div class="mb-4 px-4 py-2.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold no-print shadow-sm flex flex-wrap justify-between items-center gap-2">
+                    <span>👁 {{ t('وضع معاينة الصلاحيات — تتصفح النظام الآن بصفتك:') }} <strong class="underline">{{ $currentUser->name }}</strong> ({{ t($currentUser->role_name_ar) }})</span>
+                    <a href="{{ route('erp.users.switch_back') }}" data-no-instant class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-xs font-bold transition">
+                        {{ t('العودة إلى المدير العام (Super Admin)') }}
+                    </a>
+                </div>
+            @endif
+
             @if(session('success'))
                 <div class="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold no-print shadow-sm flex justify-between items-center">
                     <span>{{ session('success') }}</span>
@@ -504,7 +724,7 @@
             @yield('content')
         </main>
 
-        <!-- Right Quick Actions & Tools Sidebar (Dynamically Filtered by Current User Preferences) -->
+        <!-- Right Quick Actions & Tools Sidebar (Strictly Filtered by User Department Permissions) -->
         <aside class="w-full lg:w-56 space-y-4 no-print flex-shrink-0">
             <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-3">
                 <div class="border-b pb-2 flex justify-between items-center">
@@ -512,52 +732,88 @@
                     <span class="text-[10px] text-[#1F2E4A] font-bold">{{ t('وثيق ERP') }}</span>
                 </div>
                 <div class="space-y-1.5 text-xs text-gray-700 font-medium">
-                    @if(in_array('jofotara', $userTools))
+                    @if($hasMod('pos') && $can('pos.view'))
+                        <a href="{{ route('erp.pos') }}" class="block p-1.5 rounded font-bold text-white bg-[#1F2E4A] hover:bg-[#343A40] transition flex justify-between items-center">
+                            <span>{{ t('شاشة الكاشير (POS)') }}</span>
+                            <span class="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono">POS</span>
+                        </a>
+                        <a href="{{ route('erp.pos.shifts') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('ورديات الكاشير') }}</a>
+                        <a href="{{ route('erp.pos.reports') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition font-bold">{{ t('سجل فواتير والمبيعات (POS)') }}</a>
+                        <a href="{{ route('erp.products') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الأصناف والباركود') }}</a>
+                    @endif
+                    @if($hasMod('hr') && $can('hr.view') && !($hasMod('accounting') && $can('accounting.view')))
+                        <a href="{{ route('erp.hr') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-[#1F2E4A]/5 hover:bg-[#CED4DA] transition">{{ t('سجل الموظفين والرواتب') }}</a>
+                        <a href="{{ route('erp.hr.leaves') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('إجازات الموظفين') }}</a>
+                        @if($can('hr.manage'))
+                            <a href="{{ route('erp.hr.employee_editor') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('بطاقة موظف جديد') }}</a>
+                            <a href="{{ route('erp.hr.payroll') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('مسير الرواتب والضمان') }}</a>
+                            <a href="{{ route('erp.hr.settings') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('إعدادات الموارد البشرية') }}</a>
+                        @endif
+                    @endif
+                    @if($hasMod('accounting') && $can('jofotara.view'))
                         <a href="{{ route('erp.jofotara.hub') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-[#1F2E4A]/5 hover:bg-[#CED4DA] transition flex justify-between items-center">
                             <span>{{ t('الفوترة الوطنية (JoFotara)') }}</span>
                             <span class="text-[9px] bg-[#1F2E4A] text-white px-1.5 py-0.2 rounded font-mono">ISTD</span>
                         </a>
                     @endif
-                    @if(in_array('taxes', $userTools))
+                    @if($hasMod('accounting') && $can('taxes.view'))
                         <a href="{{ route('erp.taxes') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] hover:bg-[#CED4DA] transition flex justify-between items-center">
                             <span>{{ t('الضرائب والإقرار') }}</span>
                             <span class="text-[9px] bg-emerald-700 text-white px-1.5 py-0.2 rounded font-mono">16%</span>
                         </a>
                     @endif
-                    @if(in_array('sales_invoice', $userTools))
+                    @if($hasMod('accounting') && $can('invoicing.create'))
                         <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('فاتورة مبيعات') }}</a>
-                    @endif
-                    @if(in_array('purchase_invoice', $userTools))
-                        <a href="{{ route('erp.invoices.editor', ['type' => 'purchase']) }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('فاتورة مشتريات') }}</a>
-                    @endif
-                    @if(in_array('receipt_voucher', $userTools))
+                        @if($hasMod('inventory') && $can('purchasing.create'))
+                            <a href="{{ route('erp.invoices.editor', ['type' => 'purchase']) }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('فاتورة مشتريات') }}</a>
+                        @endif
                         <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند قبض مالي') }}</a>
                     @endif
-                    @if(in_array('payment_voucher', $userTools))
+                    @if($hasMod('accounting') && $can('accounting.create'))
                         <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند صرف ودفع') }}</a>
-                    @endif
-                    @if(in_array('journal_voucher', $userTools))
                         <a href="{{ route('erp.journals.editor') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند قيد يومية') }}</a>
                     @endif
-                    @if(in_array('cheques', $userTools))
+                    @if($hasMod('accounting') && $can('expenses.view'))
+                        <a href="{{ route('erp.expenses') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند صرف مصروف') }}</a>
+                    @endif
+                    @if($hasMod('accounting') && $can('cheques.view'))
                         <a href="{{ route('erp.cheques') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('حافظة الشيكات') }}</a>
                     @endif
 
-                    <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('العمليات المتخصصة') }}</div>
-                    <a href="{{ route('erp.procurement.matching') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('المطابقة الثلاثية') }}</a>
-                    <a href="{{ route('erp.assets.hub') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الأصول الثابتة') }}</a>
-                    <a href="{{ route('erp.vouchers.installments') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند الأقساط') }}</a>
-
-                    <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('الإعدادات والأدوات') }}</div>
-                    <a href="{{ route('erp.fiscal.index') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الفترات المحاسبية وإقفال السنة') }}</a>
-                    <a href="{{ route('erp.settings.print_options') }}" class="block p-1.5 rounded hover:bg-amber-50 text-amber-800 transition">{{ t('خيارات الطباعة') }}</a>
-                    <a href="{{ route('erp.settings.preferences') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('خصائص البرنامج') }}</a>
-                    <a href="{{ route('erp.webhooks') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الويبهوك الموقّع (Webhooks)') }}</a>
-                    @if(in_array('hotels', $userModules))
-                        <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('إدارة الفنادق') }}</a>
+                    @if(($hasMod('hotels') && $can('hotels.view')) || ($hasMod('inventory') && $can('purchasing.view')) || ($hasMod('accounting') && ($can('assets.view') || $can('accounting.view'))))
+                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('العمليات المتخصصة') }}</div>
+                        @if($hasMod('hotels') && $can('hotels.view'))
+                            <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-blue-50/70 hover:bg-blue-100 transition">{{ t('🏨 إدارة الفنادق') }}</a>
+                        @endif
+                        @if($hasMod('inventory') && $can('purchasing.view'))
+                            <a href="{{ route('erp.procurement.matching') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('المطابقة الثلاثية') }}</a>
+                        @endif
+                        @if($hasMod('accounting') && $can('assets.view'))
+                            <a href="{{ route('erp.assets.hub') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الأصول الثابتة') }}</a>
+                        @endif
+                        @if($hasMod('accounting') && $can('accounting.view'))
+                            <a href="{{ route('erp.vouchers.installments') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('سند الأقساط') }}</a>
+                        @endif
                     @endif
-                    <a href="{{ route('erp.ai.assistant') }}" class="block p-1.5 rounded hover:bg-indigo-50 text-indigo-800 transition font-bold">{{ t('المساعد الذكي (AI)') }}</a>
-                    <a href="{{ route('erp.admin') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition font-bold text-[#1F2E4A]">{{ t('تخصيص الواجهة') }}</a>
+
+                    @if($can('accounting.view') || $can('settings.view') || $can('hotels.view') || $can('ai.view') || $isAdmin)
+                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('الإعدادات والأدوات') }}</div>
+                        @if($hasMod('accounting') && $can('accounting.view'))
+                            <a href="{{ route('erp.fiscal.index') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الفترات المحاسبية وإقفال السنة') }}</a>
+                        @endif
+                        @if($can('settings.view'))
+                            <a href="{{ route('erp.settings.print_options') }}" class="block p-1.5 rounded hover:bg-amber-50 text-amber-800 transition">{{ t('خيارات الطباعة') }}</a>
+                            <a href="{{ route('erp.settings.preferences') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('خصائص البرنامج') }}</a>
+                            <a href="{{ route('erp.webhooks') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الويبهوك الموقّع (Webhooks)') }}</a>
+                        @endif
+                        @if($can('ai.view'))
+                            <a href="{{ route('erp.ai.assistant') }}" class="block p-1.5 rounded hover:bg-indigo-50 text-indigo-800 transition font-bold">{{ t('المساعد الذكي (AI)') }}</a>
+                        @endif
+                        @if($isAdmin)
+                            <a href="{{ route('erp.company.backup') }}" class="block p-1.5 rounded hover:bg-sky-50 text-sky-900 transition font-bold">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                            <a href="{{ route('erp.admin') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition font-bold text-[#1F2E4A]">{{ t('تخصيص الواجهة') }}</a>
+                        @endif
+                    @endif
                 </div>
             </div>
 
@@ -567,7 +823,7 @@
                     {{ t('حلول سحابية ومحاسبية متكاملة معتمدة للامتثال الضريبي والفوترة الإلكترونية (ISTD).') }}
                 </p>
                 <div class="pt-2 border-t border-white/10 text-[10px] text-[#CED4DA] font-mono">
-                    Watheeq ERP Suite v2.0
+                    Watheeq ERP
                 </div>
             </div>
         </aside>
@@ -594,6 +850,39 @@
     <div id="watheeqPrintHost" class="hidden"></div>
 
     <script>
+        /**
+         * Header Dropdown Mutual Exclusion + Outside Click & Escape Dismissal
+         */
+        window.watheeqCloseHeaderMenus = function(exceptId) {
+            document.querySelectorAll('[data-header-menu]').forEach(function(menu) {
+                if (!exceptId || menu.id !== exceptId) {
+                    menu.classList.add('hidden');
+                }
+            });
+        };
+        window.watheeqToggleHeaderMenu = function(menuId, evt) {
+            if (evt) evt.stopPropagation();
+            var target = document.getElementById(menuId);
+            if (!target) return;
+            var wasHidden = target.classList.contains('hidden');
+            window.watheeqCloseHeaderMenus(menuId);
+            if (wasHidden) {
+                target.classList.remove('hidden');
+            } else {
+                target.classList.add('hidden');
+            }
+        };
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('[data-header-dropdown]')) {
+                window.watheeqCloseHeaderMenus(null);
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                window.watheeqCloseHeaderMenus(null);
+            }
+        });
+
         /**
          * Watheeq Universal Enterprise Print Function
          * Clones any target element (modal, invoice, receipt, voucher) into an isolated
@@ -650,6 +939,68 @@
                 });
             });
         };
+
+        window.openJournalEntryModal = async function(sourceType, sourceId, docLabel) {
+            var modal = document.getElementById('watheeqJournalEntryModal');
+            var titleEl = document.getElementById('watheeqJeModalTitle');
+            var bodyEl = document.getElementById('watheeqJeModalBody');
+            if (!modal || !bodyEl) return;
+            titleEl.textContent = @json(t('القيد المحاسبي المرحّل')) + (docLabel ? (' — ' + docLabel) : '');
+            bodyEl.innerHTML = '<div class="p-6 text-center text-xs text-gray-500">' + @json(t('جاري تحميل سطور القيد المحاسبي...')) + '</div>';
+            modal.classList.remove('hidden');
+            try {
+                var res = await fetch('/accounting/source-entry/' + encodeURIComponent(sourceType) + '/' + encodeURIComponent(sourceId), {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                var data = await res.json();
+                if (!data.found || !data.entries || !data.entries.length) {
+                    bodyEl.innerHTML = '<div class="p-5 text-center text-xs text-amber-700 bg-amber-50 rounded-xl border border-amber-200 font-bold">' + (data.message || @json(t('لا يوجد قيد محاسبي مرتبط بهذا المستند حتى الآن.'))) + '</div>';
+                    return;
+                }
+                bodyEl.innerHTML = data.entries.map(function(e) {
+                    var rows = (e.lines || []).map(function(l) {
+                        return '<tr class="border-t">' +
+                            '<td class="p-2 font-mono font-bold text-[#1F2E4A]">' + l.account_code + '</td>' +
+                            '<td class="p-2 font-bold text-gray-800">' + l.account_name + '</td>' +
+                            '<td class="p-2 text-gray-500">' + (l.description || '') + '</td>' +
+                            '<td class="p-2 font-mono text-center font-bold text-emerald-700">' + l.debit + '</td>' +
+                            '<td class="p-2 font-mono text-center font-bold text-rose-700">' + l.credit + '</td>' +
+                        '</tr>';
+                    }).join('');
+                    return '<div class="border rounded-xl overflow-hidden mb-3">' +
+                        '<div class="bg-[#1F2E4A] text-white px-3.5 py-2 flex flex-wrap justify-between items-center text-xs font-bold gap-2">' +
+                            '<span>' + e.entry_no + ' · ' + e.date + '</span>' +
+                            '<span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">' + (e.balanced ? @json(t('متوازن')) : @json(t('غير متوازن'))) + ' (' + e.status + ')</span>' +
+                        '</div>' +
+                        '<div class="px-3.5 py-2 bg-gray-50 text-[11px] text-gray-700 font-semibold border-b">' + (e.narration || '') + '</div>' +
+                        '<table class="w-full text-xs"><thead><tr class="bg-gray-100 text-gray-600 font-bold">' +
+                            '<th class="p-2">' + @json(t('الكود')) + '</th>' +
+                            '<th class="p-2">' + @json(t('الحساب')) + '</th>' +
+                            '<th class="p-2">' + @json(t('البيان')) + '</th>' +
+                            '<th class="p-2 text-center">' + @json(t('مدين')) + '</th>' +
+                            '<th class="p-2 text-center">' + @json(t('دائن')) + '</th>' +
+                        '</tr></thead><tbody>' + rows + '</tbody>' +
+                        '<tfoot class="bg-gray-100 font-black border-t-2"><tr>' +
+                            '<td colspan="3" class="p-2">' + @json(t('المجموع')) + '</td>' +
+                            '<td class="p-2 font-mono text-center text-emerald-800">' + e.sum_debit + '</td>' +
+                            '<td class="p-2 font-mono text-center text-rose-800">' + e.sum_credit + '</td>' +
+                        '</tr></tfoot></table></div>';
+                }).join('');
+            } catch (err) {
+                bodyEl.innerHTML = '<div class="p-4 text-center text-xs text-rose-700 bg-rose-50 rounded-xl">' + @json(t('تعذر تحميل القيد المحاسبي.')) + '</div>';
+            }
+        };
     </script>
+
+    <!-- Global 1-Click Accounting Journal Entry Viewer Modal (Hesabate manage/3x.php parity) -->
+    <div id="watheeqJournalEntryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-3 border border-gray-200 max-h-[85vh] overflow-y-auto" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+            <div class="flex justify-between items-center border-b pb-2.5">
+                <h3 id="watheeqJeModalTitle" class="font-black text-sm text-[#1F2E4A]">{{ t('القيد المحاسبي المرحّل') }}</h3>
+                <button type="button" onclick="document.getElementById('watheeqJournalEntryModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+            </div>
+            <div id="watheeqJeModalBody"></div>
+        </div>
+    </div>
 </body>
 </html>

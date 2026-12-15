@@ -144,11 +144,11 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('السقف الائتماني المالي') }}</label>
-                    <input type="number" step="0.01" name="credit_limit" value="5000.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
+                    <input type="number" step="0.001" name="credit_limit" value="5000.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('الرصيد الافتتاحي القائم') }}</label>
-                    <input type="number" step="0.01" name="balance" value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                    <input type="number" step="0.001" name="balance" value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('البريد الإلكتروني') }}</label>
@@ -211,7 +211,7 @@
     function openStatementModal(contact) {
         document.getElementById('stmtContactName').innerText = contact.name;
         document.getElementById('stmtCode').innerText = @json(t('كود الحساب: ')) + contact.code + @json(t(' • هاتف: ')) + contact.phone;
-        document.getElementById('stmtBalance').innerText = parseFloat(contact.balance).toFixed(2) + ' {{ $tenant->currency }}';
+        document.getElementById('stmtBalance').innerText = parseFloat(contact.balance).toFixed(3) + ' {{ $tenant->currency }}';
         document.getElementById('statementModal').classList.remove('hidden');
     }
 </script>

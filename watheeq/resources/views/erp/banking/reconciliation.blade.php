@@ -3,7 +3,7 @@
 @section('title', 'مذكرة التسوية والمطابقة البنكية | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
@@ -63,7 +63,7 @@
 
             <div>
                 <label class="block text-gray-700 mb-1">{{ t('الرصيد الفعلي بحسب كشف البنك:') }}</label>
-                <input type="number" step="0.001" name="bank_statement_balance" id="bankStatementBalance" value="{{ $selectedAccount->balance ?? 0 }}" required class="w-full p-2.5 border rounded-lg font-mono focus:ring-2 focus:ring-[#1F2E4A]" oninput="calcDifference()">
+                <input type="number" step="0.001" name="bank_statement_balance" id="bankStatementBalance" value="{{ number_format((float) ($selectedAccount->balance ?? 0), 3, '.', '') }}" required class="w-full p-2.5 border rounded-lg font-mono focus:ring-2 focus:ring-[#1F2E4A]" oninput="calcDifference()">
             </div>
 
             <div>

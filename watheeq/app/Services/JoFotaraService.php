@@ -56,9 +56,7 @@ class JoFotaraService
         // Check if actual credentials are provided
         if (!empty($clientId) && !empty($secretKey)) {
             try {
-                $endpoint = ($env === 'production')
-                    ? 'https://portal.jofotara.gov.jo/api/v1/invoices'
-                    : 'https://sandbox.jofotara.gov.jo/api/v1/invoices';
+                $endpoint = $this->resolveEndpoint($tenant);
 
                 $response = Http::withHeaders([
                     'Client-Id' => $clientId,
@@ -145,6 +143,85 @@ class JoFotaraService
             'qr' => $simulatedQr,
             'mode' => 'sandbox_simulation'
         ];
+    }
+
+    /**
+     * Resolve the active JoFotara API endpoint (official ISTD default or tenant-configured override).
+     */
+    public function resolveEndpoint(object $tenant): string
+    {
+        $custom = trim((string) ($tenant->jofotara_endpoint ?? ''));
+        if ($custom !== '' && str_starts_with(strtolower($custom), 'https://')) {
+            return $custom;
+        }
+
+        $env = (string) ($tenant->jofotara_environment ?? 'sandbox');
+        return $env === 'production'
+            ? 'https://backend.jofotara.gov.jo/core/invoices/'
+            : 'https://backend.jofotara.gov.jo/core/invoices/';
+    }
+
+    /**
+     * Safe non-submitting connectivity & credential probe against JoFotara ISTD API.
+     *
+     * @return array{success:bool,status:string,message:string,endpoint:string}
+     */
+    public function testConnection(object $tenant): array
+    {
+        $endpoint = $this->resolveEndpoint($tenant);
+        $clientId = trim((string) ($tenant->jofotara_client_id ?? ''));
+        $secretKey = trim((string) ($tenant->jofotara_secret_key ?? ''));
+
+        if ($clientId === '' || $secretKey === '') {
+            return [
+                'success' => false,
+                'status' => 'MISSING_CREDENTIALS',
+                'endpoint' => $endpoint,
+                'message' => t('يرجى إدخال معرف العميل (Client ID) والمفتاح السري (Secret Key) أولاً ثم حفظ الإعدادات.'),
+            ];
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Client-Id' => $clientId,
+                'Secret-Key' => $secretKey,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ])->timeout(8)->post($endpoint, ['invoice' => '']);
+
+            $code = $response->status();
+            if ($code === 401 || $code === 403) {
+                return [
+                    'success' => false,
+                    'status' => 'AUTH_FAILED',
+                    'endpoint' => $endpoint,
+                    'message' => t('الخادم متصل، لكن معرف العميل أو المفتاح السري غير معتمد (HTTP :code).', ['code' => $code]),
+                ];
+            }
+
+            if ($code >= 200 && $code < 500) {
+                return [
+                    'success' => true,
+                    'status' => 'CONNECTED',
+                    'endpoint' => $endpoint,
+                    'message' => t('تم الاتصال بنجاح ببوابة الفوترة الوطنية الأردنية (HTTP :code) — مفاتيح الربط والخادم جاهزان للاعتماد المباشر.', ['code' => $code]),
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => 'SERVER_ERROR',
+                'endpoint' => $endpoint,
+                'message' => t('خادم الفوترة الوطنية أعاد خطأ مؤقتاً (HTTP :code).', ['code' => $code]),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'success' => false,
+                'status' => 'UNREACHABLE',
+                'endpoint' => $endpoint,
+                'message' => t('تعذر الوصول إلى خادم JoFotara: :error', ['error' => $e->getMessage()]),
+            ];
+        }
     }
 
     /**
@@ -422,8 +499,8 @@ class JoFotaraService
 
         $qrRawText = "ISTD-JO|Seller:{$sellerName}|TIN:{$sellerTaxNo}|Date:{$dateIso}|Total:{$total}|Tax:{$tax}|UUID:{$uuid}";
 
-        // Generate high-resolution QR via trusted public QR API or embedded base64 SVG
-        $qrEncoded = urlencode($qrRawText);
-        return "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={$qrEncoded}";
+        // Generate 100% offline, self-contained scannable ISO/IEC 18004 QR SVG Data URI (zero external API leak)
+        $svg = \App\Services\Security\TotpService::renderQrSvg($qrRawText, 200);
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 }

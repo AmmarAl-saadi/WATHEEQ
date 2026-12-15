@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'سندات الموظفين المالية | حساباتي HR | وثيق ERP')
+@section('title', 'سندات الموظفين المالية | وثيق HR | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     @php
         $voucherTitles = [
@@ -23,39 +23,24 @@
         @csrf
         <input type="hidden" name="voucher_type" value="{{ $type }}">
 
-        <!-- Navigation Ribbon (Hesabate 12_4i Style) -->
+        <!-- Navigation Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    {{ t('حفظ') }}
+                    {{ t('حفظ وترحيل') }}
                 </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;|
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;&gt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('استعلام') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &lt;&lt;
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    |&lt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <button type="button" onclick="window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('طباعة') }}
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded font-bold border border-blue-200 transition">
-                    {{ t('ترحيل') }}
                 </button>
                 <a href="{{ route('erp.hr.employee_voucher', ['type' => $type]) }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <a href="{{ route('erp.hr') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                    {{ t('رجوع للموارد البشرية') }}
+                </a>
+                <a href="{{ route('erp.attachments') }}" target="_blank" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('مرفقات') }}
-                </button>
+                </a>
             </div>
             <div class="flex items-center gap-2">
                 <span class="text-sm font-black text-gray-800">{{ $currentTitle }}</span>
@@ -120,7 +105,7 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('المبلغ:') }}</label>
-                        <input type="number" step="0.01" name="amount" id="amount" value="0.00" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-black text-gray-900 bg-yellow-50 text-left">
+                        <input type="number" step="0.001" name="amount" id="amount" value="0.00" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-black text-gray-900 bg-yellow-50 text-left">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('العملة:') }}</label>
@@ -145,7 +130,7 @@
                         <span>{{ t('خاضع لضريبة الدخل الأردنية') }}</span>
                     </label>
                     <div class="text-[11px] text-gray-500 pt-1">
-                        {{ t('وفقاً لنظام حساباتي ومعايير ضريبة الدخل ISTD: المكافآت والعمل الإضافي قد يخضع للاقتطاع الشهري.') }}
+                        {{ t('وفقاً لمعايير ضريبة الدخل الأردنية (ISTD): المكافآت والعمل الإضافي قد تخضع للاقتطاع الشهري.') }}
                     </div>
                 </div>
             </div>
@@ -153,13 +138,13 @@
             <!-- Notes Section -->
             <div class="pt-2 border-t border-gray-100">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('ملاحظات وبيان السند:') }}</label>
-                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="44"></textarea>
+                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
             </div>
         </div>
 
         <!-- Quick Switcher to Other HR Vouchers -->
         <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between flex-wrap gap-2">
-            <span class="font-bold text-gray-700">{{ t('التنقل السريع بين سندات حساباتي HR:') }}</span>
+            <span class="font-bold text-gray-700">{{ t('التنقل السريع بين سندات الموارد البشرية:') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
                 <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="px-2.5 py-1 rounded border {{ $type == 'payment' ? 'bg-[#1F2E4A] text-white' : 'bg-gray-50 hover:bg-gray-100 text-gray-700' }}">{{ t('سند المدفوعات') }}</a>
                 <a href="{{ route('erp.hr.employee_voucher', ['type' => 'discount']) }}" class="px-2.5 py-1 rounded border {{ $type == 'discount' ? 'bg-[#1F2E4A] text-white' : 'bg-gray-50 hover:bg-gray-100 text-gray-700' }}">{{ t('سند خصم') }}</a>
@@ -183,7 +168,7 @@ function updateEmpName(select) {
 function calcVoucherTotal() {
     const amount = parseFloat(document.getElementById('amount').value) || 0;
     const rate = parseFloat(document.getElementById('exchange_rate').value) || 1.0;
-    const baseTotal = (amount * rate).toFixed(2);
+    const baseTotal = (amount * rate).toFixed(3);
     document.getElementById('amount_base_currency').value = baseTotal;
 }
 

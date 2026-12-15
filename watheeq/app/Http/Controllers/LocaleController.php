@@ -25,6 +25,7 @@ class LocaleController extends Controller
         $request->session()->put('locale', $locale);
         app()->setLocale($locale);
 
-        return redirect()->back(fallback: route('erp.dashboard'));
+        $fallback = $request->session()->has('active_user_id') ? route('erp.dashboard') : route('login');
+        return redirect()->back(fallback: $fallback);
     }
 }

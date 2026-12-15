@@ -174,17 +174,23 @@ class AuthController extends Controller
             return back()->withInput($request->only('login'))->with('error', t('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التأكد وإعادة المحاولة.'));
         }
 
+        if (isset($user->approval_status) && $user->approval_status === 'pending' && empty($user->is_platform_admin)) {
+            return back()->withInput($request->only('login'))->with('error', t('حسابك بانتظار موافقة مدير المنصة. سيصلك بريد إلكتروني فور تفعيله.'));
+        }
+
+        if (isset($user->approval_status) && $user->approval_status === 'rejected' && empty($user->is_platform_admin)) {
+            return back()->withInput($request->only('login'))->with('error', t('تم رفض طلب تفعيل هذا الحساب من قبل الإدارة. يرجى التواصل مع الدعم الفني.'));
+        }
+
         if (!$user->is_active) {
             return back()->withInput($request->only('login'))->with('error', t('هذا الحساب معطل حالياً من قبل الإدارة. يرجى مراجعة مدير النظام.'));
         }
 
-        // MFA / OTP check if enabled for this user
-        if (!empty($user->mfa_enabled)) {
-            $otp = (string) random_int(100000, 999999);
+        // Real RFC 6238 TOTP 2FA / MFA check when enabled for this user
+        if (!empty($user->mfa_enabled) && !empty($user->mfa_secret)) {
             $request->session()->regenerate();
             session([
                 'mfa_pending_user_id' => $user->id,
-                'mfa_otp_hash' => Hash::make($otp),
                 'mfa_otp_expires_at' => now()->addMinutes(5)->timestamp,
                 'mfa_otp_attempts' => 0,
             ]);
@@ -211,44 +217,81 @@ class AuthController extends Controller
     }
 
     /**
-     * Verify MFA OTP code and complete login.
+     * Verify TOTP 6-digit code OR one-time emergency recovery code and complete login.
      */
     public function verifyMfa(Request $request)
     {
-        $userId = session('mfa_pending_user_id');
-        $otpHash = session('mfa_otp_hash');
-        $expiresAt = session('mfa_otp_expires_at', 0);
+        $userId = (int) session('mfa_pending_user_id', 0);
+        $expiresAt = (int) session('mfa_otp_expires_at', 0);
 
-        if (!$userId || !$otpHash || now()->timestamp > $expiresAt) {
-            session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
-            return redirect()->route('login')->with('error', t('انتهت صلاحية رمز التحقق. يرجى تسجيل الدخول مجدداً.'));
+        if (!$userId || now()->timestamp > $expiresAt) {
+            session()->forget(['mfa_pending_user_id', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
+            return redirect()->route('login')->with('error', t('انتهت صلاحية جلسة التحقق. يرجى تسجيل الدخول مجدداً.'));
         }
 
-        $request->validate(['otp' => 'required|digits:6'], [
-            'otp.required' => t('يرجى إدخال رمز التحقق المكون من 6 أرقام.'),
-            'otp.digits' => t('رمز التحقق يجب أن يكون 6 أرقام.'),
+        $request->validate(['otp' => 'required|string|max:20'], [
+            'otp.required' => t('يرجى إدخال رمز التحقق المكون من 6 أرقام أو رمز الطوارئ.'),
         ]);
 
-        if (!Hash::check($request->otp, $otpHash)) {
+        $user = DB::table('users')->where('id', $userId)->where('is_active', true)->first();
+        if (!$user || empty($user->mfa_secret)) {
+            session()->forget(['mfa_pending_user_id', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
+            return redirect()->route('login')->with('error', t('الحساب غير موجود أو معطل.'));
+        }
+
+        $input = trim((string) $request->input('otp'));
+        $verified = false;
+        $usedRecovery = false;
+
+        try {
+            $secret = \Illuminate\Support\Facades\Crypt::decryptString((string) $user->mfa_secret);
+            if (\App\Services\Security\TotpService::verifyCode($secret, $input)) {
+                $verified = true;
+            }
+        } catch (\Throwable $e) {
+            $verified = false;
+        }
+
+        // Fallback: check one-time emergency recovery codes (XXXX-XXXX)
+        if (!$verified && !empty($user->mfa_recovery_codes)) {
+            $stored = json_decode((string) $user->mfa_recovery_codes, true);
+            if (is_array($stored)) {
+                $remaining = \App\Services\Security\TotpService::consumeRecoveryCode($stored, $input);
+                if ($remaining !== null) {
+                    $verified = true;
+                    $usedRecovery = true;
+                    DB::table('users')->where('id', $user->id)->update([
+                        'mfa_recovery_codes' => json_encode($remaining),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        }
+
+        $tenantId = (int) ($user->tenant_id ?? 1);
+
+        if (!$verified) {
             $attempts = (int) session('mfa_otp_attempts', 0) + 1;
             session(['mfa_otp_attempts' => $attempts]);
+            \App\Services\Accounting\AuditService::log('auth.2fa_failed', 'user', $user->id, null, ['attempts' => $attempts], null, $tenantId);
             if ($attempts >= 5) {
-                session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
+                session()->forget(['mfa_pending_user_id', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
                 return redirect()->route('login')->with('error', t('تم تجاوز الحد الأقصى لمحاولات التحقق.'));
             }
             return back()->with('error', t('رمز التحقق غير صحيح.'));
         }
 
-        $user = DB::table('users')->where('id', $userId)->where('is_active', true)->first();
-        if (!$user) {
-            return redirect()->route('login')->with('error', t('الحساب غير موجود أو معطل.'));
-        }
-
-        session()->forget(['mfa_pending_user_id', 'mfa_otp_hash', 'mfa_otp_expires_at']);
+        session()->forget(['mfa_pending_user_id', 'mfa_otp_expires_at', 'mfa_otp_attempts']);
         $request->session()->regenerate();
         $this->establishSession($user);
 
-        return redirect()->intended(route('erp.dashboard'))->with('success', t('مرحباً بك مجدداً، :name!', ['name' => $user->name]));
+        \App\Services\Accounting\AuditService::log('auth.2fa_verified', 'user', $user->id, null, ['via' => $usedRecovery ? 'recovery_code' : 'totp'], null, $tenantId);
+
+        $msg = $usedRecovery
+            ? t('تم تسجيل الدخول باستخدام رمز طوارئ. يُنصح بإعادة إعداد التحقق الثنائي إذا فقدت هاتفك.')
+            : t('مرحباً بك مجدداً، :name!', ['name' => $user->name]);
+
+        return redirect()->intended(route('erp.dashboard'))->with('success', $msg);
     }
 
     /**

@@ -44,7 +44,7 @@ class LandedCostController extends Controller
         $clearance = (float) ($v['clearance_fees'] ?? 0);
         $total = round($fob + $freight + $customs + $clearance, 3);
 
-        DB::table('landed_costs')->insert([
+        $lcId = DB::table('landed_costs')->insertGetId([
             'tenant_id' => $tenantId,
             'reference_no' => $v['reference_no'],
             'supplier_name' => $v['supplier_name'] ?? null,
@@ -58,6 +58,29 @@ class LandedCostController extends Controller
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        // IAS 2: Capitalize import freight + customs + clearance into Inventory (105)
+        $addOnCosts = \App\Services\Accounting\Money::round($freight + $customs + $clearance);
+        if ($addOnCosts >= 0.001) {
+            try {
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    date('Y-m-d'),
+                    'رسملة تكاليف استيراد (شحن/جمارك/تخليص): ' . $v['reference_no'],
+                    [
+                        ['role' => 'inventory', 'debit' => $addOnCosts, 'description' => 'تكاليف استيراد مرسملة — ' . $v['reference_no']],
+                        ['role' => 'payable', 'credit' => $addOnCosts, 'description' => $v['supplier_name'] ?? 'مصاريف تخليص وشحن'],
+                    ],
+                    [
+                        'source_type' => 'landed_cost',
+                        'source_id' => $lcId,
+                        'posting_key' => "landed_cost:{$lcId}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep landed cost record saved if chart lacks inventory/payable roles
+            }
+        }
 
         return back()->with('success', t('تم احتساب وتوزيع التكلفة الاستيرادية بنجاح.'));
     }

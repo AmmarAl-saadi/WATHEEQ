@@ -1,18 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+<div class="container-fluid py-3" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-robot me-2"></i>{{ t('المساعد المالي الذكي للمدير والمحاسب (ERP Executive AI Assistant)') }}</h4>
-            <span class="text-muted small">{{ t('تحليل أداء المبيعات، كشف مخاطر السيولة، تنبيهات الشيكات المستحقة، وتحليل هوامش الربحية آلياً (Section 16 - Reporting, UX and AI)') }}</span>
+            <span class="text-muted small">{{ t('تحليل أداء المبيعات، كشف مخاطر السيولة، تنبيهات الشيكات المستحقة، وتحليل هوامش الربحية آلياً') }}</span>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary btn-sm px-3 fw-bold" onclick="location.reload()"><i class="bi bi-arrow-clockwise me-1"></i>{{ t('تحديث التحليل الذكي') }}</button>
         </div>
     </div>
 
-    <!-- AI Security & Guardrails Badge (Matching Section 16-04 AI Controls) -->
+    <!-- AI Security & Guardrails Badge -->
     <div class="alert alert-info py-2 small d-flex align-items-center justify-content-between mb-4 border-0 shadow-sm" role="alert">
         <div>
             <i class="bi bi-shield-lock-fill me-2 fs-6"></i>
@@ -41,9 +41,13 @@
                         <p class="small text-muted mb-0">{{ t('تم إصدار فواتير مبيعات بقيمة إجمالية') }} <strong class="text-dark font-mono">{{ number_format($totalSales, 3) }} {{ t('د.أ') }}</strong> {{ t('مع احتساب ضريبة المبيعات الأردنية (16%) بصورة مطابقة لأنظمة الفوترة الوطنية، ومعدل التحصيل النقدي والآجل يسير ضمن الحدود الائتمانية الآمنة.') }}</p>
                     </div>
 
-                    <div class="mb-0 p-3 rounded border-start border-warning border-4 bg-light">
-                        <h6 class="fw-bold text-warning text-dark mb-1"><i class="bi bi-box-seam me-2"></i>{{ t('حركة المخزون وإعادة الطلب:') }}</h6>
-                        <p class="small text-muted mb-0">{{ t('تم رصد') }} <strong class="text-dark">{{ $lowStockCount }} {{ t('أصناف') }}</strong> {{ t('وصلت إلى حد الأمان أو الحد الأدنى لإعادة الطلب. يُوصى بإنشاء أوامر شراء (PO) جديدة لتفادي نفاد المخزون التشغيلي.') }}</p>
+                    <div class="mb-0 p-3 rounded border-start {{ $lowStockCount > 0 ? 'border-warning' : 'border-success' }} border-4 bg-light">
+                        <h6 class="fw-bold {{ $lowStockCount > 0 ? 'text-warning text-dark' : 'text-success' }} mb-1"><i class="bi bi-box-seam me-2"></i>{{ t('حركة المخزون وإعادة الطلب:') }}</h6>
+                        @if($lowStockCount > 0)
+                            <p class="small text-muted mb-0">{{ t('تم رصد') }} <strong class="text-dark">{{ $lowStockCount }} {{ t('أصناف') }}</strong> {{ t('وصلت إلى حد الأمان أو الحد الأدنى لإعادة الطلب. يُوصى بإنشاء أوامر شراء (PO) جديدة لتفادي نفاد المخزون التشغيلي.') }}</p>
+                        @else
+                            <p class="small text-muted mb-0">{{ t('جميع الأصناف ضمن مستويات المخزون الآمنة حالياً، ولا توجد أصناف تحت الحد الأدنى لإعادة الطلب.') }}</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -65,7 +69,7 @@
             </div>
         </div>
 
-        <!-- Sidebar Financial Pulse (Section 16-01 Executive KPI) -->
+        <!-- Sidebar Financial Pulse -->
         <div class="col-md-4">
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 fw-bold border-bottom">

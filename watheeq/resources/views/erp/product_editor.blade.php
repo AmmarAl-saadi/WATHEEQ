@@ -3,7 +3,7 @@
 @section('title', 'بطاقة صنف مادة ومستودع | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.products.store') }}" id="watheeqProductForm">
         @csrf
@@ -22,20 +22,11 @@
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ') }}
                 </button>
-                <button type="button" onclick="alert('{{ t('حفظ كصنف جديد مشابه ') }}({{ t('نسخ البيانات') }})')" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded font-bold border border-amber-300 transition">
-                    {{ t('جديد مشابه') }}
-                </button>
                 <a href="{{ route('erp.products.editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
                 <button type="button" onclick="window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('طباعة') }}
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('مرفقات') }}
-                </button>
-                <button type="button" onclick="alert('{{ t('طباعة ملصق الباركود والوزن للميزان') }}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded font-bold border border-indigo-200 transition">
-                    {{ t('طباعة الباركود - الوزن') }}
                 </button>
                 <a href="{{ route('erp.products') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('سجل الأصناف') }}
@@ -145,19 +136,19 @@
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('سعر المفرق:') }}</span>
-                                <input type="number" step="0.01" name="sale_price" value="0.00" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-emerald-800 text-left">
+                                <input type="number" step="0.001" name="sale_price" value="0.000" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-emerald-800 text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('سعر الجملة:') }}</span>
-                                <input type="number" step="0.01" name="wholesale_price" value="0.00" class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
+                                <input type="number" step="0.001" name="wholesale_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('الحد الأدنى للبيع:') }}</span>
-                                <input type="number" step="0.01" name="min_price" value="0.00" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
+                                <input type="number" step="0.001" name="min_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
                                 <span class="w-20 font-bold text-gray-600 text-center">{{ t('الحد الأعلى:') }}</span>
-                                <input type="number" step="0.01" name="max_price" value="0.00" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
+                                <input type="number" step="0.001" name="max_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
                             </div>
                         </div>
                     </div>
@@ -168,7 +159,7 @@
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-32 font-bold text-gray-600">{{ t('سعر التكلفة الابتدائي:') }}</span>
-                                <input type="number" step="0.01" name="cost_price" value="0.00" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
+                                <input type="number" step="0.001" name="cost_price" value="0.000" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
@@ -225,13 +216,13 @@
                             <td class="py-2 px-3 font-sans font-bold">{{ t('قطعة (الوحدة الأساسية)') }}</td>
                             <td class="py-2 px-3">1.00</td>
                             <td class="py-2 px-3">6251009849201</td>
-                            <td class="py-2 px-3">10.00 JOD</td>
+                            <td class="py-2 px-3">10.000 JOD</td>
                         </tr>
                         <tr>
                             <td class="py-2 px-3 font-sans font-bold">{{ t('كرتونة (12 قطعة)') }}</td>
                             <td class="py-2 px-3">12.00</td>
                             <td class="py-2 px-3">6251009849218</td>
-                            <td class="py-2 px-3">110.00 JOD</td>
+                            <td class="py-2 px-3">110.000 JOD</td>
                         </tr>
                     </tbody>
                 </table>

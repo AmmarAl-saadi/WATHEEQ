@@ -3,8 +3,9 @@
 namespace App\Services\Accounting;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-/** Append-only audit trail (FND-04). Secrets are redacted before storage. */
+/** Append-only audit trail (FND-04) with a tamper-evident hash chain (FR-E3). */
 class AuditService
 {
     private const SECRET_KEYS = ['password', 'secret', 'token', 'jofotara_secret_key', 'jofotara_client_id', 'api_key'];
@@ -24,7 +25,9 @@ class AuditService
             $userName = DB::table('users')->where('id', $userId)->value('name');
         }
 
-        DB::table('audit_logs')->insert([
+        $now = now();
+
+        $row = [
             'tenant_id' => $tenantId ?? DB::table('tenants')->value('id'),
             'user_id' => $userId,
             'user_name' => $userName,
@@ -37,8 +40,41 @@ class AuditService
             'ip' => request()->ip(),
             'user_agent' => substr((string) request()->userAgent(), 0, 255),
             'correlation_id' => self::correlationId(),
-            'created_at' => now(),
-        ]);
+            'created_at' => $now->toDateTimeString(),
+        ];
+
+        if (Schema::hasColumn('audit_logs', 'row_hash')) {
+            $prev = DB::table('audit_logs')->orderByDesc('id')->value('row_hash');
+            $row['prev_hash'] = $prev;
+            $row['row_hash'] = hash('sha256', ($prev ?? '0') . '|' . self::canonical($row));
+        }
+
+        DB::table('audit_logs')->insert($row);
+    }
+
+    /**
+     * The canonical serialisation hashed on write and re-hashed on verify.
+     * Field order is fixed; readers must not reorder it.
+     *
+     * @param array<string,mixed> $row
+     */
+    public static function canonical(array $row): string
+    {
+        return json_encode([
+            'tenant_id' => isset($row['tenant_id']) ? (int) $row['tenant_id'] : null,
+            'user_id' => $row['user_id'] === null ? null : (int) $row['user_id'],
+            'user_name' => $row['user_name'] ?? null,
+            'action' => $row['action'] ?? null,
+            'auditable_type' => $row['auditable_type'] ?? null,
+            'auditable_id' => $row['auditable_id'] === null ? null : (int) $row['auditable_id'],
+            'before_json' => $row['before_json'] ?? null,
+            'after_json' => $row['after_json'] ?? null,
+            'reason' => $row['reason'] ?? null,
+            'ip' => $row['ip'] ?? null,
+            'user_agent' => $row['user_agent'] ?? null,
+            'correlation_id' => $row['correlation_id'] ?? null,
+            'created_at' => (string) $row['created_at'],
+        ], JSON_UNESCAPED_UNICODE);
     }
 
     private static function redact(mixed $data): mixed

@@ -3,7 +3,7 @@
 @section('title', 'سند الإعفاءات الضريبية | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.tax_exempt.store') }}" id="taxExemptForm">
         @csrf

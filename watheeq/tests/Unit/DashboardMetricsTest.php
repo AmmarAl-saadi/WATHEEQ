@@ -104,16 +104,17 @@ class DashboardMetricsTest extends TestCase
     {
         $revenue = DB::table('accounts')->insertGetId(['tenant_id' => 1, 'code' => '401', 'type' => 'revenue', 'balance' => 0]);
         $expense = DB::table('accounts')->insertGetId(['tenant_id' => 1, 'code' => '505', 'type' => 'expense', 'balance' => 0]);
-        DB::table('accounts')->insert(['tenant_id' => 1, 'code' => '501', 'type' => 'expense', 'balance' => 600]);
+        $cogs = DB::table('accounts')->insertGetId(['tenant_id' => 1, 'code' => '501', 'type' => 'expense', 'balance' => 600]);
 
         $this->ledgerEntry(1, $revenue, 0, 1000);
         $this->ledgerEntry(1, $expense, 150, 0);
+        $this->ledgerEntry(1, $cogs, 600, 0);
 
         $metrics = DashboardMetricsService::forTenant(1);
 
         $this->assertSame(1000.0, $metrics['revenue']);
         $this->assertSame(400.0, $metrics['gross_profit']);   // 1000 − 600 COGS
-        $this->assertSame(850.0, $metrics['net_profit']);     // 1000 − 150 expense
+        $this->assertSame(250.0, $metrics['net_profit']);     // 1000 − 600 − 150
     }
 
     public function test_without_revenue_postings_sales_are_the_fallback(): void

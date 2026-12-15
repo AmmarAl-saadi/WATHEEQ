@@ -3,7 +3,7 @@
 @section('title', 'مطابقة الجرد الفعلي للمخزون | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.stock_count.reconcile') }}" id="stockCountForm">
         @csrf
@@ -114,7 +114,7 @@
 
 <!-- Modal: Test Barcodes & QR Codes for Stock Counting -->
 <div id="testStockQrModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <div>
                 <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('أكواد QR والباركود لاختبار جرد المستودع') }}</h4>
@@ -127,8 +127,8 @@
                 <div class="p-3 border rounded-xl bg-gray-50/50 flex flex-col items-center text-center space-y-2">
                     <div class="font-bold text-xs text-gray-800">{{ $p->name }}</div>
                     <div class="text-[11px] font-mono text-[#1F2E4A]">{{ $p->code }} {{ t('| باركود:') }} {{ $p->barcode ?? t('لا يوجد') }}</div>
-                    <div class="bg-white p-2 rounded border border-gray-200">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data={{ urlencode($p->barcode ?? $p->code) }}" alt="QR" class="w-24 h-24">
+                    <div class="bg-white p-2 rounded border border-gray-200 inline-flex items-center justify-center">
+                        {!! \App\Services\Security\TotpService::renderQrSvg((string) ($p->barcode ?? $p->code), 96) !!}
                     </div>
                     <button type="button" onclick="simulateStockScan('{{ $p->barcode ?? $p->code }}')" class="w-full py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-xs font-bold transition">
                         {{ t('تجربة المسح الآن') }}
@@ -141,7 +141,7 @@
 
 <!-- Modal: Device Camera Scanner -->
 <div id="stockCameraModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('قارئ الكاميرا المباشر لجرد المخزون') }}</h4>
             <button type="button" onclick="closeStockCameraModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>

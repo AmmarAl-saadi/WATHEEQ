@@ -5,7 +5,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-shield-check me-2"></i>{{ t('نظام المطابقة الثلاثية للمشتريات (Three-Way Matching)') }}</h4>
-            <span class="text-muted small">{{ t('التدقيق الرقابي الصارم بين: أمر الشراء (PO) ⬅️ سند الاستلام (GRN) ⬅️ فاتورة المورد (Supplier Invoice) (Section 06)') }}</span>
+            <span class="text-muted small">{{ t('التدقيق الرقابي الصارم بين: أمر الشراء (PO) ⬅️ سند الاستلام (GRN) ⬅️ فاتورة المورد (Supplier Invoice)') }}</span>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newPoModal"><i class="bi bi-file-earmark-plus me-1"></i>{{ t('أمر شراء جديد (PO)') }}</button>
@@ -122,7 +122,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">{{ t('شروط التوريد والملاحظات:') }}</label>
-                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="47"></textarea>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer py-2">

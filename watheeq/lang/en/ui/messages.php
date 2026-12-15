@@ -339,4 +339,5 @@ return [
     'تحصيل دفعة' => 'Payment received',
     'ترحيل رواتب' => 'Payroll posted',
     'إصدار أمر شراء' => 'Purchase order issued',
+    'الصنف ذو الرمز :code غير موجود في هذا المستودع.' => 'No item with code :code exists in this warehouse.',
 ];

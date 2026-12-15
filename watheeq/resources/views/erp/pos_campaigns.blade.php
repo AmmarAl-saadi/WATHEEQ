@@ -82,14 +82,27 @@
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">{{ t('خصم زمني') }}</span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4 font-mono font-bold text-rose-600">{{ $camp->discount_rate > 0 ? $camp->discount_rate . '%' : '-' }}</td>
+                            @php
+                                $fmtDisc = rtrim(rtrim(number_format((float) ($camp->discount_rate ?? 0), 2, '.', ''), '0'), '.');
+                                $todayStr = date('Y-m-d');
+                                $campStatus = (string) ($camp->status ?? '');
+                                $isCampExpired = $campStatus === 'expired' || (!empty($camp->end_date) && (string) $camp->end_date < $todayStr);
+                                $isCampScheduled = !$isCampExpired && (
+                                    $campStatus === 'scheduled'
+                                    || ($campStatus === 'active' && !empty($camp->start_date) && (string) $camp->start_date > $todayStr)
+                                );
+                                $isCampActive = !$isCampExpired && !$isCampScheduled && $campStatus === 'active';
+                            @endphp
+                            <td class="py-3 px-4 font-mono font-bold text-rose-600">{{ (float) ($camp->discount_rate ?? 0) > 0 ? $fmtDisc . '%' : '-' }}</td>
                             <td class="py-3 px-4 font-mono font-bold text-gray-800">{{ $camp->points_multiplier > 1 ? $camp->points_multiplier . 'X' : '1X' }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $camp->start_date }}</td>
                             <td class="py-3 px-4 font-mono text-gray-600">{{ $camp->end_date }}</td>
                             <td class="py-3 px-4 text-gray-500 text-[11px]">{{ $camp->notes ?? '-' }}</td>
                             <td class="py-3 px-4 text-center">
-                                @if($camp->status === 'active')
+                                @if($isCampActive)
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">{{ t('سارية ونشطة') }}</span>
+                                @elseif($isCampScheduled)
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">{{ t('مجدولة / قادمة') }}</span>
                                 @else
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-gray-100 text-gray-800">{{ t('منتهية') }}</span>
                                 @endif
@@ -155,7 +168,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('شروط التطبيق وملاحظات الكاشير') }}</label>
-                <textarea name="notes" rows="2" placeholder="62" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

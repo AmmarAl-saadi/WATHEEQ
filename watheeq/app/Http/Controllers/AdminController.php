@@ -14,7 +14,12 @@ class AdminController extends Controller
     public function index()
     {
         $tenant = $this->getTenant();
-        $users = DB::table('users')->orderBy('id', 'asc')->get();
+        $actor = DB::table('users')->where('id', (int) session('active_user_id', 0))->first();
+        $isPlatformAdmin = \App\Services\Platform\ModuleSubscriptionService::isPlatformAdmin($actor);
+        $users = DB::table('users')
+            ->when($tenant, fn ($q) => $q->where('tenant_id', (int) $tenant->id))
+            ->orderBy('id', 'asc')
+            ->get();
 
         $modulesCatalog = [
             'dashboard' => ['title' => 'الواجهة الرئيسية (Dashboard)', 'desc' => 'المؤشرات المالية، الإحصائيات، والرسوم البيانية'],
@@ -54,7 +59,11 @@ class AdminController extends Controller
     public function permissions()
     {
         $tenant = $this->getTenant();
-        $users = DB::table('users')->get();
+        $actor = DB::table('users')->where('id', (int) session('active_user_id', 0))->first();
+        $isPlatformAdmin = \App\Services\Platform\ModuleSubscriptionService::isPlatformAdmin($actor);
+        $users = DB::table('users')
+            ->when($tenant, fn ($q) => $q->where('tenant_id', (int) $tenant->id))
+            ->get();
         return view('erp.admin_permissions', compact('tenant', 'users'));
     }
 
@@ -115,6 +124,16 @@ class AdminController extends Controller
         if (!$user) {
             return redirect()->route('erp.dashboard')->with('error', t('المستخدم غير موجود'));
         }
+        // Strict tenant isolation: no user (including Platform Admin) may impersonate a user in another company.
+        if ((int) ($user->tenant_id ?? 0) !== (int) ($actor->tenant_id ?? 0)) {
+            abort(403, t('غير مصرح لك بتبديل المستخدمين خارج شركتك.'));
+        }
+
+        if ((int) $user->id !== (int) $actor->id) {
+            session(['impersonator_admin_id' => $actor->id]);
+        } else {
+            session()->forget('impersonator_admin_id');
+        }
 
         session(['active_user_id' => $user->id]);
         if (!empty($user->tenant_id)) {
@@ -122,6 +141,28 @@ class AdminController extends Controller
         }
 
         return redirect()->route('erp.dashboard')->with('success', t('تم تبديل المستخدم الحالي إلى: :name (:role) - تم تخصيص الواجهة فوراً!', ['name' => $user->name, 'role' => $user->role_name_ar]));
+    }
+
+    public function switchBackToAdmin()
+    {
+        $adminId = session('impersonator_admin_id');
+        if (!$adminId) {
+            abort(403, t('لا توجد جلسة مشرف للعودة إليها.'));
+        }
+
+        $admin = DB::table('users')->where('id', $adminId)->where('role', 'admin')->where('is_active', true)->first();
+        if (!$admin) {
+            session()->forget('impersonator_admin_id');
+            abort(403, t('حساب المشرف غير صالح.'));
+        }
+
+        session()->forget('impersonator_admin_id');
+        session(['active_user_id' => $admin->id]);
+        if (!empty($admin->tenant_id)) {
+            session(['active_tenant_id' => $admin->tenant_id]);
+        }
+
+        return redirect()->route('erp.dashboard')->with('success', t('تمت العودة إلى حساب مدير النظام (Super Admin) بنجاح.'));
     }
 
     public function switchTenant($id)
@@ -141,7 +182,8 @@ class AdminController extends Controller
             return redirect()->route('erp.dashboard')->with('error', t('الشركة المطلوبة غير موجودة.'));
         }
 
-        if (($user->role ?? '') !== 'admin' && !empty($user->tenant_id) && (int) $user->tenant_id !== (int) $tenant->id) {
+        // Strict tenant isolation: no user (including Platform Admin) may enter another company's workspace/data.
+        if ((int) ($user->tenant_id ?? 0) !== (int) $tenant->id) {
             return redirect()->route('erp.dashboard')->with('error', t('ليس لديك صلاحية الوصول إلى هذه المنشأة.'));
         }
 
@@ -186,8 +228,28 @@ class AdminController extends Controller
             ],
             'hr' => [
                 'role_name_ar' => 'مسؤول شؤون الموظفين (HR)',
-                'modules' => ['dashboard', 'hr', 'reports'],
+                'modules' => ['dashboard', 'hr'],
                 'color' => '#7C3AED'
+            ],
+            'sales' => [
+                'role_name_ar' => 'موظف مبيعات وعلاقات عملاء (Sales & CRM)',
+                'modules' => ['dashboard', 'invoicing'],
+                'color' => '#0284C7'
+            ],
+            'warehouse' => [
+                'role_name_ar' => 'أمين مستودع ومشتريات (Warehouse)',
+                'modules' => ['dashboard', 'definitions', 'reports'],
+                'color' => '#B45309'
+            ],
+            'finance_manager' => [
+                'role_name_ar' => 'مدير مالي (Finance Manager)',
+                'modules' => ['dashboard', 'definitions', 'invoicing', 'taxes', 'reports', 'jofotara'],
+                'color' => '#0F766E'
+            ],
+            'auditor' => [
+                'role_name_ar' => 'مدقق مالي (Auditor - قراءة فقط)',
+                'modules' => ['dashboard', 'reports'],
+                'color' => '#334155'
             ],
             'hotel' => [
                 'role_name_ar' => 'موظف استقبال وضيافة',
@@ -205,7 +267,11 @@ class AdminController extends Controller
         $modules = !empty($validated['modules']) ? $validated['modules'] : $preset['modules'];
         $tools = !empty($validated['tools']) ? $validated['tools'] : ['sales_invoice', 'receipt_voucher', 'reports'];
 
-        DB::table('users')->insert([
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? (int) $tenant->id : 1;
+
+        $insertData = [
+            'tenant_id' => $tenantId,
             'name' => $validated['name'],
             'username' => strtolower(trim($validated['username'])),
             'email' => strtolower(trim($validated['email'])),
@@ -218,7 +284,23 @@ class AdminController extends Controller
             'is_active' => true,
             'created_at' => now(),
             'updated_at' => now()
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'approval_status')) {
+            $insertData['approval_status'] = 'approved';
+        }
+        $newUserId = DB::table('users')->insertGetId($insertData);
+
+        // Auto-bind strict RBAC role in user_roles
+        if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('user_roles')) {
+            $roleId = DB::table('roles')->where('tenant_id', $tenantId)->where('name', $validated['role'])->value('id');
+            if ($roleId) {
+                DB::table('user_roles')->insertOrIgnore([
+                    'user_id' => $newUserId,
+                    'tenant_id' => $tenantId,
+                    'role_id' => $roleId,
+                ]);
+            }
+        }
 
         return redirect()->route('erp.admin')->with('success', t('تم إنشاء حساب المستخدم [:name] وتخصيص واجهته بنجاح!', ['name' => $validated['name']]));
     }
@@ -228,6 +310,9 @@ class AdminController extends Controller
         $user = DB::table('users')->where('id', $id)->first();
         if (!$user) {
             return redirect()->back()->with('error', t('المستخدم غير موجود'));
+        }
+        if ((int) ($user->tenant_id ?? 0) !== (int) ($this->getTenant()->id ?? 0)) {
+            abort(403, t('ليس لديك صلاحية تعديل مستخدم يتبع لمنشأة أخرى.'));
         }
 
         $validated = $request->validate([
@@ -285,6 +370,12 @@ class AdminController extends Controller
 
         $user = DB::table('users')->where('id', $id)->first();
         if ($user) {
+            if ((int) ($user->tenant_id ?? 0) !== (int) ($this->getTenant()->id ?? 0)) {
+                abort(403, t('ليس لديك صلاحية حذف مستخدم يتبع لمنشأة أخرى.'));
+            }
+            if ((int) $user->id === 1 || !empty($user->is_platform_admin)) {
+                return redirect()->back()->with('error', t('لا يمكن حذف حساب مدير المنصة الرئيسي.'));
+            }
             DB::table('users')->where('id', $id)->delete();
             if (session('active_user_id') == $id) {
                 session()->forget('active_user_id');

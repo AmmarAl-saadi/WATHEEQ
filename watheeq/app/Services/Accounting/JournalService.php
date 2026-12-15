@@ -132,7 +132,7 @@ class JournalService
             if ($e->status !== 'posted') {
                 throw new AccountingException(t('يمكن عكس القيود المرحلة فقط.'));
             }
-            if (!$allowSourced && $e->source_type) {
+            if (!$allowSourced && $e->source_type && !in_array($e->source_type, ['manual', 'manual_journal', 'opening'], true)) {
                 throw new AccountingException(t('هذا القيد مولّد تلقائياً من مستند (:type). اعكس المستند الأصلي ليتم عكس المخزون والأرصدة معاً.', ['type' => $e->source_type]));
             }
 

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+<div class="container-fluid py-3" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-printer-fill me-2"></i>{{ t('خيارات الطباعة وتخصيص السندات والفواتير') }}</h4>
@@ -9,16 +9,12 @@
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="previewPrint()"><i class="bi bi-eye me-1"></i>{{ t('معاينة شكل الطباعة') }}</button>
+            @if(!empty($sampleInvoiceId))
+                <a href="{{ route('erp.invoices.print', $sampleInvoiceId) }}" target="_blank" class="btn btn-outline-success btn-sm fw-bold"><i class="bi bi-file-earmark-check me-1"></i>{{ t('تطبيق ومعاينة على فاتورة حقيقية') }}</a>
+            @endif
             <button type="submit" form="printOptionsForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>{{ t('حفظ التعديلات') }}</button>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
 
     <form id="printOptionsForm" action="{{ route('erp.settings.print_options.save') }}" method="POST">
         @csrf
@@ -89,7 +85,7 @@
             <div class="card-body">
                 <div class="mb-2">
                     <label class="form-label small text-muted">{{ t('محتوى وترويسة السند (نص ترحيبي، شعار، أسماء الفروع، أرقام السجلات التجارية، آيات قرآنية أو ترويسة مخصصة):') }}</label>
-                    <textarea name="header_html" id="headerHtml" class="form-control" rows="4" placeholder="84">85</textarea>
+                    <textarea name="header_html" id="headerHtml" class="form-control" rows="4" placeholder="{{ t('اكتب نص الترويسة المخصصة أو استخدم الوسوم أدناه...') }}">{{ $template->header_html ?? '' }}</textarea>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertHeaderTag('[COMPANY_NAME]')">{{ t('+ اسم الشركة') }}</button>
@@ -121,9 +117,9 @@
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[e_default]" id="h_edef" value="1" {{ !empty($h['e_default']) ? 'checked' : '' }}><label class="form-check-label" for="h_edef">{{ t('E- افتراضي') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[day]" id="h_day" value="1" {{ !empty($h['day']) ? 'checked' : '' }}><label class="form-check-label" for="h_day">{{ t('اليوم') }}</label></div></div>
                     
-                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[licensed_operator]" id="h_lic" value="1" {{ !empty($h['licensed_operator']) ? 'checked' : '' }}><label class="form-check-label" for="h_lic">{{ t('مشتغل مرخص') }}</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[licensed_operator]" id="h_lic" value="1" {{ !empty($h['licensed_operator']) ? 'checked' : '' }}><label class="form-check-label" for="h_lic">{{ t('الرقم الضريبي للمنشأة (ISTD)') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[vehicle_no_type]" id="h_veh" value="1" {{ !empty($h['vehicle_no_type']) ? 'checked' : '' }}><label class="form-check-label" for="h_veh">{{ t('رقم / نوع المركبة') }}</label></div></div>
-                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[clearance_invoice]" id="h_clear" value="1" {{ !empty($h['clearance_invoice']) ? 'checked' : '' }}><label class="form-check-label" for="h_clear">{{ t('فاتورة مقاصة') }}</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[clearance_invoice]" id="h_clear" value="1" {{ !empty($h['clearance_invoice']) ? 'checked' : '' }}><label class="form-check-label" for="h_clear">{{ t('فاتورة ضريبية معتمدة') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[fax]" id="h_fax" value="1" {{ !empty($h['fax']) ? 'checked' : '' }}><label class="form-check-label" for="h_fax">{{ t('فاكس') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[time]" id="h_time" value="1" {{ !empty($h['time']) ? 'checked' : '' }}><label class="form-check-label" for="h_time">{{ t('الوقت') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[voucher_type]" id="h_type" value="1" {{ !empty($h['voucher_type']) ? 'checked' : '' }}><label class="form-check-label" for="h_type">{{ t('نوع السند') }}</label></div></div>
@@ -147,7 +143,7 @@
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[phone]" id="h_phone" value="1" {{ !empty($h['phone']) ? 'checked' : '' }}><label class="form-check-label" for="h_phone">{{ t('هاتف') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[manual_voucher]" id="h_mvoucher" value="1" {{ !empty($h['manual_voucher']) ? 'checked' : '' }}><label class="form-check-label" for="h_mvoucher">{{ t('سند يدوي') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[exchange_rate]" id="h_exrate" value="1" {{ !empty($h['exchange_rate']) ? 'checked' : '' }}><label class="form-check-label" for="h_exrate">{{ t('سعر الصرف') }}</label></div></div>
-                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[licensed_operator_customers]" id="h_liccust" value="1" {{ !empty($h['licensed_operator_customers']) ? 'checked' : '' }}><label class="form-check-label" for="h_liccust">{{ t('مشتغل مرخص-العملاء') }}</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[licensed_operator_customers]" id="h_liccust" value="1" {{ !empty($h['licensed_operator_customers']) ? 'checked' : '' }}><label class="form-check-label" for="h_liccust">{{ t('الرقم الضريبي للعميل (TIN)') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="header_fields[account_name]" id="h_accname" value="1" {{ !empty($h['account_name']) ? 'checked' : '' }}><label class="form-check-label" for="h_accname">{{ t('اسم الحساب') }}</label></div></div>
                 </div>
             </div>
@@ -279,7 +275,7 @@
             <div class="card-body">
                 <div class="mb-3">
                     <label class="form-label small text-muted">{{ t('ملاحظات السند المطبوعة أسفل الفاتورة (شروط البيع، سياسة التبديل والإرجاع 3 أيام، الضمان، شروط التحصيل):') }}</label>
-                    <textarea name="notes_html" id="notesHtml" class="form-control" rows="3" placeholder="304">305</textarea>
+                    <textarea name="notes_html" id="notesHtml" class="form-control" rows="3" placeholder="{{ t('شروط البيع، الضمان، سياسة الاستبدال...') }}">{{ $template->notes_html ?? '' }}</textarea>
                 </div>
 
                 <div class="row g-3">
@@ -299,7 +295,7 @@
                                 </select>
                                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertTag('smsTemplate', 'smsInsertTag')">{{ t('إدراج المتغير') }}</button>
                             </div>
-                            <textarea name="sms_template" id="smsTemplate" class="form-control" rows="2" placeholder="314">315</textarea>
+                            <textarea name="sms_template" id="smsTemplate" class="form-control" rows="2" placeholder="{{ t('نص رسالة SMS التلقائية...') }}">{{ $template->sms_template ?? '' }}</textarea>
                         </div>
                     </div>
 
@@ -318,7 +314,7 @@
                                 </select>
                                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertTag('emailTemplate', 'emailInsertTag')">{{ t('إدراج المتغير') }}</button>
                             </div>
-                            <textarea name="email_template" id="emailTemplate" class="form-control" rows="2" placeholder="323">324</textarea>
+                            <textarea name="email_template" id="emailTemplate" class="form-control" rows="2" placeholder="{{ t('نص رسالة البريد الإلكتروني...') }}">{{ $template->email_template ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -330,7 +326,7 @@
 <!-- Live Print Preview Modal -->
 <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content shadow border-0" style="direction: rtl; text-align: right;">
+        <div class="modal-content shadow border-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
             <div class="modal-header bg-primary text-white py-2">
                 <h6 class="modal-title fw-bold"><i class="bi bi-printer me-2"></i>{{ t('معاينة شكل الفاتورة المطبوعة (A4 / Thermal)') }}</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -390,21 +386,40 @@ function insertTag(targetId, selectId) {
 }
 
 function previewPrint() {
-    const headerHtml = document.getElementById('headerHtml').value || @json(t('شركة الوثيق لأنظمة المحاسبة الذكية - المملكة الأردنية الهاشمية'));
+    const accent = document.getElementById('headerColor')?.value || '#1F2E4A';
+    const headerHtml = (document.getElementById('headerHtml').value || @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
+        .replace(/\[COMPANY_NAME\]/g, @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
+        .replace(/\[TAX_NO\]/g, @json($tenant->tax_number ?? '1004829103'))
+        .replace(/\[COMMERCIAL_REG\]/g, @json($tenant->commercial_record ?? ''))
+        .replace(/\[BRANCH_PHONE\]/g, @json($tenant->phone ?? ''));
     const notesHtml = document.getElementById('notesHtml').value || @json(t('البضاعة المباعة لا ترد ولا تستبدل بعد مرور 3 أيام من تاريخ الفاتورة.'));
-    
-    document.getElementById('modalHeaderPreview').innerHTML = '<h5>' + headerHtml + '</h5>';
+
+    const hdr = document.getElementById('modalHeaderPreview');
+    hdr.style.borderBottom = '2px solid ' + accent;
+    hdr.innerHTML = '<h5 class="fw-bold mb-1" style="color:' + accent + '">' + headerHtml + '</h5>';
     document.getElementById('modalNotesPreview').innerText = notesHtml;
-    
-    // Build Table Headers dynamically based on checked content fields
-    let theadHtml = '<tr>';
-    theadHtml += '<th>#</th>';
-    if (document.getElementById('c_name') && document.getElementById('c_name').checked) theadHtml += '<th>{{ t('اسم الصنف') }}</th>';
-    if (document.getElementById('c_qty') && document.getElementById('c_qty').checked) theadHtml += '<th>{{ t('الكمية') }}</th>';
-    if (document.getElementById('c_prc') && document.getElementById('c_prc').checked) theadHtml += '<th>{{ t('السعر') }}</th>';
-    if (document.getElementById('c_tot') && document.getElementById('c_tot').checked) theadHtml += '<th>{{ t('المجموع') }}</th>';
-    theadHtml += '</tr>';
-    document.getElementById('modalTableHead').innerHTML = theadHtml;
+
+    const cols = [];
+    if (document.getElementById('c_row')?.checked) cols.push(['#', '1']);
+    if (document.getElementById('c_ino')?.checked) cols.push([@json(t('الرقم')), 'ITM-001']);
+    if (document.getElementById('c_name')?.checked) cols.push([@json(t('اسم الصنف')), @json(t('منتج تجريبي 1'))]);
+    if (document.getElementById('c_unit')?.checked) cols.push([@json(t('الوحدة')), @json(t('قطعة'))]);
+    if (document.getElementById('c_qty')?.checked) cols.push([@json(t('الكمية')), '2']);
+    if (document.getElementById('c_prc')?.checked) cols.push([@json(t('السعر')), '10.000']);
+    if (document.getElementById('c_dscval')?.checked) cols.push([@json(t('الخصم')), '0.000']);
+    if (document.getElementById('c_totbt')?.checked) cols.push([@json(t('المجموع الصافي')), '20.000']);
+    if (document.getElementById('c_tx')?.checked) cols.push([@json(t('الضريبة')), '3.200']);
+    if (document.getElementById('c_tot')?.checked) cols.push([@json(t('المجموع')), '23.200']);
+
+    const thead = document.getElementById('modalTableHead');
+    thead.style.backgroundColor = accent;
+    thead.style.color = '#ffffff';
+    thead.innerHTML = '<tr>' + cols.map(c => '<th style="background:' + accent + ';color:#fff">' + c[0] + '</th>').join('') + '</tr>';
+    const tbody = document.querySelector('#modalTablePreview tbody');
+    if (tbody) tbody.innerHTML = '<tr>' + cols.map(c => '<td>' + c[1] + '</td>').join('') + '</tr>';
+
+    const qrBox = document.querySelector('#modalFooterPreview .bi-qr-code')?.closest('div');
+    if (qrBox) qrBox.style.display = document.getElementById('f_qrtlv')?.checked ? 'block' : 'none';
 
     const modal = new bootstrap.Modal(document.getElementById('previewModal'));
     modal.show();

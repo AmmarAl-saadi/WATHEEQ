@@ -3,7 +3,8 @@
 [![Laravel Version](https://img.shields.io/badge/Laravel-13.x-red.svg)](https://laravel.com)
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-blue.svg)](https://php.net)
 [![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20SQLite-green.svg)](https://mysql.com)
-[![Test Suite](https://img.shields.io/badge/Tests-51%20Passed%20%2F%20239%20Assertions-brightgreen.svg)]()
+[![Test Suite](https://img.shields.io/badge/Tests-279%20Passed%20%2F%2016%2C600%2B%20Assertions-brightgreen.svg)]()
+[![Bilingual](https://img.shields.io/badge/UI-Arabic%20(RTL)%20%26%20English%20(LTR)-indigo.svg)]()
 [![JoFotara Compliance](https://img.shields.io/badge/JoFotara-Phase%201%20%26%202%20Ready-emerald.svg)]()
 [![License](https://img.shields.io/badge/License-Proprietary-orange.svg)]()
 
@@ -91,10 +92,22 @@ Built on a robust Laravel monolithic architecture with Blade and Tailwind CSS, W
   - **Employer Share:** $14.25\%$
 - Automatic generation of payroll slips, salary vouchers, tax-exempt salary brackets, and single-click general ledger payroll posting.
 
-### 6. Strict Multi-Tenancy Architecture
-- Every business or subsidiary entity is partitioned by `tenant_id`.
-- Tenant switching is securely maintained via session (`active_tenant_id`) and user-level tenant permissions.
-- Database level `NOT NULL DEFAULT 1` constraints prevent cross-tenant data leakages.
+### 6. POS, Retail, Pharmacies & Restaurants (`/pos`)
+- **Hardware Barcode & Camera QR Scanning:** Instant USB HID auto-wedge + HTML5 camera scanning with double-scan protection.
+- **80mm Thermal & A4 Printing:** Authentic 80mm thermal receipt layout alongside customizable A4 corporate invoices.
+- **Bulk Product Import:** Zero-dependency pure-PHP `.xlsx` (Excel) & `.csv` product import with downloadable template.
+- **Shifts & Z-Reports:** Cashier shift opening/closing with cash/card reconciliation, floor/table maps, and promotional campaigns.
+
+### 7. Hotels, Projects, CRM, Field Service & Manufacturing
+- **Hotels PMS:** Room inventory, check-in/check-out, guest folios, and automated posting.
+- **Projects & CRM:** BOQ tracking, contract profitability, leads, and customer portal tokens.
+- **Field Service & Manufacturing:** Work orders, bills of materials, and production costing.
+
+### 8. SaaS Multi-Tenancy, Approvals & Security
+- **Strict Tenant Isolation:** Every business is isolated by `tenant_id` across queries, user management, permissions, and exports—Platform Admins manage approvals, subscribed modules, and account status without entering private tenant workspaces.
+- **Company Signup & Approval Workflow:** Self-service company registration with module selection, SMTP email notifications, and in-app Platform Admin bell alerts.
+- **Portable Per-Tenant Backup & Restore:** Companies can export and restore their own tenant-scoped JSON backup.
+- **Built-in TOTP 2FA (RFC 6238):** Self-contained 2FA with offline SVG QR generation and recovery codes (zero external APIs).
 
 ---
 
@@ -184,9 +197,9 @@ php artisan test
 ```
 
 ### Test Coverage Highlights:
-- `EnterpriseFixPlanSuiteTest.php`: Verifies multi-tenant preferences, strict NOT NULL DB constraints, and session-based company switching.
-- `GoldenAccountingSuiteTest.php`: Verifies debit/credit balance enforcement, negative stock prevention, and fiscal period guards.
-- `WatheeqEndToEndFullSuiteTest.php`: End-to-end integration test of Invoices $\to$ Journal Entries $\to$ Cheque Lifecycles $\to$ Reports.
+- `LiveProductionAuditV13RegressionTest.php`: Verifies guest locale switching, reversed-invoice exclusions, cash-flow classification, offline JoFotara QR, tenant isolation, and HR/POS/Tax KPI accuracy.
+- `AccountingModuleFullAuditTest.php`, `InventoryModuleFullAuditTest.php`, `PosModuleFullAuditTest.php`, `HrModuleFullAuditTest.php`, `HotelsModuleFullAuditTest.php`, `ProjectsCrmMfgFullAuditTest.php`: Full-lifecycle per-module QA suites.
+- `EnterpriseFixPlanSuiteTest.php` & `GoldenAccountingSuiteTest.php`: Verifies double-entry balance enforcement, negative stock prevention, and fiscal period guards.
 
 ---
 

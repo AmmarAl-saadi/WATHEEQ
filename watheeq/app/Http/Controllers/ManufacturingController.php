@@ -39,12 +39,35 @@ class ManufacturingController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        DB::table('manufacturing_boms')->insert(array_merge($validated, [
+        $bomId = DB::table('manufacturing_boms')->insertGetId(array_merge($validated, [
             'tenant_id' => $tenantId,
             'status' => 'completed',
             'created_at' => now(),
             'updated_at' => now(),
         ]));
+
+        // Post balanced BOM production capitalization entry (Dr Inventory / Cr Work in Progress)
+        $totalCost = \App\Services\Accounting\Money::round((float) $validated['material_cost'] + (float) $validated['labor_cost']);
+        if ($totalCost >= 0.001) {
+            try {
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    date('Y-m-d'),
+                    'أمر إنتاج BOM (' . $validated['bom_code'] . ') - ' . $validated['product_name'],
+                    [
+                        ['role' => 'inventory', 'debit' => $totalCost, 'description' => 'إنتاج تام الصنع — ' . $validated['product_name']],
+                        ['role' => 'work_in_progress', 'credit' => $totalCost, 'description' => 'تكلفة مواد وعمالة — ' . $validated['bom_code']],
+                    ],
+                    [
+                        'source_type' => 'manufacturing_bom',
+                        'source_id' => $bomId,
+                        'posting_key' => "manufacturing_bom:{$bomId}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep BOM saved if chart lacks inventory/WIP roles
+            }
+        }
 
         return redirect()->route('erp.manufacturing.bom')->with('success', t('تم تسجيل أمر الإنتاج وقائمة المواد (BOM) بنجاح!'));
     }

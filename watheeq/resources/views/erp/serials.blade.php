@@ -3,13 +3,13 @@
 @section('title', 'متابعة الأرقام التسلسلية للأصناف | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('erp.products') }}" class="text-xs font-bold text-[#1F2E4A] hover:underline">{{ t('الأصناف والمخزون') }}</a>
                 <span class="text-xs text-gray-400">/</span>
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('§07-01 الأرقام التسلسلية') }}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('الأرقام التسلسلية') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('تتبّع الأرقام التسلسلية (Serial / IMEI)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('كل رقم تسلسلي يُسجَّل عند الاستلام ويُستهلك مرة واحدة عند البيع، ويُعاد للمخزون تلقائياً عند عكس الفاتورة.') }}</p>

@@ -202,7 +202,7 @@ class TransactionPostingTest extends TestCase
         $user = $this->admin();
         $this->sessionFor($user);
 
-        $room = DB::table('hotel_rooms')->first();
+        $room = DB::table('hotel_rooms')->where('status', 'available')->first() ?? DB::table('hotel_rooms')->first();
         $today = now()->toDateString();
 
         $this->post('/hotels/bookings', [

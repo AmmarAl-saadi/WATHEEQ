@@ -18,13 +18,27 @@ class DashboardMetricsService
     /** @return array<string,mixed> */
     public static function forTenant(int $tenantId): array
     {
-        $totalSales = (float) DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'sale')->sum('grand_total');
+        $hasReversed = Schema::hasColumn('invoices', 'reversed_at');
+        $totalSales = (float) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'sale')
+            ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+            ->sum('grand_total');
         $cash = (float) DB::table('accounts')->where('tenant_id', $tenantId)->whereIn('code', ['101', '102'])->sum('balance');
         $receivables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->sum('balance');
         $payables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['supplier', 'both'])->sum('balance');
         $lowStock = (int) DB::table('products')->where('tenant_id', $tenantId)->whereColumn('quantity', '<=', 'min_quantity')->count();
 
-        $cogs = (float) DB::table('accounts')->where('tenant_id', $tenantId)->where('code', '501')->sum('balance');
+        // Cost of sales comes from the ledger, like revenue: a stored balance that
+        // no entry produced would make gross profit disagree with the statements.
+        $cogs = (float) DB::table('journal_entry_lines as l')
+            ->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->join('accounts as a', 'a.id', '=', 'l.account_id')
+            ->where('e.tenant_id', $tenantId)
+            ->where('a.type', 'expense')
+            ->where('a.code', 'like', '501%')
+            ->selectRaw('COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit),0) as net')
+            ->value('net');
 
         $ledger = DB::table('journal_entry_lines as l')
             ->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
@@ -55,6 +69,7 @@ class DashboardMetricsService
                 'value' => (float) DB::table('invoices')
                     ->where('tenant_id', $tenantId)
                     ->where('type', 'sale')
+                    ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
                     ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                     ->sum('grand_total'),
             ];

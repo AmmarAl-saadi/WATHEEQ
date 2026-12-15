@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'كشف حساب عميل مفصل | حساباتي | وثيق ERP')
+@section('title', 'كشف حساب عميل مفصل | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Top Ribbon (Hesabate Reports Frame 10_10_2i) -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
         <div class="flex items-center gap-2">
             <span class="text-sm font-black text-gray-800">{{ t('كشف حساب عميل (Account Statement)') }}</span>
-            <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('حساباتي التقارير') }}</span>
+            <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('وثيق التقارير') }}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="window.print()" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">

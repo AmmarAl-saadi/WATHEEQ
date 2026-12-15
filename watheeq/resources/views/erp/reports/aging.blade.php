@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'تقرير أعمار الديون والذمم | ' . ($type === 'customer' ? 'العملاء' : 'الموردين'))
+@section('title', t('تقرير أعمار الديون والذمم') . ' | ' . ($type === 'customer' ? t('العملاء') : t('الموردين')))
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>

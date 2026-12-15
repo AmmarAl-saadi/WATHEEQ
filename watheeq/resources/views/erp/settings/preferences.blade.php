@@ -5,7 +5,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-gear-wide-connected me-2"></i>{{ t('خصائص ومحددات البرنامج (System Preferences)') }}</h4>
-            <span class="text-muted small">{{ t('ضبط قواعد إدارة المخزون، الفواتير، أسعار التكلفة، الضرائب، التكرار، والأنظمة الإضافية (14_3i.php)') }}</span>
+            <span class="text-muted small">{{ t('ضبط قواعد إدارة المخزون، الفواتير، أسعار التكلفة، الضرائب، التكرار، والأنظمة الإضافية') }}</span>
         </div>
         <div>
             <button type="submit" form="preferencesForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>{{ t('حفظ كافة الإعدادات') }}</button>
@@ -180,7 +180,7 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold">{{ t('قيمة الضريبة المضافة الافتراضية (%):') }}</label>
-                                        <input type="number" step="0.01" name="pref[default_vat_rate]" class="form-control fw-bold text-primary" value="{{ $prefs['default_vat_rate'] ?? '16' }}">
+                                        <input type="number" step="0.001" name="pref[default_vat_rate]" class="form-control fw-bold text-primary" value="{{ $prefs['default_vat_rate'] ?? '16' }}">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold">{{ t('عملة الضريبة:') }}</label>

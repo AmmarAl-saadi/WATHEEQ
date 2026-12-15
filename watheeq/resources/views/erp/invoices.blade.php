@@ -94,14 +94,13 @@
                         </td>
                         <td class="py-3.5 px-4 text-center">
                             <div class="inline-flex items-center gap-1.5">
-                                <button 
-                                    type="button" 
-                                    onclick="openA4Preview({{ json_encode($inv) }})"
-                                    class="px-2.5 py-1 bg-[#1F2E4A]/10 text-[#1F2E4A] hover:bg-[#1F2E4A] hover:text-white rounded-lg text-[11px] font-bold transition"
-                                    title="{{ t('طباعة على ورق قياسي A4 للشركات') }}"
+                                <a
+                                    href="{{ route('erp.invoices.print', $inv->id) }}"
+                                    class="px-2.5 py-1 bg-[#1F2E4A] text-white hover:bg-[#343A40] rounded-lg text-[11px] font-bold transition"
+                                    title="{{ t('طباعة الفاتورة الرسمية (A4) وفق خيارات الطباعة المخصصة') }}"
                                 >
                                     A4
-                                </button>
+                                </a>
                                 <button 
                                     type="button" 
                                     onclick="openThermalPreview({{ json_encode($inv) }})"
@@ -109,6 +108,14 @@
                                     title="{{ t('طباعة إيصال رول حراري 80mm للمحلات والكاشير') }}"
                                 >
                                     {{ t('حراري (80mm)') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="openJournalEntryModal('invoice', {{ $inv->id }}, '{{ $inv->invoice_no }}')"
+                                    class="px-2.5 py-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white border border-emerald-200 rounded-lg text-[11px] font-bold transition"
+                                    title="{{ t('عرض القيد المحاسبي المرحّل لهذه الفاتورة') }}"
+                                >
+                                    {{ t('عرض القيد') }}
                                 </button>
                             </div>
                         </td>
@@ -171,7 +178,7 @@
                 <tbody class="divide-y divide-gray-100 font-medium">
                     <tr>
                         <td class="py-2.5 px-3">1</td>
-                        <td class="py-2.5 px-3 font-bold text-gray-800">{{ t('بند تجاري معتمد وفق أمر التوريد') }}</td>
+                        <td class="py-2.5 px-3 font-bold text-gray-800">{{ t('إجمالي بنود الفاتورة (للتفاصيل استخدم الطباعة الرسمية)') }}</td>
                         <td class="py-2.5 px-3 text-center">{{ t('قطعة') }}</td>
                         <td class="py-2.5 px-3 text-center font-bold">1</td>
                         <td class="py-2.5 px-3 text-center font-mono" id="a4ItemUnitPrice"></td>
@@ -187,7 +194,7 @@
                         {{ $tenant->invoice_notes }}
                     </div>
                     <div class="p-2 border rounded-lg bg-gray-50 text-[10px] text-gray-600 font-mono">
-                        {{ t('ختم الفوترة الإلكترونية المعتمد - متوافق مع هيئة الضريبة الأردنية') }}
+                        {{ t('معاينة ملخصة — للطباعة الضريبية الرسمية ورمز JoFotara استخدم صفحة الطباعة الكاملة') }}
                     </div>
                 </div>
 
@@ -197,7 +204,7 @@
                         <span id="a4Subtotal" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-gray-600">
-                        <span>{{ t('ضريبة المبيعات (') }}{{ $tenant->tax_rate }}%):</span>
+                        <span>{{ t('ضريبة المبيعات (') }}{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}%):</span>
                         <span id="a4Tax" class="font-mono font-bold"></span>
                     </div>
                     <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t">
@@ -259,7 +266,7 @@
 
             <div class="space-y-1 text-[11px] pt-1">
                 <div class="flex justify-between"><span>{{ t('الصافي:') }}</span><span id="thSubtotal"></span></div>
-                <div class="flex justify-between"><span>{{ t('الضريبة (') }}{{ $tenant->tax_rate }}%):</span><span id="thTax"></span></div>
+                <div class="flex justify-between"><span>{{ t('الضريبة (') }}{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}%):</span><span id="thTax"></span></div>
                 <div class="flex justify-between text-sm font-black pt-1 border-t border-gray-800">
                     <span>{{ t('الإجمالي المستحق:') }}</span>
                     <span id="thGrand"></span>
@@ -334,7 +341,7 @@
                             <span id="invFormSubtotalDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-gray-600">
-                            <span>{{ t('ضريبة المبيعات (') }}{{ $tenant->tax_rate }}%):</span>
+                            <span>{{ t('ضريبة المبيعات (') }}{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}%):</span>
                             <span id="invFormTaxDisplay" class="font-bold">0.00 {{ $tenant->currency }}</span>
                         </div>
                         <div class="flex justify-between text-sm font-black text-[#1F2E4A] pt-2 border-t">
@@ -351,7 +358,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('ملاحظات وشروط الفاتورة') }}</label>
-                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="115"></textarea>
+                <textarea name="notes" rows="2" class="w-full text-xs p-2 border rounded-lg bg-gray-50" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -373,11 +380,11 @@
         document.getElementById('a4InvDate').innerText = @json(t('التاريخ: ')) + inv.date;
         document.getElementById('a4ContactName').innerText = inv.contact_name;
         document.getElementById('a4PayMethod').innerText = inv.payment_method === 'cash' ? @json(t('نقداً (كاش)')) : @json(t('آجل على الحساب'));
-        document.getElementById('a4Subtotal').innerText = parseFloat(inv.subtotal).toFixed(2) + ' ' + currency;
-        document.getElementById('a4Tax').innerText = parseFloat(inv.tax_total).toFixed(2) + ' ' + currency;
-        document.getElementById('a4Grand').innerText = parseFloat(inv.grand_total).toFixed(2) + ' ' + currency;
-        document.getElementById('a4ItemUnitPrice').innerText = parseFloat(inv.subtotal).toFixed(2);
-        document.getElementById('a4ItemLineTotal').innerText = parseFloat(inv.subtotal).toFixed(2);
+        document.getElementById('a4Subtotal').innerText = parseFloat(inv.subtotal).toFixed(3) + ' ' + currency;
+        document.getElementById('a4Tax').innerText = parseFloat(inv.tax_total).toFixed(3) + ' ' + currency;
+        document.getElementById('a4Grand').innerText = parseFloat(inv.grand_total).toFixed(3) + ' ' + currency;
+        document.getElementById('a4ItemUnitPrice').innerText = parseFloat(inv.subtotal).toFixed(3);
+        document.getElementById('a4ItemLineTotal').innerText = parseFloat(inv.subtotal).toFixed(3);
 
         document.getElementById('modalA4Invoice').classList.remove('hidden');
     }
@@ -387,10 +394,10 @@
         document.getElementById('thDate').innerText = inv.date;
         document.getElementById('thContact').innerText = inv.contact_name;
         document.getElementById('thPayMethod').innerText = inv.payment_method;
-        document.getElementById('thSubtotal').innerText = parseFloat(inv.subtotal).toFixed(2) + ' ' + currency;
-        document.getElementById('thTax').innerText = parseFloat(inv.tax_total).toFixed(2) + ' ' + currency;
-        document.getElementById('thGrand').innerText = parseFloat(inv.grand_total).toFixed(2) + ' ' + currency;
-        document.getElementById('thItemTotal').innerText = parseFloat(inv.subtotal).toFixed(2);
+        document.getElementById('thSubtotal').innerText = parseFloat(inv.subtotal).toFixed(3) + ' ' + currency;
+        document.getElementById('thTax').innerText = parseFloat(inv.tax_total).toFixed(3) + ' ' + currency;
+        document.getElementById('thGrand').innerText = parseFloat(inv.grand_total).toFixed(3) + ' ' + currency;
+        document.getElementById('thItemTotal').innerText = parseFloat(inv.subtotal).toFixed(3);
 
         document.getElementById('modalThermalInvoice').classList.remove('hidden');
     }
@@ -426,7 +433,7 @@
                 <input type="number" min="1" value="1" name="items[${rowIndex}][qty]" id="rowQty_${rowIndex}" oninput="calcInvoiceTotals()" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.01" value="${availableProducts[0]?.sale_price || 0}" name="items[${rowIndex}][price]" id="rowPrice_${rowIndex}" oninput="calcInvoiceTotals()" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.001" value="${availableProducts[0]?.sale_price || 0}" name="items[${rowIndex}][price]" id="rowPrice_${rowIndex}" oninput="calcInvoiceTotals()" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2 text-center font-bold font-mono text-[#1F2E4A]" id="rowTotal_${rowIndex}">
                 ${availableProducts[0]?.sale_price || 0}
@@ -467,7 +474,7 @@
                 const qty = parseFloat(document.getElementById(`rowQty_${i}`).value) || 0;
                 const price = parseFloat(document.getElementById(`rowPrice_${i}`).value) || 0;
                 const lineTot = qty * price;
-                document.getElementById(`rowTotal_${i}`).innerText = lineTot.toFixed(2);
+                document.getElementById(`rowTotal_${i}`).innerText = lineTot.toFixed(3);
                 subtotal += lineTot;
             }
         }
@@ -475,13 +482,13 @@
         const tax = (subtotal * taxRate) / 100;
         const grand = subtotal + tax;
 
-        document.getElementById('invFormSubtotalDisplay').innerText = subtotal.toFixed(2) + ' ' + currency;
-        document.getElementById('invFormTaxDisplay').innerText = tax.toFixed(2) + ' ' + currency;
-        document.getElementById('invFormGrandDisplay').innerText = grand.toFixed(2) + ' ' + currency;
+        document.getElementById('invFormSubtotalDisplay').innerText = subtotal.toFixed(3) + ' ' + currency;
+        document.getElementById('invFormTaxDisplay').innerText = tax.toFixed(3) + ' ' + currency;
+        document.getElementById('invFormGrandDisplay').innerText = grand.toFixed(3) + ' ' + currency;
 
-        document.getElementById('invHiddenSubtotal').value = subtotal.toFixed(2);
-        document.getElementById('invHiddenTax').value = tax.toFixed(2);
-        document.getElementById('invHiddenGrand').value = grand.toFixed(2);
+        document.getElementById('invHiddenSubtotal').value = subtotal.toFixed(3);
+        document.getElementById('invHiddenTax').value = tax.toFixed(3);
+        document.getElementById('invHiddenGrand').value = grand.toFixed(3);
     }
 
     document.addEventListener('DOMContentLoaded', () => {

@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'إدارة الأصناف والمخزون والمستودعات | وثيق ERP')
 
@@ -13,6 +13,9 @@
         <div class="flex items-center gap-2 w-full sm:w-auto">
             <button onclick="document.getElementById('newProductModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
                 <span>+</span> {{ t('تعريف صنف جديد') }}
+            </button>
+            <button type="button" onclick="document.getElementById('importProductsModal').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
+                <span>📥</span> {{ t('استيراد Excel / CSV') }}
             </button>
             <button onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
                 <span></span> {{ t('كشف الجرد') }}
@@ -103,13 +106,25 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 text-center">
+                            @php
+                                $qrDataUri = 'data:image/svg+xml;base64,' . base64_encode(\App\Services\Security\TotpService::renderQrSvg((string) ($p->barcode ?? $p->code), 180));
+                            @endphp
                             <button 
                                 type="button" 
-                                onclick="showProductQrModal('{{ $p->code }}', '{{ addslashes($p->name) }}', '{{ $p->barcode ?? $p->code }}', '{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}')" 
+                                data-qr-uri="{{ $qrDataUri }}"
+                                onclick="showProductQrModal('{{ $p->code }}', '{{ addslashes($p->name) }}', '{{ $p->barcode ?? $p->code }}', '{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}', this.dataset.qrUri)" 
                                 class="px-2.5 py-1 bg-[#1F2E4A]/10 hover:bg-[#1F2E4A] text-[#1F2E4A] hover:text-white rounded text-[11px] font-bold border border-[#1F2E4A]/20 transition"
                             >
                                 {{ t('عرض وطباعة الملصق') }}
                             </button>
+                            <div class="mt-1.5 flex items-center justify-center gap-1">
+                                <button type="button" onclick="openEditProductModal({{ $p->id }}, @js($p->name), @js($p->barcode ?? ''), @js($p->category ?? 'عام'), @js($p->unit ?? 'قطعة'), {{ (float) $p->cost_price }}, {{ (float) $p->sale_price }}, {{ (float) $p->quantity }}, {{ (float) ($p->min_quantity ?? 5) }})" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded font-bold text-[10px] transition">{{ t('تعديل') }}</button>
+                                <form method="POST" action="{{ route('erp.products.delete', $p->id) }}" class="inline m-0" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذا الصنف؟')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded font-bold text-[10px] transition">{{ t('حذف') }}</button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     @endforeach
@@ -159,11 +174,11 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('سعر التكلفة (شراء)') }}</label>
-                    <input type="number" step="0.01" name="cost_price" required value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
+                    <input type="number" step="0.001" name="cost_price" required value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('سعر البيع') }}</label>
-                    <input type="number" step="0.01" name="sale_price" required value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                    <input type="number" step="0.001" name="sale_price" required value="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('الرصيد الافتتاحي في المخزن') }}</label>
@@ -185,7 +200,7 @@
 
 <!-- Modal: Product QR & Barcode Label Viewer -->
 <div id="productQrModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('ملصق الباركود ورمز الـ QR للصنف') }}</h4>
             <button type="button" onclick="document.getElementById('productQrModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
@@ -224,21 +239,127 @@
         });
     }
 
-    function showProductQrModal(code, name, barcode, price) {
+    function showProductQrModal(code, name, barcode, price, qrUri) {
         document.getElementById('modalItemName').innerText = name;
         document.getElementById('modalItemCode').innerText = @json(t('كود: ')) + code;
         document.getElementById('modalItemBarcode').innerText = barcode ? (@json(t('باركود: ')) + barcode) : '';
         document.getElementById('modalItemPrice').innerText = price;
         
-        const scanData = barcode || code;
-        document.getElementById('modalQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(scanData);
+        if (qrUri) {
+            document.getElementById('modalQrImg').src = qrUri;
+        }
         document.getElementById('productQrModal').classList.remove('hidden');
     }
 
     function printThermalLabel() {
         watheeqPrint('printableLabelCard', 'label');
     }
+
+    function downloadSampleProductsCsv() {
+        const csv = "\uFEFFcode,barcode,name,category,unit,cost_price,sale_price,quantity,min_quantity\n"
+            + "WTR-01,6297001545164,مياه معدنية,مشروبات,حبة,0.100,0.250,100,10\n";
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'watheeq_products_template.csv';
+        a.click();
+    }
+
+    function openEditProductModal(id, name, barcode, category, unit, cost, sale, qty, minQty) {
+        document.getElementById('editProductForm').action = '/products/' + id;
+        document.getElementById('editProdName').value = name;
+        document.getElementById('editProdBarcode').value = barcode;
+        document.getElementById('editProdCategory').value = category;
+        document.getElementById('editProdUnit').value = unit;
+        document.getElementById('editProdCost').value = cost;
+        document.getElementById('editProdSale').value = sale;
+        document.getElementById('editProdQty').value = qty;
+        document.getElementById('editProdMinQty').value = minQty;
+        document.getElementById('editProductModal').classList.remove('hidden');
+    }
 </script>
+
+<!-- Modal: Edit Product -->
+<div id="editProductModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-[#1F2E4A]">{{ t('تعديل بيانات الصنف') }}</h3>
+            <button type="button" onclick="document.getElementById('editProductModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+        </div>
+        <form id="editProductForm" method="POST" action="" class="space-y-3 text-xs">
+            @csrf
+            @method('PUT')
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الصنف') }}</label>
+                <input type="text" name="name" id="editProdName" required class="w-full border rounded-lg p-2 font-bold">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('الباركود الدولي (Barcode)') }}</label>
+                    <input type="text" name="barcode" id="editProdBarcode" class="w-full border rounded-lg p-2 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('التصنيف / العائلة') }}</label>
+                    <input type="text" name="category" id="editProdCategory" class="w-full border rounded-lg p-2">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('سعر التكلفة (شراء)') }}</label>
+                    <input type="number" step="0.001" min="0" name="cost_price" id="editProdCost" required class="w-full border rounded-lg p-2 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('سعر البيع') }}</label>
+                    <input type="number" step="0.001" min="0" name="sale_price" id="editProdSale" required class="w-full border rounded-lg p-2 font-mono font-bold">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('وحدة القياس') }}</label>
+                    <input type="text" name="unit" id="editProdUnit" class="w-full border rounded-lg p-2">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('الرصيد المتبقي') }}</label>
+                    <input type="number" step="0.001" min="0" name="quantity" id="editProdQty" required class="w-full border rounded-lg p-2 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('حد الطلب الأدنى') }}</label>
+                    <input type="number" step="0.001" min="0" name="min_quantity" id="editProdMinQty" class="w-full border rounded-lg p-2 font-mono">
+                </div>
+            </div>
+            <div class="pt-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editProductModal').classList.add('hidden')" class="px-4 py-2 border rounded-xl font-bold">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl font-bold">{{ t('حفظ التعديلات') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: Bulk Import Products (Excel / CSV) -->
+<div id="importProductsModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex justify-between items-center border-b pb-3">
+            <h3 class="font-bold text-[#1F2E4A]">{{ t('استيراد الأصناف من ملف Excel / CSV') }}</h3>
+            <button type="button" onclick="document.getElementById('importProductsModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+        </div>
+        <form method="POST" action="{{ route('erp.products.import') }}" enctype="multipart/form-data" class="space-y-3 text-xs">
+            @csrf
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-1">
+                <div class="font-bold">{{ t('ترتيب الأعمدة المدعومة:') }}</div>
+                <div class="font-mono text-[10px]">code, barcode, name, category, unit, cost_price, sale_price, quantity, min_quantity</div>
+                <button type="button" onclick="downloadSampleProductsCsv()" class="mt-1 inline-block text-emerald-700 underline font-bold">{{ t('تحميل نموذج CSV جاهز') }}</button>
+            </div>
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('اختر ملف (.xlsx أو .csv)') }}</label>
+                <input type="file" name="file" accept=".xlsx,.csv,.txt" required class="w-full border rounded-lg p-2 bg-white">
+            </div>
+            <div class="pt-3 border-t flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('importProductsModal').classList.add('hidden')" class="px-4 py-2 border rounded-xl font-bold">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold">{{ t('بدء الاستيراد') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 

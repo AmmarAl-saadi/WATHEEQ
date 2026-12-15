@@ -3,7 +3,7 @@
 @section('title', 'التصنيع وقوائم المواد (BOM) | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('التصنيع والإنتاج (Manufacturing)') }}</span>
         <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('قوائم المواد (BOM) وأوامر الإنتاج') }}</h1>

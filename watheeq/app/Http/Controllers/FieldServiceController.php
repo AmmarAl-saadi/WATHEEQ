@@ -65,10 +65,42 @@ class FieldServiceController extends Controller
             'status' => 'required|in:scheduled,in_progress,completed,cancelled',
         ]);
 
+        $order = DB::table('field_service_orders')
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$order) {
+            return back()->with('error', t('أمر الخدمة غير موجود.'));
+        }
+
         DB::table('field_service_orders')
             ->where('id', $id)
             ->where('tenant_id', $tenantId)
             ->update(['status' => $v['status'], 'updated_at' => now()]);
+
+        // Post idempotent balanced service revenue GL when ticket is completed
+        $fee = \App\Services\Accounting\Money::round((float) ($order->service_fee ?? 0));
+        if ($v['status'] === 'completed' && $fee >= 0.001) {
+            try {
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    date('Y-m-d'),
+                    'إيراد صيانة ميدانية (' . $order->order_no . ') - ' . $order->customer_name,
+                    [
+                        ['role' => 'receivable', 'debit' => $fee, 'description' => 'ذمة صيانة — ' . $order->customer_name],
+                        ['role' => 'revenue', 'credit' => $fee, 'description' => $order->service_type],
+                    ],
+                    [
+                        'source_type' => 'field_service',
+                        'source_id' => $id,
+                        'posting_key' => "field_service:{$id}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep status updated if custom chart lacks revenue/receivable roles
+            }
+        }
 
         return back()->with('success', t('تم تحديث حالة أمر الخدمة.'));
     }

@@ -3,7 +3,7 @@
 @section('title', 'الموارد البشرية (HR) | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -17,10 +17,13 @@
         </div>
         <div class="flex gap-2 flex-wrap">
             <a href="{{ route('erp.hr.employee_editor') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('+ بطاقة موظف جديدة (حساباتي)') }}
+                {{ t('+ بطاقة موظف جديدة') }}
             </a>
             <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('+ سندات الموظفين المالية') }}
+            </a>
+            <a href="{{ route('erp.hr.leaves') }}" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                {{ t('🏖️ إجازات الموظفين') }}
             </a>
             <a href="{{ route('erp.hr.settings') }}" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('⚙️ خصائص الدوام والإجازات') }}
@@ -95,12 +98,15 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('ورديات') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.pos.shifts') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.hr.settings') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• نظام وساعات الدوام') }}</span>
-                    <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('ورديات') }}</span>
+                    <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('إعدادات') }}</span>
                 </a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• خصائص ضبط الدوام') }}</a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• أنواع الأيام والعطل الرسمية') }}</a>
+                <a href="{{ route('erp.hr.settings') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• خصائص ضبط الدوام') }}</a>
+                <a href="{{ route('erp.hr.leaves') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                    <span>{{ t('• إجازات الموظفين والعطل') }}</span>
+                    <span class="text-[9px] text-amber-600 font-bold">{{ t('اعتماد') }}</span>
+                </a>
             </div>
         </div>
 
@@ -119,7 +125,10 @@
                     <span>{{ t('• قيد إثبات راتب شهري') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('قيد') }}</span>
                 </a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• قسيمة راتب (Pay Slip)') }}</a>
+                <a href="#employeesTableSection" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                    <span>{{ t('• قسيمة راتب (Pay Slip)') }}</span>
+                    <span class="text-[9px] text-blue-600 font-bold">{{ t('طباعة') }}</span>
+                </a>
             </div>
         </div>
 
@@ -130,14 +139,14 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('مستحقات') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• سند المدفوعات والخصم') }}</span>
                     <span class="text-[9px] text-emerald-600 font-bold">{{ t('صرف') }}</span>
                 </a>
-                <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند سلفة على الراتب') }}</a>
-                <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند مكافأة وعمل إضافي') }}</a>
-                <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند بدل سكن ومواصلات') }}</a>
-                <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تسديد مستحقات') }}</a>
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'advance']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند سلفة على الراتب') }}</a>
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'bonus']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند مكافأة وعمل إضافي') }}</a>
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'housing']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند بدل سكن ومواصلات') }}</a>
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'dues_settlement']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تسديد مستحقات') }}</a>
                 <a href="{{ route('erp.cheques') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تحويل من حساب البنك') }}</a>
             </div>
         </div>
@@ -149,9 +158,9 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('اقتطاعات') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الخصومات والمكافآت') }}</a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• شرائح ضريبة الدخل') }}</a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• اشتراكات الضمان والتأمين الصحي') }}</a>
+                <a href="{{ route('erp.hr.employee_voucher', ['type' => 'bonus']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الخصومات والمكافآت') }}</a>
+                <a href="{{ route('erp.hr.payroll') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• شرائح ضريبة الدخل') }}</a>
+                <a href="{{ route('erp.hr.payroll') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• اشتراكات الضمان والتأمين الصحي') }}</a>
                 <a href="{{ route('erp.accounts') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• حسابات أصول وخصوم الميزانية') }}</a>
             </div>
         </div>
@@ -181,7 +190,7 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('خدمة') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• إنهاء خدمة وتصفية مستحقات موظف') }}</a>
+                <a href="{{ route('erp.hr.termination') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• إنهاء خدمة وتصفية مستحقات موظف') }}</a>
                 <a href="{{ route('erp.customizer') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• عمليات آلية ومصطلحات HR') }}</a>
             </div>
         </div>
@@ -193,12 +202,12 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('بصمة') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.operations') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• قراءة ساعة البصمة التلقائية') }}</span>
                     <span class="text-[9px] text-gray-400">{{ t('بصمة') }}</span>
                 </a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تسجيل حضور وانصراف يدوي') }}</a>
-                <a href="{{ route('erp.hr') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• معالج التأخير والغياب اليومي') }}</a>
+                <a href="{{ route('erp.operations') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تسجيل حضور وانصراف يدوي') }}</a>
+                <a href="{{ route('erp.hr.settings') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• معالج التأخير والغياب اليومي') }}</a>
             </div>
         </div>
 
@@ -219,7 +228,7 @@
                         <th class="p-3">{{ t('الرقم الوطني') }}</th>
                         <th class="p-3">{{ t('القسم') }}</th>
                         <th class="p-3">{{ t('المسمى الوظيفي') }}</th>
-                        <th class="p-3">{{ t('الراتب الأساسي') }}</th>
+                        <th class="p-3">{{ t('إجمالي الراتب (أساسي + بدلات)') }}</th>
                         <th class="p-3">{{ t('اقتطاع الضمان (7.5%)') }}</th>
                         <th class="p-3">{{ t('صافي الراتب المستحق') }}</th>
                         <th class="p-3 text-center">{{ t('إجراءات') }}</th>
@@ -228,21 +237,46 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($employees as $index => $emp)
                         @php
-                            $sal = $emp->basic_salary ?? $emp->salary ?? 0;
-                            $deduction = $sal * 0.075;
-                            $net = $sal - $deduction;
+                            $basic = (float) ($emp->basic_salary ?? $emp->salary ?? 0);
+                            $allow = (float) ($emp->allowances ?? 0);
+                            $otherDed = (float) ($emp->deductions ?? 0);
+                            $gross = $basic + $allow;
+                            $isActiveEmp = ($emp->status ?? 'active') === 'active';
+                            $calcLine = $payrollByEmployee[(int) $emp->id] ?? null;
+                            if ($calcLine !== null) {
+                                $deduction = (float) $calcLine['ssc_employee'];
+                                $incomeTax = (float) ($calcLine['income_tax'] ?? 0);
+                                $net = (float) $calcLine['net'];
+                            } elseif (($sscEmployeeRate ?? null) !== null) {
+                                $sscBase = ($sscCeiling ?? 0) > 0 ? min($basic, (float) $sscCeiling) : $basic;
+                                $deduction = round($sscBase * ((float) $sscEmployeeRate / 100), 3);
+                                $incomeTax = 0.0;
+                                $net = round($gross - $deduction - $otherDed, 3);
+                            } else {
+                                $deduction = 0.0;
+                                $incomeTax = 0.0;
+                                $net = round($gross - $otherDed, 3);
+                            }
                         @endphp
-                        <tr class="hover:bg-gray-50 transition">
+                        <tr class="hover:bg-gray-50 transition {{ $isActiveEmp ? '' : 'opacity-60 bg-gray-50/50' }}">
                             <td class="p-3 font-mono font-bold text-gray-400">{{ $index + 1 }}</td>
-                            <td class="p-3 font-bold text-gray-900">{{ $emp->name }}</td>
+                            <td class="p-3 font-bold text-gray-900">
+                                <span>{{ $emp->name }}</span>
+                                <span class="ms-1 px-1.5 py-0.5 rounded text-[10px] font-bold {{ $isActiveEmp ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                                    {{ $isActiveEmp ? t('نشط') : t('منتهي الخدمة') }}
+                                </span>
+                            </td>
                             <td class="p-3 font-mono text-gray-600">{{ $emp->national_id }}</td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[11px]">{{ $emp->department }}</span></td>
                             <td class="p-3 text-gray-700">{{ $emp->job_title ?? $emp->position ?? t('موظف') }}</td>
-                            <td class="p-3 font-mono font-bold text-gray-900">{{ number_format($sal, 3) }}</td>
+                            <td class="p-3 font-mono font-bold text-gray-900" title="{{ t('الأساسي') }} {{ number_format($basic, 3) }} + {{ t('بدلات') }} {{ number_format($allow, 3) }}">{{ number_format($gross, 3) }}</td>
                             <td class="p-3 font-mono text-red-600 font-semibold">{{ number_format($deduction, 3) }}</td>
-                            <td class="p-3 font-mono font-black text-emerald-700">{{ number_format($net, 3) }}</td>
+                            <td class="p-3 font-mono font-black text-emerald-700" title="{{ t('إجمالي') }} {{ number_format($gross, 3) }} - {{ t('ضمان') }} {{ number_format($deduction, 3) }}{{ $otherDed > 0 ? ' - ' . t('خصومات') . ' ' . number_format($otherDed, 3) : '' }}{{ $incomeTax > 0 ? ' - ' . t('ضريبة') . ' ' . number_format($incomeTax, 3) : '' }}">{{ number_format($net, 3) }}</td>
                             <td class="p-3 text-center">
-                                <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">{{ t('تعديل الراتب') }}</a>
+                                <div class="flex items-center justify-center gap-2">
+                                    <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t('🧾 قسيمة راتب') }}</a>
+                                    <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">{{ t('تعديل الراتب') }}</a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -296,7 +330,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الراتب الأساسي:') }}</label>
-                        <input type="number" step="0.01" name="salary" required placeholder="700.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <input type="number" step="0.001" name="salary" required placeholder="700.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ التعيين:') }}</label>

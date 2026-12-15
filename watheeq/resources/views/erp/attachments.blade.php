@@ -3,7 +3,7 @@
 @section('title', 'مرفقات المستندات | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
         <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('أرشيف المستندات') }}</span>

@@ -3,13 +3,13 @@
 @section('title', 'كشف فواتير وحركات نقاط البيع POS | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="rtl">
+<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Top Ribbon & Filter Header (Hesabate POS Frame 42) -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
         <div class="flex items-center gap-2">
             <span class="text-sm font-black text-gray-800">{{ t('كشف فواتير نقاط البيع (POS Invoices Report)') }}</span>
-            <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('حساباتي POS') }}</span>
+            <span class="bg-[#1F2E4A] text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('وثيق POS') }}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
             <button type="button" onclick="window.print()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
@@ -21,53 +21,46 @@
         </div>
     </div>
 
-    <!-- Filter Criteria Card (مطابق تماماً لشاشات استعلام وفلاتر تقارير حساباتي Frame 42 & 45) -->
-    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
+    <!-- Real GET Filter Form -->
+    <form method="GET" action="{{ route('erp.pos.reports') }}" class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3 no-print">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('من تاريخ:') }}</label>
-                <input type="date" value="{{ date('Y-m-01') }}" class="w-full border rounded px-2.5 py-1">
+                <input type="date" name="from" value="{{ $from ?? date('Y-m-01') }}" class="w-full border rounded px-2.5 py-1">
             </div>
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('إلى تاريخ:') }}</label>
-                <input type="date" value="{{ date('Y-m-d') }}" class="w-full border rounded px-2.5 py-1">
+                <input type="date" name="to" value="{{ $to ?? date('Y-m-d') }}" class="w-full border rounded px-2.5 py-1">
             </div>
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('طريقة الدفع:') }}</label>
-                <select class="w-full border rounded px-2 py-1 font-bold">
-                    <option value="all">{{ t('الكل (نقدي، ذمم، بطاقات، Jawwal Pay)') }}</option>
-                    <option value="cash">{{ t('نقدي') }}</option>
-                    <option value="credit">{{ t('ذمم') }}</option>
-                    <option value="card">{{ t('بطاقات ائتمان') }}</option>
-                    <option value="jawwal_pay">{{ t('Jawwal Pay / محافظ إلكترونية') }}</option>
+                <select name="payment_method" class="w-full border rounded px-2 py-1 font-bold">
+                    <option value="all" {{ ($paymentMethod ?? 'all') === 'all' ? 'selected' : '' }}>{{ t('الكل (نقدي، ذمم، بطاقات)') }}</option>
+                    <option value="cash" {{ ($paymentMethod ?? '') === 'cash' ? 'selected' : '' }}>{{ t('نقدي') }}</option>
+                    <option value="card" {{ ($paymentMethod ?? '') === 'card' ? 'selected' : '' }}>{{ t('بطاقات ائتمان') }}</option>
+                    <option value="credit" {{ ($paymentMethod ?? '') === 'credit' ? 'selected' : '' }}>{{ t('ذمم') }}</option>
                 </select>
             </div>
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('حالة الفاتورة:') }}</label>
-                <select class="w-full border rounded px-2 py-1">
-                    <option value="all">{{ t('الكل') }}</option>
-                    <option value="completed">{{ t('مسددة بالكامل') }}</option>
-                    <option value="pending">{{ t('معلقة / بانتظار التحويل') }}</option>
+                <select name="status" class="w-full border rounded px-2 py-1">
+                    <option value="all" {{ ($status ?? 'all') === 'all' ? 'selected' : '' }}>{{ t('الكل') }}</option>
+                    <option value="completed" {{ ($status ?? '') === 'completed' ? 'selected' : '' }}>{{ t('مسددة بالكامل') }}</option>
+                    <option value="unpaid" {{ ($status ?? '') === 'unpaid' ? 'selected' : '' }}>{{ t('معلقة / ذمم') }}</option>
                 </select>
             </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-            <div class="flex items-center gap-4">
-                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-gray-700">
-                    <input type="checkbox" checked class="w-4 h-4 text-[#1F2E4A] rounded">
-                    <span>{{ t('إظهار تفاصيل الأصناف في السندات') }}</span>
-                </label>
-                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-gray-700">
-                    <input type="checkbox" checked class="w-4 h-4 text-[#1F2E4A] rounded">
-                    <span>{{ t('إظهار اسم المستخدم / الكاشير') }}</span>
-                </label>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+            <div class="flex flex-wrap items-center gap-4 text-[11px] font-bold">
+                <span class="text-gray-600">{{ t('عدد الفواتير:') }} <strong class="font-mono text-[#1F2E4A]">{{ $summary['count'] ?? count($invoices) }}</strong></span>
+                <span class="text-emerald-700">{{ t('إجمالي المبيعات:') }} <strong class="font-mono">{{ number_format((float) ($summary['grand'] ?? 0), 3) }} {{ $tenant->currency ?? 'JOD' }}</strong></span>
             </div>
-            <button type="button" class="px-6 py-1.5 bg-[#1F2E4A] text-white font-bold rounded shadow-sm hover:bg-[#343A40] transition">
+            <button type="submit" class="px-6 py-1.5 bg-[#1F2E4A] text-white font-bold rounded shadow-sm hover:bg-[#343A40] transition">
                 {{ t('تطبيق الفلتر') }}
             </button>
         </div>
-    </div>
+    </form>
 
     <!-- Data Grid Table -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
@@ -88,18 +81,31 @@
             </thead>
             <tbody class="divide-y divide-gray-200">
                 @forelse($invoices as $inv)
+                    @php
+                        $isPaidPos = ($inv->status ?? '') === 'paid' || in_array((string) ($inv->payment_method ?? ''), ['cash', 'card'], true);
+                        $pmLabel = match ((string) ($inv->payment_method ?? 'cash')) {
+                            'cash' => t('نقدي'),
+                            'card' => t('بطاقة'),
+                            'credit' => t('ذمم'),
+                            default => $inv->payment_method,
+                        };
+                    @endphp
                     <tr class="hover:bg-gray-50 transition">
                         <td class="p-2.5 border font-bold text-[#1F2E4A]">{{ $inv->invoice_no }}</td>
-                        <td class="p-2.5 border text-gray-600">{{ $inv->date ?? date('Y-m-d') }}</td>
-                        <td class="p-2.5 border">POS-01</td>
-                        <td class="p-2.5 border font-bold">{{ t('كاشير الصالة') }}</td>
+                        <td class="p-2.5 border text-gray-600 font-mono">{{ $inv->date ?? date('Y-m-d') }}</td>
+                        <td class="p-2.5 border font-mono">{{ str_starts_with((string) $inv->invoice_no, 'POS') ? 'POS-01' : t('فوترة مباشرة') }}</td>
+                        <td class="p-2.5 border font-bold">{{ $currentUser->name ?? t('المشرف') }}</td>
                         <td class="p-2.5 border">{{ $inv->contact_name ?? t('عميل نقدي') }}</td>
-                        <td class="p-2.5 border font-bold">{{ $inv->payment_method ?? t('نقدي') }}</td>
+                        <td class="p-2.5 border font-bold">{{ $pmLabel }}</td>
                         <td class="p-2.5 border font-mono">{{ number_format($inv->subtotal ?? 0, 3) }}</td>
                         <td class="p-2.5 border font-mono text-emerald-700">{{ number_format($inv->tax_total ?? 0, 3) }}</td>
                         <td class="p-2.5 border font-mono font-black text-gray-900">{{ number_format($inv->grand_total ?? 0, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
                         <td class="p-2.5 border text-center">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">{{ t('مسددة') }}</span>
+                            @if($isPaidPos)
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">{{ t('مسددة') }}</span>
+                            @else
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">{{ t('ذمم / غير مسددة') }}</span>
+                            @endif
                         </td>
                     </tr>
                 @empty

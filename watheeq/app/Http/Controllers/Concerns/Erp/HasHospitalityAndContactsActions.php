@@ -69,52 +69,95 @@ trait HasHospitalityAndContactsActions
     public function hotels()
     {
         $tenant = $this->getTenant();
-        $rooms = DB::table('hotel_rooms')->orderBy('room_number')->get();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $rooms = DB::table('hotel_rooms')->where('tenant_id', $tenantId)->orderBy('room_number')->get();
         $bookings = DB::table('hotel_bookings')
             ->join('hotel_rooms', 'hotel_bookings.room_id', '=', 'hotel_rooms.id')
+            ->where('hotel_bookings.tenant_id', $tenantId)
             ->select('hotel_bookings.*', 'hotel_rooms.room_number', 'hotel_rooms.room_type')
             ->orderBy('hotel_bookings.id', 'desc')
             ->get();
 
-        $occupiedCount = DB::table('hotel_rooms')->where('status', 'occupied')->count();
-        $availableCount = DB::table('hotel_rooms')->where('status', 'available')->count();
-        $totalRev = DB::table('hotel_bookings')->sum('paid_amount');
+        $occupiedCount = DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('status', 'occupied')->count();
+        $availableCount = DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('status', 'available')->count();
+        $totalRev = (float) DB::table('hotel_bookings')->where('tenant_id', $tenantId)->sum('total_amount');
+        $totalRevenue = $totalRev;
 
-        return view('erp.hotels', compact('tenant', 'rooms', 'bookings', 'occupiedCount', 'availableCount', 'totalRev'));
+        return view('erp.hotels', compact('tenant', 'rooms', 'bookings', 'occupiedCount', 'availableCount', 'totalRev', 'totalRevenue'));
+    }
+
+    public function storeHotelRoom(Request $request)
+    {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $validated = $request->validate([
+            'room_number' => 'required|string|max:30',
+            'room_type' => 'required|string|max:80',
+            'floor' => 'nullable|string|max:30',
+            'nightly_rate' => 'required|numeric|min:0.001',
+        ]);
+
+        if (DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('room_number', trim($validated['room_number']))->exists()) {
+            return back()->withInput()->with('error', t('رقم الغرفة مسجل مسبقاً في هذا الفندق.'));
+        }
+
+        DB::table('hotel_rooms')->insert([
+            'tenant_id' => $tenantId,
+            'room_number' => trim($validated['room_number']),
+            'room_type' => trim($validated['room_type']),
+            'floor' => trim((string) ($validated['floor'] ?? '1')),
+            'nightly_rate' => \App\Services\Accounting\Money::round((float) $validated['nightly_rate']),
+            'status' => 'available',
+            'current_guest' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('erp.hotels')->with('success', t('تمت إضافة الغرفة الفندقية بنجاح إلى مخطط الغرف!'));
     }
 
     // Store Hotel Booking
 
     public function storeBooking(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'room_id' => 'required|numeric',
             'guest_name' => 'required|string|max:150',
             'guest_phone' => 'nullable|string|max:50',
+            'phone' => 'nullable|string|max:50',
             'check_in' => 'required|date',
             'check_out' => 'required|date|after_or_equal:check_in',
-            'paid_amount' => 'nullable|numeric|min:0'
+            'paid_amount' => 'nullable|numeric|min:0',
+            'rate' => 'nullable|numeric|min:0',
         ]);
 
-        $room = DB::table('hotel_rooms')->where('id', $validated['room_id'])->first();
+        $room = DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('id', (int) $validated['room_id'])->first();
         if (!$room) {
-            return back()->withErrors(['room_id' => t('الغرفة غير موجودة')]);
+            return back()->withErrors(['room_id' => t('الغرفة غير موجودة')])->with('error', t('الغرفة غير موجودة في هذا الفندق.'));
+        }
+        if ($room->status === 'occupied') {
+            return back()->with('error', t('هذه الغرفة مشغولة حالياً؛ يرجى اختيار غرفة شاغرة.'));
         }
 
         $cin = new \DateTime($validated['check_in']);
         $cout = new \DateTime($validated['check_out']);
         $diff = $cin->diff($cout);
-        $nights = max(1, $diff->days);
-        $totalAmount = $nights * $room->nightly_rate;
-        $paid = $validated['paid_amount'] ?? 0;
+        $nights = max(1, (int) $diff->days);
+        $nightlyRate = (isset($validated['rate']) && (float) $validated['rate'] > 0)
+            ? (float) $validated['rate']
+            : (float) $room->nightly_rate;
+        $totalAmount = \App\Services\Accounting\Money::round($nights * $nightlyRate);
+        $paid = \App\Services\Accounting\Money::round(min($totalAmount, (float) ($validated['paid_amount'] ?? 0)));
+        $unpaid = \App\Services\Accounting\Money::round(max(0.0, $totalAmount - $paid));
         $bookingNo = 'HTL-' . date('Ymd') . '-' . rand(100, 999);
+        $guestPhone = $validated['guest_phone'] ?? $validated['phone'] ?? null;
 
-        DB::table('hotel_bookings')->insert([
-            'tenant_id' => (int) $this->getTenant()->id,
-            'room_id' => $validated['room_id'],
+        $bookingId = DB::table('hotel_bookings')->insertGetId([
+            'tenant_id' => $tenantId,
+            'room_id' => (int) $room->id,
             'booking_no' => $bookingNo,
             'guest_name' => $validated['guest_name'],
-            'guest_phone' => $validated['guest_phone'] ?? null,
+            'guest_phone' => $guestPhone,
             'check_in' => $validated['check_in'],
             'check_out' => $validated['check_out'],
             'nights' => $nights,
@@ -125,12 +168,40 @@ trait HasHospitalityAndContactsActions
             'updated_at' => now()
         ]);
 
-        // Mark room as occupied
-        DB::table('hotel_rooms')->where('id', $validated['room_id'])->update([
+        // Mark room as occupied strictly inside current tenant
+        DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('id', (int) $room->id)->update([
             'status' => 'occupied',
             'current_guest' => $validated['guest_name'],
             'updated_at' => now()
         ]);
+
+        // Post balanced double-entry GL for hotel booking revenue
+        if ($totalAmount >= 0.001) {
+            try {
+                $lines = [];
+                if ($paid >= 0.001) {
+                    $lines[] = ['role' => 'cash', 'debit' => $paid, 'description' => 'دفعة نقدية حجز فندقي ' . $bookingNo];
+                }
+                if ($unpaid >= 0.001) {
+                    $lines[] = ['role' => 'receivable', 'debit' => $unpaid, 'description' => 'ذمة نزيل فندقي ' . $validated['guest_name']];
+                }
+                $lines[] = ['role' => 'revenue', 'credit' => $totalAmount, 'description' => 'إيراد إقامة فندقية — غرفة ' . $room->room_number];
+
+                app(\App\Services\Accounting\JournalService::class)->post(
+                    $tenantId,
+                    $validated['check_in'],
+                    'حجز فندقي (' . $bookingNo . ') - ' . $validated['guest_name'],
+                    $lines,
+                    [
+                        'source_type' => 'hotel_booking',
+                        'source_id' => $bookingId,
+                        'posting_key' => "hotel_booking:{$bookingId}",
+                    ]
+                );
+            } catch (\Throwable) {
+                // Keep booking saved if custom chart lacks revenue/cash roles
+            }
+        }
 
         return redirect()->route('erp.hotels')->with('success', t('تم تثبيت حجز الغرفة الفندقية وتسكين النزيل بنجاح!'));
     }
@@ -310,7 +381,12 @@ trait HasHospitalityAndContactsActions
     public function hotelGuests()
     {
         $tenant = $this->getTenant();
-        $guests = DB::table('hotel_guests')->orderBy('id', 'desc')->get();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $q = DB::table('hotel_guests');
+        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
+            $q->where('tenant_id', $tenantId);
+        }
+        $guests = $q->orderBy('id', 'desc')->get();
         $nextNo = $guests->count() + 1;
 
         return view('erp.hotels.guests', compact('tenant', 'guests', 'nextNo'));
@@ -319,6 +395,7 @@ trait HasHospitalityAndContactsActions
 
     public function storeHotelGuest(Request $request)
     {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
             'guest_no' => 'required|string|max:50',
             'name' => 'required|string|max:150',
@@ -329,15 +406,49 @@ trait HasHospitalityAndContactsActions
             'notes' => 'nullable|string|max:500'
         ]);
 
-        $isBlacklisted = $request->has('is_blacklisted');
-
-        DB::table('hotel_guests')->insert(array_merge($validated, [
-            'is_blacklisted' => $isBlacklisted,
+        $row = array_merge($validated, [
+            'is_blacklisted' => $request->has('is_blacklisted') ? 1 : 0,
             'created_at' => now(),
             'updated_at' => now()
-        ]));
+        ]);
+        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
+            $row['tenant_id'] = $tenantId;
+        }
+
+        DB::table('hotel_guests')->insert($row);
 
         return redirect()->route('erp.hotels.guests')->with('success', t('تم حفظ بيانات النزيل في سجل النزلاء بنجاح!'));
+    }
+
+    public function toggleHotelGuestBlacklist(int $id)
+    {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $q = DB::table('hotel_guests')->where('id', $id);
+        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
+            $q->where('tenant_id', $tenantId);
+        }
+        $guest = $q->first();
+        if (!$guest) {
+            return redirect()->route('erp.hotels.guests')->with('error', t('النزيل غير موجود.'));
+        }
+        DB::table('hotel_guests')->where('id', $guest->id)->update([
+            'is_blacklisted' => empty($guest->is_blacklisted) ? 1 : 0,
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('erp.hotels.guests')->with('success', t('تم تحديث حالة القائمة السوداء للنزيل بنجاح.'));
+    }
+
+    public function deleteHotelGuest(int $id)
+    {
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $q = DB::table('hotel_guests')->where('id', $id);
+        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
+            $q->where('tenant_id', $tenantId);
+        }
+        $q->delete();
+
+        return redirect()->route('erp.hotels.guests')->with('success', t('تم حذف سجل النزيل بنجاح.'));
     }
 
     // 8. Tax Exemption Voucher (سند الإعفاءات)

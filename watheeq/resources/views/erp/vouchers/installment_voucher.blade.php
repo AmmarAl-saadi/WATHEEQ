@@ -127,7 +127,7 @@
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-body">
                 <label class="form-label small fw-bold">{{ t('ملاحظات السند:') }}</label>
-                <textarea name="notes" class="form-control" rows="2" placeholder="50"></textarea>
+                <textarea name="notes" class="form-control" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
             </div>
         </div>
     </form>

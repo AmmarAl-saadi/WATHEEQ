@@ -1,9 +1,9 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'تعديل راتب موظف | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="rtl">
+<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.salary_editor.store') }}" id="salaryEditorForm">
         @csrf
@@ -12,28 +12,13 @@
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
-                    {{ t('حفظ') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;|
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &gt;&gt;
-                </button>
-                <button type="button" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('استعلام') }}
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    &lt;&lt;
-                </button>
-                <button type="button" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    |&lt;
+                    {{ t('حفظ التعديل') }}
                 </button>
                 <a href="{{ route('erp.hr.salary_editor') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('جديد') }}
                 </a>
                 <a href="{{ route('erp.hr') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
-                    {{ t('إلغاء') }}
+                    {{ t('رجوع للموارد البشرية') }}
                 </a>
             </div>
 
@@ -64,15 +49,12 @@
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('رقم الموظف:') }}</span>
                     <div class="flex-1 flex gap-1">
                         <select name="employee_name" id="employeeSelect" onchange="fillEmployeeData()" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
-                            @foreach($employees as $emp)
-                                <option value="{{ $emp->name }}" data-salary="{{ $emp->basic_salary ?? $emp->salary ?? 750 }}" data-dept="{{ $emp->department }}">{{ $emp->name }} ({{ $emp->job_title ?? $emp->position ?? 'موظف' }})</option>
-                            @endforeach
-                            @if($employees->isEmpty())
-                                <option value="أحمد المحاسب" data-salary="750" data-dept="الإدارة المالية">{{ t('أحمد المحاسب (محاسب عام)') }}</option>
-                                <option value="سارة المبيعات" data-salary="600" data-dept="المبيعات">{{ t('سارة المبيعات (مسؤولة مبيعات)') }}</option>
-                            @endif
+                            @forelse($employees as $emp)
+                                <option value="{{ $emp->name }}" data-salary="{{ $emp->basic_salary ?? $emp->salary ?? 0 }}" data-dept="{{ $emp->department }}">{{ $emp->name }} ({{ $emp->job_title ?? $emp->position ?? t('موظف') }})</option>
+                            @empty
+                                <option value="">{{ t('-- لا يوجد موظفون نشطون حالياً --') }}</option>
+                            @endforelse
                         </select>
-                        <button type="button" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 border rounded font-bold text-gray-700">{{ t('بحث') }}</button>
                     </div>
                 </div>
             </div>
@@ -112,7 +94,7 @@
                 <div class="space-y-3 bg-[#F8F9FA] p-3 rounded-xl border border-gray-200">
                     <div>
                         <div class="flex justify-between items-center mb-1">
-                            <label class="font-bold text-gray-700">{{ t('الراتب الشهري (USD):') }}</label>
+                            <label class="font-bold text-gray-700">{{ t('الراتب الشهري') }} ({{ $tenant->currency ?? 'JOD' }}):</label>
                             <button type="button" onclick="calcRates()" class="text-[10px] bg-[#1F2E4A] text-white px-2 py-0.5 rounded font-bold hover:bg-[#343A40]">
                                 {{ t('احتساب الراتب اليومي') }}
                             </button>

@@ -3,7 +3,7 @@
 @section('title', 'إدارة الضرائب والإقرار الضريبي الدوري | وثيق ERP')
 
 @section('content')
-<div class="space-y-6" dir="rtl">
+<div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Top Command Ribbon & Header -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
@@ -70,7 +70,7 @@
                 {{ $isPayable ? t('صافي الضريبة المستحقة للدائرة') : t('رصيد دائن مدور للفترة القادمة') }}
             </span>
             <div class="text-2xl font-black {{ $isPayable ? 'text-[#1F2E4A]' : 'text-emerald-700' }} font-mono">
-                {{ number_format(abs($netTaxPayable), 2) }} <span class="text-xs font-bold">{{ $tenant->currency ?? 'JOD' }}</span>
+                {{ number_format(abs($netTaxPayable), 3) }} <span class="text-xs font-bold">{{ $tenant->currency ?? 'JOD' }}</span>
             </div>
             <div class="text-[11px] font-bold {{ $isPayable ? 'text-rose-700' : 'text-emerald-700' }}">
                 {{ $isPayable ? t('واجبة التوريد لضريبة الدخل والمبيعات') : t('فائض ضريبي مدور للاسترداد أو الخصم') }}
@@ -146,23 +146,23 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">2</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المبيعات الخاضعة لنسب خاصة أو مخفضة (4% / 8% / 10%)') }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">—</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">3</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('الصادرات من السلع والخدمات والمبيعات بنسبة الصفر (0%)') }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">0%</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">4</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المبيعات المعفاة من الضريبة العامة على المبيعات') }}</td>
                             <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalSalesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ t('معفاة') }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                         </tr>
                         <tr class="bg-blue-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">A</td>
@@ -188,16 +188,16 @@
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">6</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('مشتريات الأصول الثابتة والرأسمالية الخاضعة للخصم') }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">7</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المشتريات غير الخاضعة للضريبة أو المعفاة') }}</td>
                             <td class="py-2.5 px-3 text-left font-mono border border-gray-200">{{ number_format($totalPurchasesExempt, 3) }}</td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ t('معفاة') }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.00</td>
+                            <td class="py-2.5 px-3 text-left font-mono border border-gray-200">0.000</td>
                         </tr>
                         <tr class="bg-emerald-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">B</td>
@@ -377,7 +377,7 @@
 
                 <div class="space-y-1">
                     <label class="block font-bold text-gray-700">{{ t('نسبة الضريبة العامة الافتراضية (%):') }}</label>
-                    <input type="number" step="0.1" name="tax_rate" value="{{ old('tax_rate', $tenant->tax_rate ?? 16) }}" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 font-mono font-bold text-gray-900">
+                    <input type="number" step="0.1" name="tax_rate" value="{{ old('tax_rate', rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.')) }}" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 font-mono font-bold text-gray-900">
                 </div>
 
                 <div class="space-y-1">

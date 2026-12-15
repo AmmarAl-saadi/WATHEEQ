@@ -3,13 +3,83 @@
 @section('title', __('dashboard.title') . ' | وثيق ERP')
 
 @section('content')
+@php
+    $can = $canPerm ?? static fn (string $p): bool => true;
+    $showFinancialDashboard = $can('accounting.view') || $can('reports.view');
+    $dashTenantName = (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '');
+@endphp
 <div class="space-y-6">
 
+@if(!$showFinancialDashboard)
+    {{-- Department-Focused Workspace Launcher (POS / HR / Sales / Warehouse / Hospitality) --}}
+    <div class="bg-white p-5 rounded-xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+        <div>
+            <h1 class="text-lg font-black text-[#1F2E4A]">{{ t('مساحة العمل المخصصة') }} — {{ t($currentUser->role_name_ar ?? t('المستخدم')) }}</h1>
+            <p class="text-xs text-gray-500 mt-0.5"><span dir="auto">{{ $dashTenantName }}</span> · <span dir="ltr" class="inline-block">{{ now()->translatedFormat('d F Y') }}</span></p>
+        </div>
+        <span class="px-3 py-1 rounded-lg bg-[#1F2E4A]/10 text-[#1F2E4A] text-xs font-bold border border-[#1F2E4A]/20">
+            {{ $currentUser->name ?? '' }}
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @if($can('pos.view'))
+            <a href="{{ route('erp.pos') }}" class="bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-2xl p-6 shadow-md transition space-y-2">
+                <span class="text-xs font-mono bg-white/20 px-2 py-0.5 rounded">POS</span>
+                <h2 class="text-lg font-black">{{ t('شاشة الكاشير (POS)') }}</h2>
+                <p class="text-xs text-white/80">{{ t('بدء البيع السريع، قراءة الباركود، وإصدار إيصالات حرارية 80mm') }}</p>
+            </a>
+            <a href="{{ route('erp.pos.shifts') }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                <h2 class="text-base font-black text-[#1F2E4A]">{{ t('ورديات الكاشير') }}</h2>
+                <p class="text-xs text-gray-500">{{ t('فتح وإغلاق الوردية ومطابقة عهدة الصندوق') }}</p>
+            </a>
+        @endif
+        @if($can('invoicing.create'))
+            <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                <h2 class="text-base font-black text-[#1F2E4A]">{{ t('فاتورة مبيعات') }}</h2>
+                <p class="text-xs text-gray-500">{{ t('إنشاء وترحيل فاتورة مبيعات ضريبية جديدة') }}</p>
+            </a>
+            <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                <h2 class="text-base font-black text-[#1F2E4A]">{{ t('سند قبض مالي') }}</h2>
+                <p class="text-xs text-gray-500">{{ t('تسجيل مقبوضات نقدية أو شيكات من العملاء') }}</p>
+            </a>
+        @endif
+        @if($can('hr.view'))
+            <a href="{{ route('erp.hr') }}" class="bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-2xl p-6 shadow-md transition space-y-2">
+                <span class="text-xs font-mono bg-white/20 px-2 py-0.5 rounded">HR</span>
+                <h2 class="text-lg font-black">{{ t('سجل الموظفين والرواتب') }}</h2>
+                <p class="text-xs text-white/80">{{ t('إدارة ملفات الموظفين، العقود، والضمان الاجتماعي') }}</p>
+            </a>
+            @if($can('hr.manage'))
+                <a href="{{ route('erp.hr.employee_editor') }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                    <h2 class="text-base font-black text-[#1F2E4A]">{{ t('بطاقة موظف جديد') }}</h2>
+                    <p class="text-xs text-gray-500">{{ t('تسجيل موظف جديد وربطه بالرواتب والضمان') }}</p>
+                </a>
+                <a href="{{ route('erp.hr.payroll') }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                    <h2 class="text-base font-black text-[#1F2E4A]">{{ t('مسير الرواتب والضمان') }}</h2>
+                    <p class="text-xs text-gray-500">{{ t('احتساب مسير الرواتب الشهري واقتطاعات الضمان الاجتماعي') }}</p>
+                </a>
+            @endif
+        @endif
+        @if($can('crm.view'))
+            <a href="{{ route('erp.crm.pipeline') }}" class="bg-white hover:border-[#1F2E4A] rounded-2xl p-6 border border-gray-200 shadow-sm transition space-y-2">
+                <h2 class="text-base font-black text-[#1F2E4A]">{{ t('مسار المبيعات') }}</h2>
+                <p class="text-xs text-gray-500">{{ t('متابعة الفرص البيعية والعملاء المحتملين') }}</p>
+            </a>
+        @endif
+        @if($can('hotels.view'))
+            <a href="{{ route('erp.hotels') }}" class="bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-2xl p-6 shadow-md transition space-y-2">
+                <h2 class="text-lg font-black">{{ t('إدارة الفنادق') }}</h2>
+                <p class="text-xs text-white/80">{{ t('حجوزات الغرف، تسجيل الدخول، وفواتير النزلاء') }}</p>
+            </a>
+        @endif
+    </div>
+@else
     {{-- Executive header --}}
     <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
             <h1 class="text-lg font-black text-[#1F2E4A]">{{ __('dashboard.title') }}</h1>
-            <p class="text-[11px] text-gray-500 mt-0.5">{{ $tenant->name ?? '' }} · {{ now()->translatedFormat('d F Y') }}</p>
+            <p class="text-[11px] text-gray-500 mt-0.5"><span dir="auto">{{ $dashTenantName }}</span> · <span dir="ltr" class="inline-block">{{ now()->translatedFormat('d F Y') }}</span></p>
         </div>
         <div class="flex items-center gap-2 text-[11px] font-bold">
             <span class="px-2.5 py-1 rounded bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ __('dashboard.currency_note', ['currency' => $currency]) }}</span>
@@ -21,42 +91,42 @@
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <a href="{{ route('erp.invoices') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.sales') }}</span>
-            <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono">{{ number_format($totalSales, 3) }}</h3>
+            <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono" dir="ltr">{{ number_format($totalSales, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-[#1F2E4A]"></div>
         </a>
 
         <div class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.gross_profit') }}</span>
-            <h3 class="text-xl font-black text-blue-700 mt-1 font-mono">{{ number_format($grossProfit, 3) }}</h3>
+            <h3 class="text-xl font-black text-blue-700 mt-1 font-mono" dir="ltr">{{ number_format($grossProfit, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-blue-600"></div>
         </div>
 
         <div class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.net_profit') }}</span>
-            <h3 class="text-xl font-black {{ $netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1 font-mono">{{ number_format($netProfit, 3) }}</h3>
+            <h3 class="text-xl font-black {{ $netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1 font-mono" dir="ltr">{{ number_format($netProfit, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 {{ $netProfit >= 0 ? 'bg-emerald-600' : 'bg-rose-600' }}"></div>
         </div>
 
         <a href="{{ route('erp.reports.aging') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.receivables') }}</span>
-            <h3 class="text-xl font-black text-gray-800 mt-1 font-mono">{{ number_format($totalReceivables, 3) }}</h3>
+            <h3 class="text-xl font-black text-gray-800 mt-1 font-mono" dir="ltr">{{ number_format($totalReceivables, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-sky-600"></div>
         </a>
 
         <a href="{{ route('erp.accounts') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.cash') }}</span>
-            <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono">{{ number_format($totalCashBank, 3) }}</h3>
+            <h3 class="text-xl font-black text-[#1F2E4A] mt-1 font-mono" dir="ltr">{{ number_format($totalCashBank, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
         </a>
 
         <a href="{{ route('erp.products') }}" class="bg-white rounded-xl p-4 border border-[#CED4DA] shadow-sm relative overflow-hidden hover:shadow transition">
             <span class="text-[11px] font-semibold text-gray-500 block">{{ __('dashboard.kpi.inventory') }}</span>
-            <h3 class="text-xl font-black text-purple-700 mt-1 font-mono">{{ number_format($inventoryValue, 3) }}</h3>
+            <h3 class="text-xl font-black text-purple-700 mt-1 font-mono" dir="ltr">{{ number_format($inventoryValue, 3) }}</h3>
             <span class="text-[10px] text-gray-400">{{ $currency }}</span>
             <div class="absolute bottom-0 left-0 right-0 h-1 bg-purple-600"></div>
         </a>
@@ -101,10 +171,12 @@
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">{{ $upcomingCheques->count() }}</span>
                 </div>
                 @forelse($upcomingCheques as $chq)
-                    <a href="{{ route('erp.cheques') }}" class="flex items-center justify-between text-[11px] p-1.5 rounded hover:bg-gray-50">
-                        <span class="font-mono text-gray-700">{{ $chq->cheque_no }} · {{ $chq->drawer_name }}</span>
-                        <span class="font-mono font-bold text-[#1F2E4A]">{{ number_format($chq->amount, 3) }}</span>
-                        <span class="font-mono text-gray-400">{{ $chq->due_date }}</span>
+                    <a href="{{ route('erp.cheques') }}" class="flex items-center justify-between gap-2 text-[11px] p-2 rounded-lg border border-gray-100 hover:bg-gray-50 transition">
+                        <span class="truncate min-w-0 font-bold text-gray-700" title="{{ $chq->cheque_no }} · {{ $chq->drawer_name }}"><span class="font-mono text-[#1F2E4A]">{{ $chq->cheque_no }}</span> · {{ $chq->drawer_name }}</span>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-mono font-bold text-[#1F2E4A] whitespace-nowrap" dir="ltr">{{ number_format($chq->amount, 3) }}</span>
+                            <span class="font-mono text-[10px] text-gray-500 whitespace-nowrap bg-gray-100 px-1.5 py-0.5 rounded" dir="ltr">{{ $chq->due_date }}</span>
+                        </div>
                     </a>
                 @empty
                     <p class="text-[11px] text-gray-400">{{ __('dashboard.actions.no_cheques') }}</p>
@@ -122,12 +194,13 @@
                 </a>
                 <a href="{{ route('erp.reports') }}" class="flex items-center justify-between text-[11px] p-1.5 rounded hover:bg-gray-50">
                     <span class="font-bold text-gray-700">{{ __('dashboard.actions.payables') }}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 font-mono">{{ number_format($totalPayables, 3) }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700 font-mono whitespace-nowrap" dir="ltr">{{ number_format($totalPayables, 3) }}</span>
                 </a>
             </div>
         </div>
     </div>
 
+    @if(isset($hasModule) && $hasModule('projects'))
     {{-- Project profitability --}}
     <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-5 space-y-4">
         <div class="flex justify-between items-start border-b border-[#CED4DA] pb-3">
@@ -152,7 +225,7 @@
                 </div>
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
                     <span class="text-[10px] font-semibold text-gray-500 block">{{ __('dashboard.project.gross_profit') }}</span>
-                    <span class="text-base font-black font-mono text-emerald-700">{{ number_format($project['gross_profit'], 3) }}</span>
+                    <span class="text-base font-black font-mono text-emerald-700 inline-block" dir="ltr">{{ number_format($project['gross_profit'], 3) }}</span>
                     <span class="text-[10px] text-gray-400">{{ $currency }}</span>
                 </div>
                 <div class="p-3 rounded-lg bg-[#F8F9FA] border border-[#CED4DA]">
@@ -196,6 +269,7 @@
             <p class="text-[11px] text-gray-500 py-3">{{ __('dashboard.project.empty') }}</p>
         @endif
     </div>
+    @endif
 
     {{-- Quick action tiles --}}
     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -253,7 +327,7 @@
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-blue-700">{{ __('dashboard.compare.sales') }}</span>
-                    <span class="font-mono">{{ number_format($totalSales, 3) }} {{ $currency }}</span>
+                    <span class="font-mono" dir="ltr">{{ number_format($totalSales, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-blue-500 h-3.5 rounded-full" style="width: {{ $salesPct }}%"></div>
@@ -263,7 +337,7 @@
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-amber-700">{{ __('dashboard.compare.expenses') }}</span>
-                    <span class="font-mono">{{ number_format($totalExpenses ?? 0, 3) }} {{ $currency }}</span>
+                    <span class="font-mono" dir="ltr">{{ number_format($totalExpenses ?? 0, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-amber-400 h-3.5 rounded-full" style="width: {{ $expensesPct }}%"></div>
@@ -273,7 +347,7 @@
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-purple-700">{{ __('dashboard.compare.purchases') }}</span>
-                    <span class="font-mono">{{ number_format($totalPayables, 3) }} {{ $currency }}</span>
+                    <span class="font-mono" dir="ltr">{{ number_format($totalPayables, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
                     <div class="bg-purple-600 h-3.5 rounded-full" style="width: {{ $payablesPct }}%"></div>
@@ -281,5 +355,6 @@
             </div>
         </div>
     </div>
+@endif
 </div>
 @endsection

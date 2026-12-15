@@ -3,7 +3,7 @@
 @section('title', 'حافظة وعمليات الشيكات البنكية | وثيق ERP')
 
 @section('content')
-<div class="space-y-4 font-sans" dir="rtl">
+<div class="space-y-4 font-sans" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Hesabate-Style Top Action Bar (Frame 5_3i) -->
     <div class="bg-white p-3 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3 no-print">
@@ -21,9 +21,6 @@
             </button>
             <button onclick="window.print()" class="px-3.5 py-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold transition">
                 {{ t('طباعة الحافظة') }}
-            </button>
-            <button onclick="alert('{{ t('استيراد شيكات من سنة مالية سابقة') }}')" class="px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition">
-                {{ t('استيراد من سنة مالية سابقة') }}
             </button>
         </div>
     </div>
@@ -111,7 +108,7 @@
 
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-[11px] text-gray-500 font-bold mb-1">{{ t('شيكات مجيرة أو مرتجعة') }}</div>
-            <div class="text-xl font-black text-amber-600">0.00 <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
+            <div class="text-xl font-black text-amber-600">0.000 <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
             <div class="text-[10px] text-gray-400 mt-0.5">{{ t('تحت المتابعة القانونية والمالية') }}</div>
         </div>
     </div>
@@ -207,7 +204,7 @@
 
 <!-- Modal: New Cheque Entry -->
 <div id="newChequeModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-2">
             <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('تسجيل شيك بنكي جديد في الحافظة') }}</h4>
             <button onclick="document.getElementById('newChequeModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700 font-bold text-sm">✕</button>
@@ -254,7 +251,7 @@
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('قيمة الشيك:') }}</label>
-                    <input type="number" step="0.01" name="amount" required placeholder="1000.00" class="w-full bg-white border rounded px-2 py-1 font-mono font-bold text-left">
+                    <input type="number" step="0.001" name="amount" required placeholder="1000.000" class="w-full bg-white border rounded px-2 py-1 font-mono font-bold text-left">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('تاريخ الاستحقاق:') }}</label>
