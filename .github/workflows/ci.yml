@@ -18,6 +18,13 @@ jobs:
       - name: Install dependencies
         working-directory: watheeq
         run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test environment & SQLite database
+        working-directory: watheeq
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --seed --force
       - name: Run test suite
         working-directory: watheeq
         run: php artisan test --compact
