@@ -21,6 +21,7 @@ jobs:
       - name: Bootstrap test environment & SQLite database
         working-directory: watheeq
         run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
           cp .env.example .env
           php artisan key:generate
           touch database/database.sqlite
