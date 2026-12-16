@@ -3,6 +3,9 @@
 @section('title', 'الفواتير والسندات | وثيق ERP')
 
 @section('content')
+@php
+    $hasMod = isset($hasModule) && is_callable($hasModule) ? $hasModule : static fn (string $m): bool => true;
+@endphp
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
@@ -62,10 +65,13 @@
                     <span class="text-[9px] text-rose-600 font-bold">{{ t('محطة') }}</span>
                 </a>
                 <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• عرض سعر رسمي') }}</a>
-                <a href="{{ route('erp.pos') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• المبيعات المباشرة (POS)') }}</a>
+                @if($hasMod('pos'))
+                    <a href="{{ route('erp.pos') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• المبيعات المباشرة (POS)') }}</a>
+                @endif
             </div>
         </div>
 
+        @if($hasMod('inventory'))
         <!-- Card 2: الإرساليات والطلبيات -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between border-b pb-1.5">
@@ -87,6 +93,7 @@
                 <a href="{{ route('erp.landed_costs') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• طلبية استيراد') }}</a>
             </div>
         </div>
+        @endif
 
         <!-- Card 3: السندات المحاسبية -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
@@ -138,6 +145,7 @@
             </div>
         </div>
 
+        @if($hasMod('inventory'))
         <!-- Card 5: ضبط المخزون -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between border-b pb-1.5">
@@ -156,6 +164,7 @@
                 <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• بضائع تحت الحد الأدنى') }}</a>
             </div>
         </div>
+        @endif
 
         <!-- Card 6: سندات أخرى -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
@@ -167,8 +176,10 @@
                 <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الترحيل الآلي للحركات') }}</a>
                 <a href="{{ route('erp.invoices') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الطباعة الآلية') }}</a>
                 <a href="{{ route('erp.customizer') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تعديل دفتر السندات') }}</a>
-                <a href="{{ route('erp.reports.expiry') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل تواريخ الصلاحية والـ Batch') }}</a>
-                <a href="{{ route('erp.serials') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل السيريال والقياسات') }}</a>
+                @if($hasMod('inventory'))
+                    <a href="{{ route('erp.reports.expiry') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل تواريخ الصلاحية والـ Batch') }}</a>
+                    <a href="{{ route('erp.serials') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند تعديل السيريال والقياسات') }}</a>
+                @endif
             </div>
         </div>
 
@@ -205,6 +216,7 @@
             </div>
         </div>
 
+        @if($hasMod('projects'))
         <!-- Card 9: الصيانة -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between border-b pb-1.5">
@@ -241,6 +253,7 @@
                 <a href="{{ route('erp.manufacturing.bom') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• شجرة مكونات المادة (BOM)') }}</a>
             </div>
         </div>
+        @endif
 
         <!-- Card 12: الفوترة الآلية -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
