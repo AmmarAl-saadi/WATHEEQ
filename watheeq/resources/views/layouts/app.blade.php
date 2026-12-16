@@ -483,6 +483,7 @@
                                     <a href="{{ route('erp.consolidation') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('التوحيد') }}</a>
                                 @endif
                                 @if($can('taxes.view'))
+                                    <a href="{{ route('erp.taxes') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الضرائب والإقرار') }}</a>
                                     <a href="{{ route('erp.tax_classification') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('تصنيف الضريبة') }}</a>
                                 @endif
                             </div>
@@ -521,12 +522,13 @@
                                     <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('فاتورة مبيعات') }}</a>
                                     <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('سند قبض مالي') }}</a>
                                 @endif
-                                @if($can('crm.view'))
+                                @if($hasMod('projects') && $can('crm.view'))
                                     <a href="{{ route('erp.crm.index') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">CRM</a>
                                     <a href="{{ route('erp.crm.pipeline') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('مسار المبيعات') }}</a>
                                     <a href="{{ route('erp.sales.commercial') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('الدورة التجارية') }}</a>
                                 @endif
                                 @if($can('contacts.manage'))
+                                    <a href="{{ route('erp.contacts') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('العملاء والموردين') }}</a>
                                     <a href="{{ route('erp.customer_portal') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('بوابة العميل') }}</a>
                                 @endif
                             </div>
