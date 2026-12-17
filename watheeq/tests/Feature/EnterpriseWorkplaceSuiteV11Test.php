@@ -13,22 +13,32 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Cache::flush();
+        DB::disconnect('sqlite');
         $src = database_path('database.sqlite');
-        $this->tempDb = storage_path('app/v11_suite_copy.sqlite');
+        $this->tempDb = storage_path('app/v11_suite_' . uniqid('', true) . '.sqlite');
         copy($src, $this->tempDb);
         Config::set('database.default', 'sqlite');
         Config::set('database.connections.sqlite.database', $this->tempDb);
+        Config::set('database.connections.sqlite.busy_timeout', 5000);
         DB::purge('sqlite');
         DB::reconnect('sqlite');
+        DB::statement('PRAGMA busy_timeout = 5000');
     }
 
     protected function tearDown(): void
     {
-        DB::disconnect('sqlite');
-        if ($this->tempDb && file_exists($this->tempDb)) {
-            @unlink($this->tempDb);
+        try {
+            DB::disconnect('sqlite');
+        } finally {
+            foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+                $path = $this->tempDb ? ($this->tempDb . $suffix) : '';
+                if ($path && file_exists($path)) {
+                    @unlink($path);
+                }
+            }
+            parent::tearDown();
         }
-        parent::tearDown();
     }
 
     private function asRole(string $role): void
@@ -289,6 +299,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
         $this->assertCount(8, $freshCodes);
 
         // Logout & Login -> must redirect to /login/mfa without setting active_user_id
+        \Illuminate\Support\Facades\Cache::flush();
         $this->get('/logout')->assertRedirect(route('login'));
         $this->post('/login', [
             'login' => $accUser->username ?: $accUser->email,
@@ -298,7 +309,8 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
 
         // Verify with real 6-digit TOTP code -> logs in!
         $this->get('/login/mfa')->assertOk();
-        $this->post('/login/mfa', ['otp' => \App\Services\Security\TotpService::getCode($pendingSecret)])
+        $mfaCode = \App\Services\Security\TotpService::getCode($pendingSecret, time());
+        $this->post('/login/mfa', ['otp' => $mfaCode])
             ->assertRedirect(route('erp.dashboard'));
         $this->assertEquals($accUser->id, session('active_user_id'));
 

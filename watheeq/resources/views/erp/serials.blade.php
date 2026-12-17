@@ -89,8 +89,8 @@
                 <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-xs font-bold rounded-lg">{{ t('تصفية') }}</button>
             </form>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs">
+            <div class="overflow-x-auto w-full max-w-full">
+                <table class="w-full text-start text-xs">
                     <thead class="bg-[#1F2E4A] text-white font-bold">
                         <tr>
                             <th class="py-3 px-4">{{ t('الرقم التسلسلي') }}</th>

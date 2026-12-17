@@ -255,15 +255,30 @@ class EnterpriseWorkplaceController extends Controller
         ]);
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $update = ['status' => $validated['status'], 'updated_at' => now()];
-        if ($validated['status'] === 'available') {
-            $update['current_guest'] = null;
-        }
+        $targetStatus = (string) $validated['status'];
 
-        DB::table('hotel_rooms')
-            ->where('tenant_id', $tenantId)
-            ->where('id', $id)
-            ->update($update);
+        DB::transaction(function () use ($tenantId, $id, $targetStatus): void {
+            $update = ['status' => $targetStatus, 'updated_at' => now()];
+            if (in_array($targetStatus, ['available', 'cleaning'], true)) {
+                $update['current_guest'] = null;
+            }
+
+            $updatedRows = DB::table('hotel_rooms')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $id)
+                ->update($update);
+
+            if ($updatedRows > 0 && in_array($targetStatus, ['available', 'cleaning'], true) && Schema::hasTable('hotel_bookings')) {
+                DB::table('hotel_bookings')
+                    ->where('tenant_id', $tenantId)
+                    ->where('room_id', $id)
+                    ->where('status', 'checked_in')
+                    ->update([
+                        'status' => 'checked_out',
+                        'updated_at' => now(),
+                    ]);
+            }
+        });
 
         return redirect()->route('erp.hotels')->with('success', t('تم تحديث حالة الغرفة الفندقية بنجاح.'));
     }
@@ -374,6 +389,17 @@ class EnterpriseWorkplaceController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'reason' => 'nullable|string|max:500',
+        ], [
+            'employee_id.required' => t('يرجى اختيار الموظف.'),
+            'employee_id.integer' => t('معرّف الموظف غير صالح.'),
+            'leave_type.required' => t('نوع الإجازة مطلوب.'),
+            'leave_type.in' => t('نوع الإجازة المختار غير صالح.'),
+            'start_date.required' => t('تاريخ بداية الإجازة مطلوب.'),
+            'start_date.date' => t('تاريخ بداية الإجازة غير صالح.'),
+            'end_date.required' => t('تاريخ نهاية الإجازة مطلوب.'),
+            'end_date.date' => t('تاريخ نهاية الإجازة غير صالح.'),
+            'end_date.after_or_equal' => t('تاريخ نهاية الإجازة يجب أن يكون مساوياً لتاريخ البداية أو بعده.'),
+            'reason.max' => t('سبب الإجازة يجب ألا يتجاوز 500 حرف.'),
         ]);
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
@@ -437,20 +463,126 @@ class EnterpriseWorkplaceController extends Controller
         $erSscPct = is_numeric($settings['ssc_employer_rate'] ?? null) ? (float) $settings['ssc_employer_rate'] : 14.25;
         $sscCap = (float) ($settings['ssc_ceiling'] ?? 3000.000);
 
-        $basic = (float) ($employee->basic_salary ?? $employee->salary ?? 0);
-        $allowances = (float) ($employee->allowances ?? 0);
-        $otherDed = (float) ($employee->deductions ?? 0);
-        $gross = Money::round($basic + $allowances);
-        $sscBase = $sscCap > 0 ? min($basic, $sscCap) : $basic;
-        $empSsc = Money::round($sscBase * ($empSscPct / 100));
-        $erSsc = Money::round($sscBase * ($erSscPct / 100));
-        $netPay = Money::round($gross - $empSsc - $otherDed);
+        $isPostedSnapshot = false;
+        $postedLine = null;
+        if (Schema::hasTable('payroll_runs') && Schema::hasTable('payroll_run_lines')) {
+            $postedLine = DB::table('payroll_run_lines as l')
+                ->join('payroll_runs as r', 'r.id', '=', 'l.payroll_run_id')
+                ->where('r.tenant_id', $tenantId)
+                ->where('r.month', $month)
+                ->where('r.status', '!=', 'reversed')
+                ->where('l.employee_id', $id)
+                ->select('l.*')
+                ->orderByDesc('r.id')
+                ->first();
+        }
+
+        if ($postedLine) {
+            $isPostedSnapshot = true;
+            $basic = Money::round((float) $postedLine->basic);
+            $allowances = Money::round((float) $postedLine->allowances);
+            $gross = Money::round($basic + $allowances);
+            $empSsc = Money::round((float) $postedLine->ssc_employee);
+            $erSsc = Money::round((float) $postedLine->ssc_employer);
+            $incomeTax = Money::round((float) ($postedLine->income_tax ?? 0));
+            $otherDed = Money::round((float) ($postedLine->other_deductions ?? 0));
+            $netPay = Money::round((float) $postedLine->net);
+        } else {
+            $basic = (float) ($employee->basic_salary ?? $employee->salary ?? 0);
+            $allowances = (float) ($employee->allowances ?? 0);
+            $otherDed = (float) ($employee->deductions ?? 0);
+            $gross = Money::round($basic + $allowances);
+
+            $sscSubject = !empty($settings['ssc_include_allowances']) ? ($basic + $allowances) : $basic;
+            $sscBase = $sscCap > 0 ? min($sscSubject, $sscCap) : $sscSubject;
+            $empSsc = Money::round($sscBase * ($empSscPct / 100));
+            $erSsc = Money::round($sscBase * ($erSscPct / 100));
+
+            $incomeTax = $this->computePayslipIncomeTax($tenantId, $id, $month, $gross, $empSsc, $settings);
+            $netPay = Money::round($gross - $empSsc - $incomeTax - $otherDed);
+        }
+
         $amountInWords = \App\Services\Platform\PrintTemplateService::amountInWords($netPay, $tenant->currency ?? 'JOD', app()->getLocale());
 
         return view('erp.hr.payslip', compact(
             'tenant', 'employee', 'month', 'basic', 'allowances', 'gross',
-            'empSscPct', 'erSscPct', 'empSsc', 'erSsc', 'otherDed', 'netPay', 'amountInWords'
+            'empSscPct', 'erSscPct', 'empSsc', 'erSsc', 'incomeTax', 'otherDed',
+            'netPay', 'isPostedSnapshot', 'amountInWords'
         ));
+    }
+
+    private function computePayslipIncomeTax(
+        int $tenantId,
+        int $employeeId,
+        string $month,
+        float $gross,
+        float $empSsc,
+        array $settings
+    ): float {
+        $brackets = $settings['income_tax_brackets'] ?? [];
+        if (!is_array($brackets) || $brackets === []) {
+            return 0.0;
+        }
+
+        try {
+            $preview = app(\App\Services\Accounting\PayrollService::class)->preview($tenantId, $month);
+            foreach ($preview['lines'] ?? [] as $line) {
+                if ((int) ($line['employee_id'] ?? 0) === $employeeId) {
+                    return Money::round((float) ($line['income_tax'] ?? 0));
+                }
+            }
+        } catch (\Throwable) {
+            // Fallback when payroll rates aren't saved yet, month is future, or employee is inactive
+        }
+
+        $monthlyExemptionFils = Money::toFils((float) ($settings['income_tax_monthly_exemption'] ?? 0));
+        $empExemptionFils = 0;
+
+        if (Schema::hasTable('system_preferences')) {
+            $raw = (string) \App\Services\Accounting\InventoryService::pref('hr_tax_exemptions', '[]', $tenantId);
+            $list = json_decode($raw, true);
+            if (is_array($list)) {
+                $targetYear = (int) substr($month, 0, 4);
+                $annualFils = 0;
+                foreach ($list as $item) {
+                    if (!is_array($item) || (int) ($item['employee_id'] ?? 0) !== $employeeId) {
+                        continue;
+                    }
+                    $annual = (float) ($item['annual_amount'] ?? $item['exemption_amount'] ?? 0);
+                    if ($annual <= 0) {
+                        continue;
+                    }
+                    $itemYear = isset($item['year']) && is_numeric($item['year'])
+                        ? (int) $item['year']
+                        : (!empty($item['voucher_date']) ? (int) substr((string) $item['voucher_date'], 0, 4) : $targetYear);
+                    if ($itemYear === $targetYear) {
+                        $annualFils += Money::toFils($annual);
+                    }
+                }
+                $empExemptionFils = (int) round($annualFils / 12);
+            }
+        }
+
+        $taxableFils = max(0, Money::toFils($gross) - Money::toFils($empSsc) - $monthlyExemptionFils - $empExemptionFils);
+        if ($taxableFils <= 0) {
+            return 0.0;
+        }
+
+        $tax = 0.0;
+        $prev = 0;
+        foreach ($brackets as $b) {
+            $upto = isset($b['upto']) && $b['upto'] !== null && $b['upto'] !== '' ? Money::toFils((float) $b['upto']) : PHP_INT_MAX;
+            $slice = min($taxableFils, $upto) - $prev;
+            if ($slice > 0) {
+                $tax += $slice * ((float) ($b['rate'] ?? 0)) / 100;
+            }
+            $prev = $upto;
+            if ($taxableFils <= $upto) {
+                break;
+            }
+        }
+
+        return Money::fromFils((int) round($tax));
     }
 
     public function trialBalanceSixCol(Request $request)

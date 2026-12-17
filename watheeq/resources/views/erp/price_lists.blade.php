@@ -32,16 +32,16 @@
             <span class="font-mono text-gray-500">{{ t('العدد:') }} {{ count($products) }} {{ t('صنف') }}</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+        <div class="overflow-x-auto w-full max-w-full">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                     <tr>
                         <th class="py-2.5 px-3">{{ t('كود الصنف') }}</th>
                         <th class="py-2.5 px-3">{{ t('اسم المادة') }}</th>
                         <th class="py-2.5 px-3">{{ t('المستودع') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('سعر التكلفة الحالي') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('سعر البيع الافتراضي') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('هامش الربح المتوقع') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('سعر التكلفة الحالي') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('سعر البيع الافتراضي') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('هامش الربح المتوقع') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 font-medium">
@@ -54,9 +54,9 @@
                             <td class="py-2.5 px-3 font-mono font-bold text-[#1F2E4A]">{{ $p->code }}</td>
                             <td class="py-2.5 px-3 font-bold text-gray-900">{{ $p->name }}</td>
                             <td class="py-2.5 px-3 text-gray-600">{{ $p->warehouse }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono text-gray-700">{{ number_format($p->cost_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
-                            <td class="py-2.5 px-3 text-left font-mono font-bold {{ $margin >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
+                            <td class="py-2.5 px-3 text-end font-mono text-gray-700">{{ number_format($p->cost_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-[#1F2E4A]">{{ number_format($p->sale_price, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-bold {{ $margin >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">
                                 {{ number_format($margin, 3) }} ({{ $marginPct }}%)
                             </td>
                         </tr>

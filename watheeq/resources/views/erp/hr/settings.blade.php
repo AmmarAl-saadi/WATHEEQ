@@ -103,6 +103,23 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Jordan SSC Insurable Wage Base Setting -->
+            <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2">
+                <input type="hidden" name="ssc_include_allowances_present" value="1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 text-gray-900 font-black cursor-pointer">
+                        <input type="checkbox" name="ssc_include_allowances" value="1" {{ ($sscIncludeAllowances ?? false) ? 'checked' : '' }} class="w-4 h-4 text-[#1F2E4A] rounded">
+                        <span>{{ t('إخضاع البدلات والعلاوات لاقتطاع الضمان الاجتماعي (الأساسي + البدلات)') }}</span>
+                    </label>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ ($sscIncludeAllowances ?? false) ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700' }}">
+                        {{ ($sscIncludeAllowances ?? false) ? t('الأساسي + البدلات') : t('الراتب الأساسي فقط') }}
+                    </span>
+                </div>
+                <p class="text-[11px] text-blue-900">
+                    {{ t('عند التفعيل يُحتسب الضمان الاجتماعي على إجمالي الأجر الخاضع (الراتب الأساسي + البدلات) بحد أقصى السقف المعتمد وفق قانون الضمان الاجتماعي الأردني رقم 1 لسنة 2014، وعند التعطيل يُحتسب على الراتب الأساسي فقط.') }}
+                </p>
+            </div>
         </div>
     </form>
 </div>

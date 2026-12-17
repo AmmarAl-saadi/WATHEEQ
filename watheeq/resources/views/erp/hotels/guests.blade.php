@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'سجل النزلاء والفنادق | وثيق ERP')
+@section('title', t('سجل النزلاء والفنادق | وثيق ERP'))
 
 @section('content')
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
@@ -31,44 +31,54 @@
     <!-- Master Guests DataGrid (مطابق لشاشة وثيق الأصلية) -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-right border-collapse" id="guestsTable">
+            <table class="w-full text-start border-collapse" id="guestsTable">
                 <thead class="bg-[#1F2E4A] text-white text-[11px]">
                     <tr>
-                        <th class="p-2.5 border-l border-white/20 text-center w-10">#</th>
-                        <th class="p-2.5 border-l border-white/20">{{ t('الاسم') }}</th>
-                        <th class="p-2.5 border-l border-white/20">{{ t('الرقم / كود النزيل') }}</th>
-                        <th class="p-2.5 border-l border-white/20">{{ t('تاريخ الميلاد') }}</th>
-                        <th class="p-2.5 border-l border-white/20">{{ t('العنوان') }}</th>
-                        <th class="p-2.5 border-l border-white/20">{{ t('ملاحظات') }}</th>
-                        <th class="p-2.5 border-l border-white/20 text-center">{{ t('قائمة سوداء') }}</th>
-                        <th class="p-2.5 border-l border-white/20 text-center w-20">{{ t('حالة الحظر') }}</th>
-                        <th class="p-2.5 border-l border-white/20 text-center w-14">{{ t('حذف') }}</th>
+                        <th class="p-2.5 border-e border-white/20 text-center w-10">#</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('الاسم') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('الرقم / كود النزيل') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('الرقم الوطني') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('رقم الهاتف') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('تاريخ الميلاد') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('العنوان') }}</th>
+                        <th class="p-2.5 border-e border-white/20">{{ t('ملاحظات') }}</th>
+                        <th class="p-2.5 border-e border-white/20 text-center">{{ t('قائمة سوداء') }}</th>
+                        <th class="p-2.5 border-e border-white/20 text-center w-20">{{ t('حالة الحظر') }}</th>
+                        <th class="p-2.5 border-e border-white/20 text-center w-14">{{ t('حذف') }}</th>
                         <th class="p-2.5 text-center w-20">{{ t('تسكين سريع') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($guests as $index => $guest)
-                        <tr class="hover:bg-gray-50 transition guest-row">
-                            <td class="p-2 border-l text-center font-bold text-gray-500">{{ $index + 1 }}</td>
-                            <td class="p-2 border-l font-bold text-gray-900 guest-name">{{ $guest->name }}</td>
-                            <td class="p-2 border-l font-mono text-gray-700 guest-no">{{ $guest->guest_no }}</td>
-                            <td class="p-2 border-l font-mono text-gray-600">{{ $guest->birth_date ?? '-' }}</td>
-                            <td class="p-2 border-l text-gray-700">{{ $guest->address ?? '-' }}</td>
-                            <td class="p-2 border-l text-gray-500">{{ $guest->notes ?? '-' }}</td>
-                            <td class="p-2 border-l text-center">
+                        <tr
+                            class="hover:bg-gray-50 transition guest-row"
+                            data-name="{{ mb_strtolower((string) $guest->name) }}"
+                            data-code="{{ mb_strtolower((string) $guest->guest_no) }}"
+                            data-phone="{{ mb_strtolower((string) ($guest->phone ?? '')) }}"
+                            data-nid="{{ mb_strtolower((string) ($guest->national_id ?? '')) }}"
+                        >
+                            <td class="p-2 border-e text-center font-bold text-gray-500">{{ $index + 1 }}</td>
+                            <td class="p-2 border-e font-bold text-gray-900 guest-name">{{ $guest->name }}</td>
+                            <td class="p-2 border-e font-mono text-gray-700 guest-no">{{ $guest->guest_no }}</td>
+                            <td class="p-2 border-e font-mono text-gray-700 guest-nid">{{ $guest->national_id ?: '-' }}</td>
+                            <td class="p-2 border-e font-mono text-gray-700 guest-phone">{{ $guest->phone ?: '-' }}</td>
+                            <td class="p-2 border-e font-mono text-gray-600">{{ $guest->birth_date ?? '-' }}</td>
+                            <td class="p-2 border-e text-gray-700">{{ $guest->address ?? '-' }}</td>
+                            <td class="p-2 border-e text-gray-500">{{ $guest->notes ?? '-' }}</td>
+                            <td class="p-2 border-e text-center">
                                 @if($guest->is_blacklisted)
                                     <span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded text-[10px] border border-red-200">{{ t('محظور (Blacklisted)') }}</span>
                                 @else
                                     <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold rounded text-[10px]">{{ t('نشط (سليم)') }}</span>
                                 @endif
                             </td>
-                            <td class="p-2 border-l text-center">
+                            <td class="p-2 border-e text-center">
                                 <form method="POST" action="{{ route('erp.hotels.guests.blacklist', $guest->id) }}">
                                     @csrf
                                     <button type="submit" class="text-amber-700 hover:text-amber-900 font-bold">{{ $guest->is_blacklisted ? t('إلغاء الحظر') : t('حظر') }}</button>
                                 </form>
                             </td>
-                            <td class="p-2 border-l text-center">
+                            <td class="p-2 border-e text-center">
                                 <form method="POST" action="{{ route('erp.hotels.guests.delete', $guest->id) }}" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف هذا النزيل؟') }}')">
                                     @csrf
                                     @method('DELETE')
@@ -76,12 +86,16 @@
                                 </form>
                             </td>
                             <td class="p-2 text-center">
-                                <a href="{{ route('erp.hotels') }}" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold">{{ t('تسكين') }}</a>
+                                @if($guest->is_blacklisted)
+                                    <span class="px-2 py-0.5 bg-gray-200 text-gray-500 rounded text-[10px] font-bold cursor-not-allowed">{{ t('محظور') }}</span>
+                                @else
+                                    <a href="{{ route('erp.hotels', ['guest_id' => $guest->id]) }}" class="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold">{{ t('تسكين') }}</a>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="10" class="p-6 text-center text-gray-400 font-bold">{{ t('لا يوجد نزلاء مسجلون بعد — أضف أول نزيل من الزر أعلاه.') }}</td>
+                            <td colspan="12" class="p-6 text-center text-gray-400 font-bold">{{ t('لا يوجد نزلاء مسجلون بعد — أضف أول نزيل من الزر أعلاه.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -90,8 +104,8 @@
     </div>
 
     <!-- Modal for Adding Guest -->
-    <div id="addGuestModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200">
+    <div id="addGuestModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة نزيل جديد إلى السجل') }}</h3>
                 <button type="button" onclick="document.getElementById('addGuestModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
@@ -153,12 +167,14 @@
 
 <script>
     function filterGuests() {
-        const query = document.getElementById('guestSearchInput').value.toLowerCase();
+        const query = (document.getElementById('guestSearchInput')?.value || '').trim().toLowerCase();
         const rows = document.querySelectorAll('.guest-row');
         rows.forEach(r => {
-            const name = r.querySelector('.guest-name')?.innerText.toLowerCase() || '';
-            const no = r.querySelector('.guest-no')?.innerText.toLowerCase() || '';
-            if (name.includes(query) || no.includes(query)) {
+            const name = (r.dataset.name || r.querySelector('.guest-name')?.innerText || '').toLowerCase();
+            const code = (r.dataset.code || r.querySelector('.guest-no')?.innerText || '').toLowerCase();
+            const phone = (r.dataset.phone || r.querySelector('.guest-phone')?.innerText || '').toLowerCase();
+            const nid = (r.dataset.nid || r.querySelector('.guest-nid')?.innerText || '').toLowerCase();
+            if (!query || name.includes(query) || code.includes(query) || phone.includes(query) || nid.includes(query)) {
                 r.style.display = '';
             } else {
                 r.style.display = 'none';

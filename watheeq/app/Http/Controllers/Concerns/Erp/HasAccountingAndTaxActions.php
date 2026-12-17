@@ -75,6 +75,14 @@ trait HasAccountingAndTaxActions
         $tenant = $this->getTenant();
         $invoices = DB::table('invoices')->where('tenant_id', $tenant->id)->orderBy('id', 'desc')
             ->paginate(config('pagination.per_page'))->withQueryString();
+        $invIds = $invoices->getCollection()->pluck('id')->all();
+        $itemsByInvoice = (!empty($invIds) && Schema::hasTable('invoice_items'))
+            ? DB::table('invoice_items')->whereIn('invoice_id', $invIds)->orderBy('id')->get()->groupBy('invoice_id')
+            : collect();
+        $invoices->getCollection()->transform(function ($inv) use ($itemsByInvoice) {
+            $inv->items = $itemsByInvoice->get($inv->id, collect())->values();
+            return $inv;
+        });
         $products = DB::table('products')->where('tenant_id', $tenant->id)->get();
         $contacts = DB::table('contacts')->where('tenant_id', $tenant->id)->get();
 
@@ -85,15 +93,19 @@ trait HasAccountingAndTaxActions
 
     public function storeInvoice(Request $request, PostingService $postingService)
     {
-        // The editor posts the settlement tab as `settlement_type` and a checkbox ("on") for tax-inclusive.
+        // The editor posts the settlement tab as `settlement_type` or explicit `payment_method`.
+        $rawMethod = $request->input('payment_method');
+        $resolvedMethod = ($rawMethod !== null && $rawMethod !== '')
+            ? $rawMethod
+            : ($request->input('settlement_type') ?: 'credit');
         $request->merge([
-            'payment_method' => $request->input('payment_method', $request->input('settlement_type', 'credit')),
+            'payment_method' => $resolvedMethod,
             'is_tax_inclusive' => $request->boolean('is_tax_inclusive'),
         ]);
         $validated = $request->validate([
             'contact_id' => 'required|numeric',
             'type' => 'required|in:sale,purchase,return_sale,return_purchase',
-            'payment_method' => 'required|in:cash,credit,cheque,card',
+            'payment_method' => 'required|in:cash,credit,cheque,card,bank_transfer',
             'date' => 'nullable|date',
             'is_tax_inclusive' => 'nullable|boolean',
             'discount_total' => 'nullable|numeric|min:0',
@@ -124,8 +136,62 @@ trait HasAccountingAndTaxActions
             'reason' => 'required|string|min:5|max:500'
         ]);
 
+        $tenantId = (int) ($this->getTenant()->id ?? 0);
+        $targetInv = DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('id', (int) $id)
+            ->first();
+        if (!$targetInv) {
+            abort(404);
+        }
+
         try {
-            $postingService->reverseInvoice((int)$id, $validated['reason']);
+            $postingService->reverseInvoice((int)$id, $validated['reason'], $tenantId);
+
+            // [POS-05] If the reversed sale belongs to an open POS shift window, revert shift totals
+            $inv = DB::table('invoices')
+                ->where('tenant_id', $tenantId)
+                ->where('id', (int) $id)
+                ->first();
+            if ($inv && ($inv->type ?? '') === 'sale' && Schema::hasTable('pos_shifts')) {
+                $meta = !empty($inv->custom_data) ? json_decode((string) $inv->custom_data, true) : null;
+                $isPosInvoice = (is_array($meta) && (($meta['source'] ?? '') === 'pos'))
+                    || (bool) preg_match('/\bPOS\b/i', (string) ($inv->notes ?? ''));
+
+                if ($isPosInvoice && in_array((string) ($inv->payment_method ?? ''), ['cash', 'card'], true)) {
+                    DB::transaction(function () use ($inv, $tenantId): void {
+                        $openShift = DB::table('pos_shifts')
+                            ->where('tenant_id', $tenantId)
+                            ->where('status', 'open')
+                            ->orderByDesc('id')
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($openShift) {
+                            $invCreatedTs = $inv->created_at ? strtotime((string) $inv->created_at) : strtotime((string) $inv->date);
+                            $shiftOpenedTs = $openShift->opened_at ? strtotime((string) $openShift->opened_at) : 0;
+                            if ($invCreatedTs >= $shiftOpenedTs) {
+                                $invAmt = \App\Services\Accounting\Money::round((float) ($inv->grand_total ?? 0));
+                                $method = (string) ($inv->payment_method ?? '');
+                                $newCash = $method === 'cash'
+                                    ? max(0.0, \App\Services\Accounting\Money::round((float) $openShift->cash_sales - $invAmt))
+                                    : (float) $openShift->cash_sales;
+                                $newCard = $method === 'card'
+                                    ? max(0.0, \App\Services\Accounting\Money::round((float) $openShift->card_sales - $invAmt))
+                                    : (float) $openShift->card_sales;
+
+                                DB::table('pos_shifts')->where('id', $openShift->id)->update([
+                                    'cash_sales' => \App\Services\Accounting\Money::round($newCash),
+                                    'card_sales' => \App\Services\Accounting\Money::round($newCard),
+                                    'expected_cash' => \App\Services\Accounting\Money::round((float) $openShift->opening_cash + $newCash),
+                                    'updated_at' => now(),
+                                ]);
+                            }
+                        }
+                    });
+                }
+            }
+
             return redirect()->route('erp.invoices')->with('success', t('تم عكس الفاتورة والقيد المحاسبي وحركة المخزون بنجاح!'));
         } catch (AccountingException $e) {
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
@@ -188,8 +254,17 @@ trait HasAccountingAndTaxActions
             'reason' => 'required|string|min:5|max:500'
         ]);
 
+        $tenantId = (int) ($this->getTenant()->id ?? 0);
+        $targetVoucher = DB::table('vouchers')
+            ->where('tenant_id', $tenantId)
+            ->where('id', (int) $id)
+            ->first();
+        if (!$targetVoucher) {
+            abort(404);
+        }
+
         try {
-            $postingService->reverseVoucher((int)$id, $validated['reason']);
+            $postingService->reverseVoucher((int)$id, $validated['reason'], $tenantId);
             return redirect()->route('erp.vouchers')->with('success', t('تم عكس السند والقيد المحاسبي بنجاح!'));
         } catch (AccountingException $e) {
             return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
@@ -220,12 +295,26 @@ trait HasAccountingAndTaxActions
             'balance' => 'nullable|numeric'
         ]);
 
+        if (property_exists($this, 'tenantCache')) {
+            $this->tenantCache = null;
+        }
         $tenant = $this->getTenant();
+        $code = trim((string) $validated['code']);
+        $duplicate = DB::table('accounts')
+            ->where('tenant_id', $tenant->id)
+            ->where('code', $code)
+            ->exists();
+        if ($duplicate) {
+            return redirect()->route('erp.accounts')
+                ->withInput()
+                ->withErrors(['code' => t('رقم الحساب مستخدم لحساب آخر في نفس المنشأة.')]);
+        }
+
         // Enforce ledger integrity: new accounts always start at 0.000; opening balances must be posted via journal entry.
         DB::table('accounts')->insert([
             'tenant_id' => $tenant->id,
-            'code' => $validated['code'],
-            'name' => $validated['name'],
+            'code' => $code,
+            'name' => trim((string) $validated['name']),
             'type' => $validated['type'],
             'balance' => 0.000,
             'currency' => $tenant->currency,
@@ -244,24 +333,31 @@ trait HasAccountingAndTaxActions
             'type' => 'required|in:asset,liability,equity,revenue,expense',
         ]);
 
+        if (property_exists($this, 'tenantCache')) {
+            $this->tenantCache = null;
+        }
         $tenant = $this->getTenant();
         $account = DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->first();
         if (!$account) {
             return redirect()->route('erp.accounts')->with('error', t('الحساب غير موجود.'));
         }
 
+        $code = trim((string) $validated['code']);
         $duplicate = DB::table('accounts')
             ->where('tenant_id', $tenant->id)
-            ->where('code', $validated['code'])
+            ->where('code', $code)
             ->where('id', '!=', $id)
             ->exists();
         if ($duplicate) {
-            return redirect()->route('erp.accounts')->with('error', t('رقم الحساب مستخدم لحساب آخر في نفس المنشأة.'));
+            return redirect()->route('erp.accounts')
+                ->withInput()
+                ->withErrors(['code' => t('رقم الحساب مستخدم لحساب آخر في نفس المنشأة.')])
+                ->with('error', t('رقم الحساب مستخدم لحساب آخر في نفس المنشأة.'));
         }
 
         DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->update([
-            'code' => $validated['code'],
-            'name' => $validated['name'],
+            'code' => $code,
+            'name' => trim((string) $validated['name']),
             'type' => $validated['type'],
             'updated_at' => now(),
         ]);
@@ -271,6 +367,9 @@ trait HasAccountingAndTaxActions
 
     public function deleteAccount(int $id)
     {
+        if (property_exists($this, 'tenantCache')) {
+            $this->tenantCache = null;
+        }
         $tenant = $this->getTenant();
         $account = DB::table('accounts')->where('tenant_id', $tenant->id)->where('id', $id)->first();
         if (!$account) {
@@ -793,12 +892,21 @@ trait HasAccountingAndTaxActions
     public function journalEditor()
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
         $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->orderBy("code")->get();
         $costCenters = DB::table("cost_centers")->where("tenant_id", $tenantId)->get();
-        $nextEntryNo = DB::table("journal_entries")->where("tenant_id", $tenantId)->count() + 1;
+        $year = (int) date('Y');
+        $seqNext = Schema::hasTable('document_sequences')
+            ? (int) (DB::table('document_sequences')
+                ->where('tenant_id', $tenantId)
+                ->where('doc_type', 'journal')
+                ->where('year', $year)
+                ->value('next_number') ?? 1)
+            : (DB::table("journal_entries")->where("tenant_id", $tenantId)->count() + 1);
+        $nextEntryNo = $seqNext;
+        $nextEntryNoPreview = sprintf('JV-%d-%06d', $year, $seqNext);
 
-        return view("erp.journal_editor", compact("tenant", "accounts", "costCenters", "nextEntryNo"));
+        return view("erp.journal_editor", compact("tenant", "accounts", "costCenters", "nextEntryNo", "nextEntryNoPreview"));
     }
 
     // 2. Dedicated Full-Screen Customer / Supplier Card (بطاقة العميل / المورد)
@@ -1040,121 +1148,32 @@ trait HasAccountingAndTaxActions
     public function reportAging(Request $request)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
-        $type = $request->get('type', 'customer'); // 'customer' or 'supplier'
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
+        $type = $request->get('type', 'customer') === 'supplier' ? 'supplier' : 'customer';
 
-        $contacts = DB::table('contacts')
-            ->where('tenant_id', $tenantId)
-            ->where(function ($q) use ($type) {
-                if ($type === 'customer') {
-                    $q->whereIn('type', ['customer', 'both']);
-                } else {
-                    $q->whereIn('type', ['supplier', 'both']);
-                }
-            })
-            ->get();
-
-        $today = new \DateTime();
-        $agingData = [];
-        $grandTotals = [
-            'current' => 0,
-            'days_30' => 0,
-            'days_60' => 0,
-            'days_90' => 0,
-            'days_120_plus' => 0,
-            'total' => 0
-        ];
-
-        foreach ($contacts as $c) {
-            $invQuery = DB::table('invoices')
-                ->where('tenant_id', $tenantId)
-                ->where('contact_id', $c->id)
-                ->where('status', '!=', 'paid');
-
-            if ($type === 'customer') {
-                $invQuery->where('type', 'sale');
-            } else {
-                $invQuery->where('type', 'purchase');
-            }
-
-            $unpaidInvoices = $invQuery->get();
-
-            $current = 0;
-            $days30 = 0;
-            $days60 = 0;
-            $days90 = 0;
-            $days120 = 0;
-
-            foreach ($unpaidInvoices as $inv) {
-                $invDate = new \DateTime($inv->date);
-                $diffDays = $today->diff($invDate)->days;
-                $amount = (float) $inv->grand_total;
-
-                if ($diffDays <= 30) {
-                    $current += $amount;
-                } elseif ($diffDays <= 60) {
-                    $days30 += $amount;
-                } elseif ($diffDays <= 90) {
-                    $days60 += $amount;
-                } elseif ($diffDays <= 120) {
-                    $days90 += $amount;
-                } else {
-                    $days120 += $amount;
-                }
-            }
-
-            $contactTotal = $current + $days30 + $days60 + $days90 + $days120;
-            // Also take into account the static contact balance if no individual unpaid invoices
-            if ($contactTotal == 0 && (float)$c->balance > 0) {
-                $current = (float)$c->balance;
-                $contactTotal = $current;
-            }
-
-            if ($contactTotal > 0) {
-                $agingData[] = [
-                    'contact' => $c,
-                    'current' => $current,
-                    'days_30' => $days30,
-                    'days_60' => $days60,
-                    'days_90' => $days90,
-                    'days_120_plus' => $days120,
-                    'total' => $contactTotal
-                ];
-
-                $grandTotals['current'] += $current;
-                $grandTotals['days_30'] += $days30;
-                $grandTotals['days_60'] += $days60;
-                $grandTotals['days_90'] += $days90;
-                $grandTotals['days_120_plus'] += $days120;
-                $grandTotals['total'] += $contactTotal;
-            }
-        }
+        $result = \App\Services\Accounting\AgingAndCreditService::buildContactAging($tenantId, $type);
+        $agingData = $result['agingData'];
+        $grandTotals = $result['grandTotals'];
 
         return view('erp.reports.aging', compact('tenant', 'type', 'agingData', 'grandTotals'));
     }
 
 
-    public function reportCustomerStatement()
+    public function reportCustomerStatement(Request $request)
     {
-        $tenant = $this->getTenant();
-        $contacts = DB::table('contacts')->get();
-        return view('erp.reports.customer_statement', compact('tenant', 'contacts'));
+        return app(\App\Http\Controllers\ReportsController::class)->customerStatement($request);
     }
 
 
-    public function reportStockLedger()
+    public function reportStockLedger(Request $request)
     {
-        $tenant = $this->getTenant();
-        $products = DB::table('products')->get();
-        return view('erp.reports.stock_ledger', compact('tenant', 'products'));
+        return app(\App\Http\Controllers\ReportsController::class)->stockLedger($request);
     }
 
 
-    public function reportCheques()
+    public function reportCheques(Request $request)
     {
-        $tenant = $this->getTenant();
-        $cheques = DB::table('voucher_cheques')->get();
-        return view('erp.reports.cheques_report', compact('tenant', 'cheques'));
+        return app(\App\Http\Controllers\ReportsController::class)->cheques($request);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -1173,19 +1192,29 @@ trait HasAccountingAndTaxActions
         // the month it belongs to. Windows: YYYY, YYYY-MM, or all records.
         [$from, $to] = $this->taxPeriodWindow((string) $period);
 
-        $salesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'sale')->whereNull('reversed_at');
-        $purchasesQuery = DB::table('invoices')->where('tenant_id', $tenantId)->where('type', 'purchase')->whereNull('reversed_at');
+        $salesQuery = DB::table('invoices as i')
+            ->leftJoin('contacts as c', 'c.id', '=', 'i.contact_id')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.type', 'sale')
+            ->whereNull('i.reversed_at')
+            ->select('i.*', DB::raw("COALESCE(NULLIF(i.contact_name, ''), c.name) as resolved_contact_name"));
+        $purchasesQuery = DB::table('invoices as i')
+            ->leftJoin('contacts as c', 'c.id', '=', 'i.contact_id')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.type', 'purchase')
+            ->whereNull('i.reversed_at')
+            ->select('i.*', DB::raw("COALESCE(NULLIF(i.contact_name, ''), c.name) as resolved_contact_name"));
 
         if ($period !== 'all' && $from !== null && $to !== null) {
-            $salesQuery->whereBetween('date', [$from, $to]);
-            $purchasesQuery->whereBetween('date', [$from, $to]);
+            $salesQuery->whereBetween('i.date', [$from, $to]);
+            $purchasesQuery->whereBetween('i.date', [$from, $to]);
         } else {
             $from = '1970-01-01';
             $to = date('Y-m-d');
         }
 
-        $salesInvoices = $salesQuery->orderByDesc('id')->get();
-        $purchaseInvoices = $purchasesQuery->orderByDesc('id')->get();
+        $salesInvoices = $salesQuery->orderByDesc('i.id')->get();
+        $purchaseInvoices = $purchasesQuery->orderByDesc('i.id')->get();
 
         // Calculate sales breakdown
         $totalSalesTaxable = $salesInvoices->where('tax_total', '>', 0)->sum('subtotal');
@@ -1206,9 +1235,9 @@ trait HasAccountingAndTaxActions
         $declaration = (new \App\Services\Accounting\TaxDeclarationService())->build($tenantId, (string) $from, (string) $to);
         $salaryTaxWithholding = $declaration['salary_withholding'];
 
-        // JoFotara live stats
-        $jofotaraApprovedCount = $salesInvoices->where('jofotara_status', 'accepted')->count();
-        $jofotaraPendingCount = $salesInvoices->where('jofotara_status', '!=', 'accepted')->count();
+        // JoFotara live stats aligned with JoFotaraController::hub()
+        $jofotaraApprovedCount = $salesInvoices->filter(fn ($inv) => in_array(strtoupper((string) ($inv->jofotara_status ?? '')), ['SUBMITTED', 'ACCEPTED'], true))->count();
+        $jofotaraPendingCount = $salesInvoices->count() - $jofotaraApprovedCount;
 
         return view('erp.taxes', compact(
             'tenant',

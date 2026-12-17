@@ -3,7 +3,11 @@
 @section('title', t('بوابة العميل والمراسلات | وثيق ERP'))
 
 @section('content')
-<div class="space-y-6">
+@php
+    $isEn = app()->getLocale() === 'en';
+    $customerMap = $customers->keyBy('id');
+@endphp
+<div class="space-y-6" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
         <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('بوابة العميل والمراسلات') }}</h2>
         <p class="text-xs text-gray-500">{{ t('روابط موقّعة صالحة لمرة واحدة، وسجل إرسال المستندات إلى العملاء') }}</p>
@@ -20,18 +24,18 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b bg-gray-50 font-bold text-sm text-[#1F2E4A]">{{ t('روابط البوابة') }}</div>
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs">
+                <table class="w-full text-start text-xs">
                     <thead class="bg-[#1F2E4A] text-white">
                         <tr>
-                            <th class="py-2 px-3">{{ t('العميل') }}</th>
-                            <th class="py-2 px-3">{{ t('ينتهي') }}</th>
-                            <th class="py-2 px-3">{{ t('مستخدم') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('العميل') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('ينتهي') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('مستخدم') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($tokens as $token)
                         <tr>
-                            <td class="py-2 px-3 font-bold">{{ $token->customer_id }}</td>
+                            <td class="py-2 px-3 font-bold">{{ $customerMap[$token->customer_id]->name ?? ('#' . $token->customer_id) }}</td>
                             <td class="py-2 px-3 font-mono">{{ $token->expires_at }}</td>
                             <td class="py-2 px-3">{{ $token->used_at ? t('نعم') : t('لا') }}</td>
                         </tr>
@@ -62,19 +66,19 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b bg-gray-50 font-bold text-sm text-[#1F2E4A]">{{ t('سجل إرسال المستندات') }}</div>
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs">
+                <table class="w-full text-start text-xs">
                     <thead class="bg-[#1F2E4A] text-white">
                         <tr>
-                            <th class="py-2 px-3">{{ t('القناة') }}</th>
-                            <th class="py-2 px-3">{{ t('إلى') }}</th>
-                            <th class="py-2 px-3">{{ t('المستند') }}</th>
-                            <th class="py-2 px-3">{{ t('الحالة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('القناة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('إلى') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('المستند') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('الحالة') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         @forelse($deliveries as $delivery)
                         <tr>
-                            <td class="py-2 px-3">{{ $delivery->channel }}</td>
+                            <td class="py-2 px-3">{{ $delivery->channel === 'email' ? t('بريد إلكتروني') : ($delivery->channel === 'whatsapp' ? t('واتساب') : $delivery->channel) }}</td>
                             <td class="py-2 px-3 font-mono">{{ $delivery->to_address }}</td>
                             <td class="py-2 px-3">{{ $delivery->document_type }}#{{ $delivery->document_id }}</td>
                             <td class="py-2 px-3">{{ $delivery->status }}</td>

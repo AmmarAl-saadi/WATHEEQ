@@ -37,6 +37,9 @@
             <a href="{{ route('erp.hr.tax_exempt') }}" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border">
                 {{ t('سند الإعفاءات') }}
             </a>
+            <a href="{{ route('erp.hr.biometric') }}" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                {{ t('ساعة البصمة والحضور') }}
+            </a>
         </div>
     </div>
 
@@ -80,7 +83,7 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('كادر') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <button type="button" onclick="document.getElementById('newEmpModal').classList.remove('hidden')" class="w-full text-right block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <button type="button" onclick="document.getElementById('newEmpModal').classList.remove('hidden')" class="w-full text-start block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• بطاقة الموظف') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('+ جديد') }}</span>
                 </button>
@@ -202,11 +205,11 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('بصمة') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.operations') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.hr.biometric') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• قراءة ساعة البصمة التلقائية') }}</span>
-                    <span class="text-[9px] text-gray-400">{{ t('بصمة') }}</span>
+                    <span class="text-[9px] text-indigo-600 font-bold">{{ t('بصمة') }}</span>
                 </a>
-                <a href="{{ route('erp.operations') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تسجيل حضور وانصراف يدوي') }}</a>
+                <a href="{{ route('erp.hr.biometric') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تسجيل حضور وانصراف يدوي') }}</a>
                 <a href="{{ route('erp.hr.settings') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• معالج التأخير والغياب اليومي') }}</a>
             </div>
         </div>
@@ -220,7 +223,7 @@
             <span class="text-xs text-gray-500 font-mono">{{ $employees->count() }} {{ t('موظف مسجل') }}</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-gray-50 border-b border-gray-200 text-gray-600">
                     <tr>
                         <th class="p-3">#</th>
@@ -229,7 +232,7 @@
                         <th class="p-3">{{ t('القسم') }}</th>
                         <th class="p-3">{{ t('المسمى الوظيفي') }}</th>
                         <th class="p-3">{{ t('إجمالي الراتب (أساسي + بدلات)') }}</th>
-                        <th class="p-3">{{ t('اقتطاع الضمان (7.5%)') }}</th>
+                        <th class="p-3">{{ t('اقتطاع الضمان') }} ({{ rtrim(rtrim(number_format((float) ($sscEmployeeRate ?? 7.5), 2, '.', ''), '0'), '.') }}%)</th>
                         <th class="p-3">{{ t('صافي الراتب المستحق') }}</th>
                         <th class="p-3 text-center">{{ t('إجراءات') }}</th>
                     </tr>
@@ -248,7 +251,8 @@
                                 $incomeTax = (float) ($calcLine['income_tax'] ?? 0);
                                 $net = (float) $calcLine['net'];
                             } elseif (($sscEmployeeRate ?? null) !== null) {
-                                $sscBase = ($sscCeiling ?? 0) > 0 ? min($basic, (float) $sscCeiling) : $basic;
+                                $sscRawBase = ($sscIncludeAllowances ?? false) ? ($basic + $allow) : $basic;
+                                $sscBase = ($sscCeiling ?? 0) > 0 ? min($sscRawBase, (float) $sscCeiling) : $sscRawBase;
                                 $deduction = round($sscBase * ((float) $sscEmployeeRate / 100), 3);
                                 $incomeTax = 0.0;
                                 $net = round($gross - $deduction - $otherDed, 3);
@@ -273,8 +277,9 @@
                             <td class="p-3 font-mono text-red-600 font-semibold">{{ number_format($deduction, 3) }}</td>
                             <td class="p-3 font-mono font-black text-emerald-700" title="{{ t('إجمالي') }} {{ number_format($gross, 3) }} - {{ t('ضمان') }} {{ number_format($deduction, 3) }}{{ $otherDed > 0 ? ' - ' . t('خصومات') . ' ' . number_format($otherDed, 3) : '' }}{{ $incomeTax > 0 ? ' - ' . t('ضريبة') . ' ' . number_format($incomeTax, 3) : '' }}">{{ number_format($net, 3) }}</td>
                             <td class="p-3 text-center">
-                                <div class="flex items-center justify-center gap-2">
+                                <div class="flex items-center justify-center gap-2 flex-wrap">
                                     <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t('🧾 قسيمة راتب') }}</a>
+                                    <a href="{{ route('erp.hr.employee_editor', $emp->id) }}" class="text-emerald-700 hover:underline font-bold text-[11px]">{{ t('تعديل البطاقة') }}</a>
                                     <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">{{ t('تعديل الراتب') }}</a>
                                 </div>
                             </td>
@@ -296,23 +301,30 @@
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة موظف جديد للكادر') }}</h3>
                 <button type="button" onclick="document.getElementById('newEmpModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
             </div>
-            <form method="POST" action="{{ route('erp.hr.store') }}" class="space-y-3">
+            <form method="POST" action="{{ route('erp.hr.store') }}" class="space-y-3 text-xs">
                 @csrf
-                <div>
-                    <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الموظف الرباعي:') }}</label>
-                    <input type="text" name="name" required placeholder="{{ t('الاسم الكامل') }}" class="w-full border rounded px-3 py-1.5 font-bold">
+                <input type="hidden" name="status" value="active">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('الرقم الوظيفي:') }}</label>
+                        <input type="text" name="emp_code" value="{{ old('emp_code', $nextEmpCode ?? 'EMP-101') }}" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الموظف الرباعي:') }}</label>
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="{{ t('الاسم الكامل') }}" class="w-full border rounded px-3 py-1.5 font-bold">
+                    </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرقم الوطني:') }}</label>
-                        <input type="text" name="national_id" required placeholder="{{ t('10 أرقام') }}" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="text" name="national_id" value="{{ old('national_id') }}" placeholder="{{ t('10 أرقام') }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الهاتف:') }}</label>
-                        <input type="text" name="phone" placeholder="079..." class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="text" name="phone" value="{{ old('phone') }}" placeholder="079..." class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('القسم:') }}</label>
                         <select name="department" class="w-full border rounded px-3 py-1.5 font-bold">
@@ -324,17 +336,27 @@
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('المسمى الوظيفي:') }}</label>
-                        <input type="text" name="position" required placeholder="{{ t('محاسب، بائع...') }}" class="w-full border rounded px-3 py-1.5">
+                        <input type="text" name="job_title" value="{{ old('job_title') }}" required placeholder="{{ t('محاسب، بائع...') }}" class="w-full border rounded px-3 py-1.5">
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الراتب الأساسي:') }}</label>
-                        <input type="number" step="0.001" name="salary" required placeholder="700.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <input type="number" step="0.001" min="0" name="basic_salary" value="{{ old('basic_salary') }}" required placeholder="700.000" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ التعيين:') }}</label>
-                        <input type="date" name="hire_date" value="{{ date('Y-m-d') }}" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="date" name="hire_date" value="{{ old('hire_date', date('Y-m-d')) }}" required class="w-full border rounded px-3 py-1.5 font-mono">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('البدلات والعلاوات الشهرية:') }}</label>
+                        <input type="number" step="0.001" min="0" name="allowances" value="{{ old('allowances', '0.000') }}" placeholder="0.000" class="w-full border rounded px-3 py-1.5 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('استقطاعات ثابتة:') }}</label>
+                        <input type="number" step="0.001" min="0" name="deductions" value="{{ old('deductions', '0.000') }}" placeholder="0.000" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t">

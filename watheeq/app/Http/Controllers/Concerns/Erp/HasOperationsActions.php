@@ -6,8 +6,10 @@ use App\Services\Accounting\AccountingException;
 use App\Services\Accounting\Money;
 use App\Services\Operations\OperationalDepthService;
 use App\Support\ErrorSanitizer;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Phase 3 operations desk (FR-C1 … FR-C6). One screen, six gated actions.
@@ -87,53 +89,166 @@ trait HasOperationsActions
     }
 
     /**
-     * CSV import of biometric punches: employee_code,in,out per line. Each valid
-     * row is measured with the same midnight-safe shift arithmetic.
+     * CSV import of attendance: supports BOTH:
+     *  a) Shift pairs: employee_code,in_time,out_time
+     *  b) Biometric punch logs: employee_code,punch_at,direction (in/out/check_in/check_out)
      */
     public function importAttendance(Request $request, OperationalDepthService $service)
     {
         $request->validate([
             'device_name' => 'required|string|max:150',
             'file' => 'required|file|mimes:csv,txt|max:2048',
+        ], [
+            'device_name.required' => t('اسم جهاز البصمة مطلوب.'),
+            'file.required' => t('يرجى اختيار ملف CSV للاستيراد.'),
+            'file.file' => t('الملف المرفق غير صالح.'),
+            'file.mimes' => t('صيغة الملف يجب أن تكون CSV أو TXT.'),
+            'file.max' => t('حجم الملف يجب ألا يتجاوز 2 ميجابايت.'),
         ]);
 
         $tenantId = $this->operationsTenantId();
-        $rows = array_map('str_getcsv', file($request->file('file')->getRealPath()) ?: []);
+        $lines = file($request->file('file')->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        $rows = array_map('str_getcsv', $lines);
+
+        $employees = Schema::hasTable('employees')
+            ? DB::table('employees')->where('tenant_id', $tenantId)->get()
+            : collect();
+        $employeesByCode = [];
+        foreach ($employees as $emp) {
+            $code = mb_strtolower(trim((string) ($emp->emp_code ?? '')));
+            if ($code !== '') {
+                $employeesByCode[$code] = $emp;
+            }
+        }
+        $enforceEmployeeScope = !empty($employeesByCode);
+        $hasBiometricTable = Schema::hasTable('biometric_attendance_logs');
+        $deviceName = trim((string) $request->input('device_name'));
+
         $imported = 0;
         $skipped = 0;
         $errors = [];
         $totalMinutes = 0;
+        $shiftPairCount = 0;
+        $punchesByEmpDate = [];
+        $rowsRead = 0;
 
         foreach ($rows as $i => $row) {
-            if ($i === 0 && isset($row[0]) && stripos((string) $row[0], 'employee') !== false) {
+            $firstCell = trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) ($row[0] ?? '')));
+            if ($i === 0 && (
+                stripos($firstCell, 'employee') !== false
+                || stripos($firstCell, 'emp_code') !== false
+                || stripos($firstCell, 'code') !== false
+                || str_contains($firstCell, 'الموظف')
+            )) {
                 continue;
             }
-            if (count($row) < 3 || trim((string) $row[0]) === '') {
+
+            $rowsRead++;
+            if (count($row) < 3 || $firstCell === '') {
                 $skipped++;
+                $errors[] = 'row ' . ($i + 1) . ': incomplete row';
                 continue;
             }
-            try {
-                $totalMinutes += $service->computeShiftMinutes(trim((string) $row[1]), trim((string) $row[2]));
+
+            $empKey = mb_strtolower($firstCell);
+            $matchedEmp = $employeesByCode[$empKey] ?? null;
+            if ($enforceEmployeeScope && !$matchedEmp) {
+                $skipped++;
+                $errors[] = 'row ' . ($i + 1) . ': unknown or cross-tenant employee_code (' . $firstCell . ')';
+                continue;
+            }
+
+            $col2 = trim((string) $row[1]);
+            $col3 = trim((string) $row[2]);
+            $dirRaw = mb_strtolower($col3);
+            $mappedDirection = match ($dirRaw) {
+                'in', 'check_in', 'checkin', '0', 'دخول' => 'check_in',
+                'out', 'check_out', 'checkout', '1', 'خروج' => 'check_out',
+                'break_in', 'breakin' => 'break_in',
+                'break_out', 'breakout' => 'break_out',
+                default => null,
+            };
+
+            if ($mappedDirection !== null) {
+                try {
+                    $punchAt = Carbon::parse($col2);
+                } catch (\Throwable) {
+                    $skipped++;
+                    $errors[] = 'row ' . ($i + 1) . ': invalid punch_at';
+                    continue;
+                }
+
+                $dateKey = $punchAt->toDateString();
+                $punchesByEmpDate[$empKey . '|' . $dateKey][] = [
+                    'type' => $mappedDirection,
+                    'time' => $punchAt,
+                ];
+
+                if ($hasBiometricTable && $matchedEmp) {
+                    DB::table('biometric_attendance_logs')->insert([
+                        'tenant_id' => $tenantId,
+                        'employee_id' => $matchedEmp->id,
+                        'device_user_id' => $matchedEmp->emp_code ?? ('EMP-' . $matchedEmp->id),
+                        'punch_time' => $punchAt->format('Y-m-d H:i:s'),
+                        'punch_type' => $mappedDirection,
+                        'device_ip' => $deviceName,
+                        'processing_status' => 'processed',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+
                 $imported++;
-            } catch (\Throwable $e) {
-                $skipped++;
-                $errors[] = 'row ' . ($i + 1);
+            } else {
+                try {
+                    $totalMinutes += $service->computeShiftMinutes($col2, $col3);
+                    $shiftPairCount++;
+                    $imported++;
+                } catch (\Throwable) {
+                    $skipped++;
+                    $errors[] = 'row ' . ($i + 1) . ': invalid shift pair';
+                }
             }
         }
 
+        $pairedShiftCount = 0;
+        foreach ($punchesByEmpDate as $punches) {
+            usort($punches, static fn (array $a, array $b) => $a['time']->getTimestamp() <=> $b['time']->getTimestamp());
+            $openIn = null;
+            foreach ($punches as $p) {
+                if ($p['type'] === 'check_in') {
+                    $openIn = $p['time'];
+                } elseif ($p['type'] === 'check_out' && $openIn !== null) {
+                    $totalMinutes += $service->computeShiftMinutes(
+                        $openIn->format('Y-m-d H:i:s'),
+                        $p['time']->format('Y-m-d H:i:s')
+                    );
+                    $pairedShiftCount++;
+                    $openIn = null;
+                }
+            }
+        }
+
+        $divisor = $shiftPairCount + $pairedShiftCount;
+        $avgMinutes = $divisor > 0 ? (int) round($totalMinutes / $divisor) : 0;
+
         DB::table('attendance_imports')->insert([
             'tenant_id' => $tenantId,
-            'device_name' => $request->input('device_name'),
+            'device_name' => $deviceName,
             'file_name' => $request->file('file')->getClientOriginalName(),
-            'rows_read' => count($rows),
+            'rows_read' => $rowsRead,
             'rows_imported' => $imported,
             'rows_skipped' => $skipped,
-            'errors_json' => $errors ? json_encode($errors) : null,
+            'errors_json' => $errors ? json_encode($errors, JSON_UNESCAPED_UNICODE) : null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.operations')->with('success', t('تم استيراد :imported بصمة ومتوسط الدقائق :minutes.', ['imported' => $imported, 'minutes' => $imported ? (int) round($totalMinutes / $imported) : 0]));
+        if ($imported === 0) {
+            return redirect()->route('erp.operations')->with('error', t('لم يتم استيراد أي سجل حضور. تأكد من تطابق رموز الموظفين للمنشأة واستخدام التنسيق (employee_code,in_time,out_time) أو (employee_code,punch_at,direction).'));
+        }
+
+        return redirect()->route('erp.operations')->with('success', t('تم استيراد :imported بصمة ومتوسط الدقائق :minutes.', ['imported' => $imported, 'minutes' => $avgMinutes]));
     }
 
     // FR-C2: asset disposal with gain/loss posting

@@ -52,8 +52,8 @@
 
         <div class="bg-white p-4 rounded-xl border border-[#CED4DA] shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('الرقم الضريبي للمكلف (TIN)') }}</div>
-            <div class="text-lg font-mono font-black text-[#1F2E4A] truncate">{{ $tenant->tax_number ?? '1004829103' }}</div>
-            <div class="text-[11px] text-gray-400 mt-1">{{ t('السجل التجاري:') }} {{ $tenant->commercial_record ?? '29381-CR' }}</div>
+            <div class="text-lg font-mono font-black text-[#1F2E4A] truncate">{{ $tenant->tax_number ?? '—' }}</div>
+            <div class="text-[11px] text-gray-400 mt-1">{{ t('السجل التجاري:') }} {{ $tenant->commercial_register ?? $tenant->commercial_record ?? '—' }}</div>
         </div>
     </div>
 

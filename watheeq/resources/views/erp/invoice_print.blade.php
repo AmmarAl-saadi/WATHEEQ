@@ -13,8 +13,20 @@
     $fmtTaxRate = rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.');
     $companyDisplayName = (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال'));
     $isSmall = !empty($h['small_print_size']);
-    $footerAlignClass = !empty($f['align_center']) ? 'text-center' : (!empty($f['align_left']) ? 'text-left' : 'text-right');
+    $footerAlignClass = !empty($f['align_center']) ? 'text-center' : (!empty($f['align_left']) ? 'text-end' : 'text-start');
     $totalQty = $items->sum('quantity') ?: 1;
+    $isPurchaseDoc = in_array($invoice->type ?? 'sale', ['purchase', 'return_purchase'], true);
+    $paymentLabels = [
+        'cash' => t('نقداً'),
+        'card' => t('بطاقة / فيزا'),
+        'cheque' => t('شيك'),
+        'bank_transfer' => t('تحويل بنكي'),
+        'credit' => t('آجل'),
+    ];
+    $effectivePaymentMethod = (($invoice->settlement_type ?? null) === 'bank_transfer')
+        ? 'bank_transfer'
+        : ($invoice->payment_method ?? 'credit');
+    $paymentMethodLabel = $paymentLabels[$effectivePaymentMethod] ?? t('آجل');
 
     // Column visibility flags (driven 100% by Print Options)
     $showRowNo   = !empty($c['row_number']);
@@ -84,17 +96,17 @@
         <div class="text-[10px] space-y-0.5 border-b border-dashed border-gray-400 pb-2 font-mono">
             <div class="flex justify-between"><span>{{ t('رقم الفاتورة:') }}</span><strong>{{ $invoice->invoice_no }}</strong></div>
             <div class="flex justify-between"><span>{{ t('التاريخ:') }}</span><span>{{ $invoice->date }} {{ now()->format('H:i') }}</span></div>
-            <div class="flex justify-between"><span>{{ t('العميل:') }}</span><span class="font-sans font-bold">{{ $invoice->contact_name }}</span></div>
-            <div class="flex justify-between"><span>{{ t('الدفع:') }}</span><span class="font-sans font-bold">{{ $invoice->payment_method === 'cash' ? t('نقداً') : t('آجل') }}</span></div>
+            <div class="flex justify-between"><span>{{ $isPurchaseDoc ? t('المورد:') : t('العميل:') }}</span><span class="font-sans font-bold">{{ $invoice->contact_name }}</span></div>
+            <div class="flex justify-between"><span>{{ t('الدفع:') }}</span><span class="font-sans font-bold">{{ $paymentMethodLabel }}</span></div>
         </div>
 
-        <table class="w-full text-right text-[10px] border-b border-dashed border-gray-400">
+        <table class="w-full text-start text-[10px] border-b border-dashed border-gray-400">
             <thead>
                 <tr class="border-b border-gray-400 font-black text-gray-900">
                     <th class="py-1">{{ t('الصنف') }}</th>
                     <th class="py-1 text-center">{{ t('ك') }}</th>
-                    <th class="py-1 text-left font-mono">{{ t('السعر') }}</th>
-                    <th class="py-1 text-left font-mono">{{ t('الإجمالي') }}</th>
+                    <th class="py-1 text-end font-mono">{{ t('السعر') }}</th>
+                    <th class="py-1 text-end font-mono">{{ t('الإجمالي') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-dotted divide-gray-300">
@@ -102,15 +114,15 @@
                     <tr>
                         <td class="py-1.5 font-bold text-gray-900">{{ $item->item_name }}</td>
                         <td class="py-1.5 text-center font-mono">{{ rtrim(rtrim(number_format((float) $item->quantity, 3, '.', ''), '0'), '.') }}</td>
-                        <td class="py-1.5 text-left font-mono">{{ number_format($item->unit_price, 3) }}</td>
-                        <td class="py-1.5 text-left font-mono font-bold">{{ number_format($item->total, 3) }}</td>
+                        <td class="py-1.5 text-end font-mono">{{ number_format($item->unit_price, 3) }}</td>
+                        <td class="py-1.5 text-end font-mono font-bold">{{ number_format($item->total, 3) }}</td>
                     </tr>
                 @empty
                     <tr>
                         <td class="py-1.5 font-bold">{{ t('مبيعات عامة') }}</td>
                         <td class="py-1.5 text-center font-mono">1</td>
-                        <td class="py-1.5 text-left font-mono">{{ number_format($invoice->subtotal, 3) }}</td>
-                        <td class="py-1.5 text-left font-mono font-bold">{{ number_format($invoice->grand_total, 3) }}</td>
+                        <td class="py-1.5 text-end font-mono">{{ number_format($invoice->subtotal, 3) }}</td>
+                        <td class="py-1.5 text-end font-mono font-bold">{{ number_format($invoice->grand_total, 3) }}</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -174,7 +186,7 @@
                 </div>
             </div>
 
-            <div class="{{ app()->getLocale() === 'en' ? 'text-right' : 'text-left' }}">
+            <div class="text-end">
                 <span class="px-3 py-1 text-white font-bold rounded text-xs block mb-2 text-center" style="background-color: {{ $accent }}">
                     {{ $invoice->type === 'sale' ? t('فاتورة مبيعات ضريبية') : ($invoice->type === 'purchase' ? t('فاتورة مشتريات وتوريد') : t('إشعار / مردود فاتورة')) }}
                 </span>
@@ -187,7 +199,7 @@
                     @if(!empty($h['time']))
                         <div>{{ t('الوقت:') }} <span class="text-gray-700">{{ now()->format('H:i') }}</span></div>
                     @endif
-                    <div>{{ t('طريقة الدفع:') }} <span class="font-bold text-gray-800">{{ $invoice->payment_method === 'cash' ? t('نقداً') : t('آجل') }}</span></div>
+                    <div>{{ t('طريقة الدفع:') }} <span class="font-bold text-gray-800">{{ $paymentMethodLabel }}</span></div>
                     @if(!empty($h['exchange_rate']))
                         <div>{{ t('العملة:') }} <span class="font-bold text-gray-800">{{ $currency }} (1.0000)</span></div>
                     @endif
@@ -198,13 +210,13 @@
         <!-- Bill To Box (Mandatory Customer/Supplier Identification) -->
         <div class="bg-[#F8F9FA] rounded-xl border border-gray-200 grid {{ $isThermal ? 'grid-cols-1 gap-2 p-3' : 'grid-cols-2 gap-4 p-4' }}">
             <div>
-                <span class="text-gray-500 block text-[10px] font-bold">{{ $invoice->type === 'purchase' ? t('اسم المورد / الطرف الثاني:') : t('اسم العميل / الطرف الثاني:') }}</span>
+                <span class="text-gray-500 block text-[10px] font-bold">{{ $isPurchaseDoc ? t('اسم المورد / الطرف الثاني:') : t('اسم العميل / الطرف الثاني:') }}</span>
                 <span class="font-bold text-sm text-gray-900">{{ $invoice->contact_name }}</span>
                 @if(!empty($contact->code))
-                    <span class="block text-[10px] font-mono text-gray-500">{{ t('رقم العميل:') }} {{ $contact->code }}</span>
+                    <span class="block text-[10px] font-mono text-gray-500">{{ $isPurchaseDoc ? t('رقم المورد:') : t('رقم العميل:') }} {{ $contact->code }}</span>
                 @endif
                 @if(!empty($contact->tax_id))
-                    <span class="block text-[10px] font-mono text-gray-500">{{ t('الرقم الضريبي للعميل:') }} {{ $contact->tax_id }}</span>
+                    <span class="block text-[10px] font-mono text-gray-500">{{ $isPurchaseDoc ? t('الرقم الضريبي للمورد:') : t('الرقم الضريبي للعميل:') }} {{ $contact->tax_id }}</span>
                 @endif
             </div>
             <div>
@@ -217,7 +229,7 @@
 
         <!-- Line Items (Columns controlled by خيارات الطباعة → المحتوى) -->
         <div class="overflow-x-auto">
-            <table class="w-full text-right border">
+            <table class="w-full text-start border">
                 <thead class="{{ $isThermal ? 'bg-gray-100 text-gray-900 font-bold text-[10px] border-t border-b border-gray-400' : 'text-white font-bold text-[11px]' }}" @if(!$isThermal) style="background-color: {{ $accent }}" @endif>
                     <tr>
                         @if($showRowNo)<th class="py-2.5 px-3 text-center w-10">#</th>@endif
@@ -225,11 +237,11 @@
                         @if($showName)<th class="py-2.5 px-3">{{ t('اسم الصنف والمواصفات') }}</th>@endif
                         @if($showUnit)<th class="py-2.5 px-3 text-center w-20">{{ t('الوحدة') }}</th>@endif
                         @if($showQty)<th class="py-2.5 px-3 text-center w-20">{{ t('الكمية') }}</th>@endif
-                        @if($showPrice)<th class="py-2.5 px-3 text-left font-mono w-24">{{ t('السعر الفردي') }}</th>@endif
-                        @if($showDisc)<th class="py-2.5 px-3 text-left font-mono w-20">{{ t('الخصم') }}</th>@endif
-                        @if($showNet)<th class="py-2.5 px-3 text-left font-mono w-24">{{ t('المجموع الصافي') }}</th>@endif
-                        @if($showTax)<th class="py-2.5 px-3 text-left font-mono w-24">{{ t('قيمة الضريبة') }}</th>@endif
-                        @if($showTotal)<th class="py-2.5 px-3 text-left font-mono w-28">{{ t('الإجمالي مع الضريبة') }}</th>@endif
+                        @if($showPrice)<th class="py-2.5 px-3 text-end font-mono w-24">{{ t('السعر الفردي') }}</th>@endif
+                        @if($showDisc)<th class="py-2.5 px-3 text-end font-mono w-20">{{ t('الخصم') }}</th>@endif
+                        @if($showNet)<th class="py-2.5 px-3 text-end font-mono w-24">{{ t('المجموع الصافي') }}</th>@endif
+                        @if($showTax)<th class="py-2.5 px-3 text-end font-mono w-24">{{ t('قيمة الضريبة') }}</th>@endif
+                        @if($showTotal)<th class="py-2.5 px-3 text-end font-mono w-28">{{ t('الإجمالي مع الضريبة') }}</th>@endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
@@ -243,11 +255,11 @@
                             @if($showName)<td class="py-2 px-3 font-bold text-gray-900">{{ $item->item_name }}</td>@endif
                             @if($showUnit)<td class="py-2 px-3 text-center text-gray-600">{{ $item->unit }}</td>@endif
                             @if($showQty)<td class="py-2 px-3 text-center font-mono font-bold">{{ $item->quantity }}</td>@endif
-                            @if($showPrice)<td class="py-2 px-3 text-left font-mono">{{ number_format($item->unit_price, 3) }}</td>@endif
-                            @if($showDisc)<td class="py-2 px-3 text-left font-mono">{{ number_format((float) ($item->discount ?? 0), 3) }}</td>@endif
-                            @if($showNet)<td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($lineNet, 3) }}</td>@endif
-                            @if($showTax)<td class="py-2 px-3 text-left font-mono">{{ number_format((float) ($item->tax ?? 0), 3) }}</td>@endif
-                            @if($showTotal)<td class="py-2 px-3 text-left font-mono font-black" style="color: {{ $accent }}">{{ number_format($item->total, 3) }}</td>@endif
+                            @if($showPrice)<td class="py-2 px-3 text-end font-mono">{{ number_format($item->unit_price, 3) }}</td>@endif
+                            @if($showDisc)<td class="py-2 px-3 text-end font-mono">{{ number_format((float) ($item->discount ?? 0), 3) }}</td>@endif
+                            @if($showNet)<td class="py-2 px-3 text-end font-mono font-bold text-gray-900">{{ number_format($lineNet, 3) }}</td>@endif
+                            @if($showTax)<td class="py-2 px-3 text-end font-mono">{{ number_format((float) ($item->tax ?? 0), 3) }}</td>@endif
+                            @if($showTotal)<td class="py-2 px-3 text-end font-mono font-black" style="color: {{ $accent }}">{{ number_format($item->total, 3) }}</td>@endif
                         </tr>
                     @empty
                         <tr>
@@ -256,11 +268,11 @@
                             @if($showName)<td class="py-2 px-3 font-bold text-gray-900">{{ t('مشتريات وبضائع تجارية معتمدة') }}</td>@endif
                             @if($showUnit)<td class="py-2 px-3 text-center text-gray-600">{{ t('دفعة') }}</td>@endif
                             @if($showQty)<td class="py-2 px-3 text-center font-mono font-bold">1</td>@endif
-                            @if($showPrice)<td class="py-2 px-3 text-left font-mono">{{ number_format($invoice->subtotal, 3) }}</td>@endif
-                            @if($showDisc)<td class="py-2 px-3 text-left font-mono">0.000</td>@endif
-                            @if($showNet)<td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 3) }}</td>@endif
-                            @if($showTax)<td class="py-2 px-3 text-left font-mono">{{ number_format($invoice->tax_total, 3) }}</td>@endif
-                            @if($showTotal)<td class="py-2 px-3 text-left font-mono font-black" style="color: {{ $accent }}">{{ number_format($invoice->grand_total, 3) }}</td>@endif
+                            @if($showPrice)<td class="py-2 px-3 text-end font-mono">{{ number_format($invoice->subtotal, 3) }}</td>@endif
+                            @if($showDisc)<td class="py-2 px-3 text-end font-mono">0.000</td>@endif
+                            @if($showNet)<td class="py-2 px-3 text-end font-mono font-bold text-gray-900">{{ number_format($invoice->subtotal, 3) }}</td>@endif
+                            @if($showTax)<td class="py-2 px-3 text-end font-mono">{{ number_format($invoice->tax_total, 3) }}</td>@endif
+                            @if($showTotal)<td class="py-2 px-3 text-end font-mono font-black" style="color: {{ $accent }}">{{ number_format($invoice->grand_total, 3) }}</td>@endif
                         </tr>
                     @endforelse
                 </tbody>
@@ -331,7 +343,7 @@
                 @endif
                 @if(!empty($f['current_balance']) && $contact)
                     <div class="border-t pt-1.5 flex justify-between text-[11px] text-gray-600">
-                        <span>{{ t('الرصيد الحالي للعميل:') }}</span>
+                        <span>{{ $isPurchaseDoc ? t('الرصيد الحالي للمورد:') : t('الرصيد الحالي للعميل:') }}</span>
                         <span class="font-mono font-bold text-gray-900">{{ number_format((float) $contact->balance, 3) }} {{ $currency }}</span>
                     </div>
                 @endif

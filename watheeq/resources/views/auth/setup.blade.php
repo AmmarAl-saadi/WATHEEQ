@@ -1,16 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+@php $loc = app()->getLocale() === 'en' ? 'en' : 'ar'; @endphp
+<html lang="{{ $loc }}" dir="{{ $loc === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t('تهيئة وتفعيل النظام لأول مرة | وثيق ERP') }}</title>
-    
-    <!-- Professional Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="/js/tailwind.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -22,8 +18,8 @@
                         borderColor: '#CED4DA'
                     },
                     fontFamily: {
-                        sans: ['Almarai', 'sans-serif'],
-                        mono: ['Plus Jakarta Sans', 'monospace']
+                        sans: ['Almarai', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
                     }
                 }
             }
@@ -35,12 +31,13 @@
             word-spacing: normal !important;
         }
         body {
-            font-family: 'Almarai', sans-serif;
+            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif;
             background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #F8F9FA 55%, #EDF2F7 100%);
             min-height: 100vh;
         }
         .font-num {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif;
+            font-variant-numeric: tabular-nums;
         }
     </style>
 </head>

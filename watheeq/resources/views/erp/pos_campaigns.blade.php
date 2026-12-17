@@ -1,21 +1,21 @@
 @extends('layouts.app')
 
-@section('title', 'حملات نقاط البيع والخصومات | وثيق POS')
+@section('title', t('حملات نقاط البيع والخصومات | وثيق POS'))
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 min-w-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
-    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-            <div class="flex items-center gap-2">
+    <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('نقاط البيع') }}</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('إدارة الحملات والعروض') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('الحملات الترويجية، برامج النقاط والخصومات') }}</h1>
             <p class="text-xs text-gray-500">{{ t('إدارة عروض الشراء، مضاعفة نقاط ولاء العملاء، وخصومات البطاقات الائتمانية') }}</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <button onclick="document.getElementById('newCampaignModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('+ إطلاق حملة ترويجية جديدة') }}
             </button>
@@ -54,7 +54,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead>
                     <tr class="bg-gray-100/80 text-gray-600 border-b border-gray-200 font-bold">
                         <th class="py-3 px-4">{{ t('اسم الحملة / العرض') }}</th>
@@ -121,8 +121,8 @@
 </div>
 
 <!-- Modal: New Campaign -->
-<div id="newCampaignModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200">
+<div id="newCampaignModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3 mb-4">
             <h3 class="text-base font-black text-gray-800">{{ t('إطلاق حملة ترويجية جديدة لنقاط البيع') }}</h3>
             <button onclick="document.getElementById('newCampaignModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-sm">{{ t('إغلاق [x]') }}</button>
@@ -135,7 +135,7 @@
                 <input type="text" name="title" required placeholder="{{ t('مثال: خصم الأعياد الوطني 15%') }}" class="w-full border rounded-lg p-2">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('نوع الحملة') }}</label>
                     <select name="type" class="w-full border rounded-lg p-2 font-bold">
@@ -151,7 +151,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('مضاعف النقاط') }}</label>
                     <input type="number" name="points_multiplier" value="1" min="1" required class="w-full border rounded-lg p-2 font-mono">

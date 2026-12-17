@@ -5,10 +5,8 @@ namespace App\Http\Controllers\Concerns\Erp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use App\Services\JoFotaraService;
-use App\Services\Accounting\PostingService;
-use App\Services\Accounting\JournalService;
-use App\Services\Accounting\DocumentNumberService;
+use App\Services\Accounting\Money;
+use App\Services\Accounting\InventoryService;
 use App\Services\Accounting\AccountingException;
 use App\Support\ErrorSanitizer;
 
@@ -30,6 +28,7 @@ trait HasHrAndPayrollActions
             ? (float) $payrollSettings['ssc_employee_rate']
             : null;
         $sscCeiling = (float) ($payrollSettings['ssc_ceiling'] ?? 0);
+        $sscIncludeAllowances = !empty($payrollSettings['ssc_include_allowances']);
         $employeeSscShare = $companySscShare = $totalSscLiability = null;
         $payrollByEmployee = [];
         if ($sscConfigured && $totalEmployees > 0) {
@@ -47,10 +46,17 @@ trait HasHrAndPayrollActions
             }
         }
 
+        $seq = $employees->count() + 101;
+        $existingCodes = $employees->pluck('emp_code')->map(static fn ($c) => mb_strtolower((string) $c))->all();
+        do {
+            $nextEmpCode = 'EMP-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+            $seq++;
+        } while (in_array(mb_strtolower($nextEmpCode), $existingCodes, true));
+
         return view('erp.hr', compact(
             'tenant', 'employees', 'totalPayroll', 'totalEmployees',
             'employeeSscShare', 'companySscShare', 'totalSscLiability', 'sscConfigured',
-            'payrollByEmployee', 'sscEmployeeRate', 'sscCeiling'
+            'payrollByEmployee', 'sscEmployeeRate', 'sscCeiling', 'sscIncludeAllowances', 'nextEmpCode'
         ));
     }
 
@@ -80,8 +86,48 @@ trait HasHrAndPayrollActions
 
         $rules = \App\Services\Accounting\PayrollRules::history($tid);
         $activeRule = \App\Services\Accounting\PayrollRules::effectiveFor($tid, $month);
+        $sscIncludeAllowances = !empty($settings['ssc_include_allowances']);
 
-        return view('erp.hr.payroll', compact('tenant', 'month', 'settings', 'preview', 'previewError', 'runs', 'runLines', 'rules', 'activeRule'));
+        $taxBracketsPrefExists = Schema::hasTable('system_preferences')
+            && DB::table('system_preferences')->where('tenant_id', $tid)->where('key', 'income_tax_brackets')->exists();
+        $taxExemptionPrefExists = Schema::hasTable('system_preferences')
+            && DB::table('system_preferences')->where('tenant_id', $tid)->where('key', 'income_tax_monthly_exemption')->exists();
+        $taxConfigSaved = $taxBracketsPrefExists && $taxExemptionPrefExists && !empty($settings['income_tax_brackets']);
+
+        $monthStart = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) ? $month . '-01' : date('Y-m-01');
+        $monthEnd = date('Y-m-t', strtotime($monthStart));
+        $monthEmployeeVouchers = Schema::hasTable('employee_vouchers')
+            ? DB::table('employee_vouchers')
+                ->where('tenant_id', $tid)
+                ->whereBetween('voucher_date', [$monthStart, $monthEnd])
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $targetYear = (int) substr($monthStart, 0, 4);
+        $rawExemptions = Schema::hasTable('system_preferences')
+            ? json_decode((string) InventoryService::pref('hr_tax_exemptions', '[]', $tid), true)
+            : [];
+        $empTaxExemptions = [];
+        if (is_array($rawExemptions)) {
+            foreach ($rawExemptions as $ex) {
+                if (!is_array($ex)) {
+                    continue;
+                }
+                $exYear = isset($ex['year']) && is_numeric($ex['year'])
+                    ? (int) $ex['year']
+                    : (!empty($ex['voucher_date']) ? (int) substr((string) $ex['voucher_date'], 0, 4) : $targetYear);
+                if ($exYear === $targetYear && !empty($ex['employee_id'])) {
+                    $empTaxExemptions[] = $ex;
+                }
+            }
+        }
+
+        return view('erp.hr.payroll', compact(
+            'tenant', 'month', 'settings', 'preview', 'previewError', 'runs', 'runLines',
+            'rules', 'activeRule', 'sscIncludeAllowances', 'taxConfigSaved',
+            'monthEmployeeVouchers', 'empTaxExemptions'
+        ));
     }
 
 
@@ -93,13 +139,27 @@ trait HasHrAndPayrollActions
             'ssc_ceiling' => 'nullable|numeric|min:0',
             'income_tax_monthly_exemption' => 'nullable|numeric|min:0',
             'income_tax_brackets' => 'nullable|json',
+        ], [
+            'ssc_employee_rate.required' => t('نسبة الضمان الاجتماعي للموظف مطلوبة.'),
+            'ssc_employee_rate.numeric' => t('نسبة الضمان الاجتماعي للموظف يجب أن تكون رقماً.'),
+            'ssc_employer_rate.required' => t('نسبة الضمان الاجتماعي للمنشأة مطلوبة.'),
+            'ssc_employer_rate.numeric' => t('نسبة الضمان الاجتماعي للمنشأة يجب أن تكون رقماً.'),
+            'ssc_ceiling.numeric' => t('سقف الراتب الخاضع للضمان يجب أن يكون رقماً.'),
+            'income_tax_monthly_exemption.numeric' => t('الإعفاء الشهري لضريبة الدخل يجب أن يكون رقماً.'),
+            'income_tax_brackets.json' => t('صيغة شرائح ضريبة الدخل غير صالحة.'),
         ]);
         $tenant = $this->getTenant();
-        foreach ([
-            'ssc_employee_rate' => $v['ssc_employee_rate'], 'ssc_employer_rate' => $v['ssc_employer_rate'],
-            'ssc_ceiling' => $v['ssc_ceiling'] ?? 0, 'income_tax_monthly_exemption' => $v['income_tax_monthly_exemption'] ?? 0,
+        $prefs = [
+            'ssc_employee_rate' => $v['ssc_employee_rate'],
+            'ssc_employer_rate' => $v['ssc_employer_rate'],
+            'ssc_ceiling' => $v['ssc_ceiling'] ?? 0,
+            'income_tax_monthly_exemption' => $v['income_tax_monthly_exemption'] ?? 0,
             'income_tax_brackets' => $v['income_tax_brackets'] ?? '[]',
-        ] as $k => $val) {
+        ];
+        if ($request->has('ssc_include_allowances') || $request->has('ssc_include_allowances_present')) {
+            $prefs['ssc_include_allowances'] = $request->boolean('ssc_include_allowances') ? '1' : '0';
+        }
+        foreach ($prefs as $k => $val) {
             DB::table('system_preferences')->updateOrInsert(
                 ['tenant_id' => $tenant->id, 'key' => $k],
                 ['value' => (string) $val, 'updated_at' => now(), 'created_at' => now()]
@@ -119,6 +179,14 @@ trait HasHrAndPayrollActions
             'ssc_cap' => 'nullable|numeric|min:0',
             'effective_from' => 'required|date',
             'effective_to' => 'nullable|date|after_or_equal:effective_from',
+        ], [
+            'rule_name.required' => t('اسم القاعدة القانونية مطلوب.'),
+            'employee_ssc_pct.required' => t('نسبة الضمان الاجتماعي للموظف مطلوبة.'),
+            'employer_ssc_pct.required' => t('نسبة الضمان الاجتماعي للمنشأة مطلوبة.'),
+            'effective_from.required' => t('تاريخ بداية سريان القاعدة مطلوب.'),
+            'effective_from.date' => t('تاريخ بداية سريان القاعدة غير صالح.'),
+            'effective_to.date' => t('تاريخ انتهاء القاعدة غير صالح.'),
+            'effective_to.after_or_equal' => t('تاريخ انتهاء القاعدة لا يمكن أن يسبق تاريخ بدايتها.'),
         ]);
 
         try {
@@ -135,7 +203,12 @@ trait HasHrAndPayrollActions
 
     public function runPayrollExecution(Request $request, \App\Services\Accounting\PayrollService $payroll)
     {
-        $validated = $request->validate(['payroll_date' => 'required|date']);
+        $validated = $request->validate([
+            'payroll_date' => 'required|date',
+        ], [
+            'payroll_date.required' => t('تاريخ مسير الرواتب مطلوب.'),
+            'payroll_date.date' => t('تاريخ مسير الرواتب غير صالح.'),
+        ]);
         try {
             $runId = $payroll->post((int) $this->getTenant()->id, $validated['payroll_date']);
         } catch (AccountingException $e) {
@@ -162,11 +235,28 @@ trait HasHrAndPayrollActions
             'deductions' => 'nullable|numeric|min:0',
             'hire_date' => 'required|date',
             'status' => 'required|in:active,on_leave,terminated'
+        ], [
+            'emp_code.required' => t('الرقم الوظيفي مطلوب.'),
+            'name.required' => t('اسم الموظف الرباعي مطلوب.'),
+            'job_title.required' => t('المسمى الوظيفي مطلوب.'),
+            'department.required' => t('القسم مطلوب.'),
+            'basic_salary.required' => t('الراتب الأساسي مطلوب.'),
+            'basic_salary.numeric' => t('الراتب الأساسي يجب أن يكون رقماً.'),
+            'basic_salary.min' => t('الراتب الأساسي يجب أن لا يقل عن صفر.'),
+            'allowances.numeric' => t('البدلات يجب أن تكون رقماً.'),
+            'allowances.min' => t('البدلات يجب أن لا تقل عن صفر.'),
+            'deductions.numeric' => t('الاستقطاعات يجب أن تكون رقماً.'),
+            'deductions.min' => t('الاستقطاعات يجب أن لا تقل عن صفر.'),
+            'hire_date.required' => t('تاريخ التعيين مطلوب.'),
+            'hire_date.date' => t('تاريخ التعيين غير صالح.'),
+            'status.required' => t('حالة الموظف مطلوبة.'),
+            'status.in' => t('حالة الموظف غير صالحة.'),
         ]);
 
-        $allowances = $validated['allowances'] ?? 0;
-        $deductions = $validated['deductions'] ?? 0;
-        $netSalary = ($validated['basic_salary'] + $allowances) - $deductions;
+        $basicSalary = Money::round((float) $validated['basic_salary']);
+        $allowances = Money::round((float) ($validated['allowances'] ?? 0));
+        $deductions = Money::round((float) ($validated['deductions'] ?? 0));
+        $netSalary = max(0.0, Money::round(($basicSalary + $allowances) - $deductions));
 
         DB::table('employees')->insert([
             'tenant_id' => (int) $this->getTenant()->id,
@@ -176,7 +266,7 @@ trait HasHrAndPayrollActions
             'department' => $validated['department'],
             'national_id' => $validated['national_id'] ?? null,
             'phone' => $validated['phone'] ?? null,
-            'basic_salary' => $validated['basic_salary'],
+            'basic_salary' => $basicSalary,
             'allowances' => $allowances,
             'deductions' => $deductions,
             'net_salary' => $netSalary,
@@ -225,6 +315,14 @@ trait HasHrAndPayrollActions
             'sales_commission' => 'nullable|numeric|min:0',
             'department' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:500'
+        ], [
+            'voucher_no.required' => t('رقم السند مطلوب.'),
+            'date.required' => t('تاريخ السند مطلوب.'),
+            'date.date' => t('تاريخ السند غير صالح.'),
+            'employee_name.required' => t('يرجى اختيار الموظف.'),
+            'monthly_salary.required' => t('الراتب الشهري مطلوب.'),
+            'monthly_salary.numeric' => t('الراتب الشهري يجب أن يكون رقماً.'),
+            'monthly_salary.min' => t('الراتب الشهري يجب أن لا يقل عن صفر.'),
         ]);
 
         $employee = DB::table('employees')
@@ -330,25 +428,53 @@ trait HasHrAndPayrollActions
             'hourly_rate' => 'nullable|numeric|min:0',
             'overtime_hourly_rate' => 'nullable|numeric|min:0',
             'sales_commission_pct' => 'nullable|numeric|min:0|max:100',
+        ], [
+            'emp_code.required' => t('الرقم الوظيفي مطلوب.'),
+            'name.required' => t('اسم الموظف الرباعي مطلوب.'),
+            'job_title.required' => t('المسمى الوظيفي مطلوب.'),
+            'basic_salary.required' => t('الراتب الأساسي مطلوب.'),
+            'basic_salary.numeric' => t('الراتب الأساسي يجب أن يكون رقماً.'),
+            'basic_salary.min' => t('الراتب الأساسي يجب أن لا يقل عن صفر.'),
+            'allowances.numeric' => t('البدلات يجب أن تكون رقماً.'),
+            'allowances.min' => t('البدلات يجب أن لا تقل عن صفر.'),
+            'deductions.numeric' => t('الاستقطاعات يجب أن تكون رقماً.'),
+            'deductions.min' => t('الاستقطاعات يجب أن لا تقل عن صفر.'),
+            'email.email' => t('صيغة البريد الإلكتروني غير صحيحة.'),
         ]);
 
         unset($validated['id']);
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $existing = $request->filled('id')
+            ? DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $request->id)->first()
+            : null;
+        if ($request->filled('id') && !$existing) {
+            abort(403, t('الموظف غير موجود في هذه المنشأة.'));
+        }
+
         // hire_date is NOT NULL and the card offers it as optional, so default it.
-        $validated['hire_date'] = $validated['hire_date'] ?? now()->toDateString();
-        $validated['net_salary'] = ($validated['basic_salary'] ?? 0)
-            + ($validated['allowances'] ?? 0)
-            - ($validated['deductions'] ?? 0);
+        $validated['hire_date'] = $validated['hire_date'] ?? ($existing->hire_date ?? now()->toDateString());
+        $validated['basic_salary'] = Money::round((float) $validated['basic_salary']);
+        $validated['allowances'] = array_key_exists('allowances', $validated) && $validated['allowances'] !== null
+            ? Money::round((float) $validated['allowances'])
+            : Money::round((float) ($existing->allowances ?? 0));
+        $validated['deductions'] = array_key_exists('deductions', $validated) && $validated['deductions'] !== null
+            ? Money::round((float) $validated['deductions'])
+            : Money::round((float) ($existing->deductions ?? 0));
+        foreach (['daily_salary', 'hourly_rate', 'overtime_hourly_rate'] as $moneyCol) {
+            if (array_key_exists($moneyCol, $validated) && $validated[$moneyCol] !== null) {
+                $validated[$moneyCol] = Money::round((float) $validated[$moneyCol]);
+            }
+        }
+        $validated['net_salary'] = max(0.0, Money::round(
+            $validated['basic_salary'] + $validated['allowances'] - $validated['deductions']
+        ));
         $validated['updated_at'] = now();
 
-        $tenantId = (int) ($this->getTenant()->id ?? 1);
-        if ($request->filled('id')) {
-            $updated = DB::table('employees')
+        if ($existing) {
+            DB::table('employees')
                 ->where('tenant_id', $tenantId)
-                ->where('id', (int) $request->id)
+                ->where('id', $existing->id)
                 ->update($validated);
-            if ($updated === 0 && !DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $request->id)->exists()) {
-                abort(403, t('الموظف غير موجود في هذه المنشأة.'));
-            }
             $msg = t('تم تحديث بيانات بطاقة الموظف بنجاح!');
         } else {
             $validated['tenant_id'] = $tenantId;
@@ -367,8 +493,13 @@ trait HasHrAndPayrollActions
         $tenant = $this->getTenant();
         $tenantId = (int) ($tenant->id ?? 1);
         $settings = DB::table('hr_settings')->where('tenant_id', $tenantId)->first();
+        $sscIncludeAllowances = in_array(
+            strtolower((string) InventoryService::pref('ssc_include_allowances', '0', $tenantId)),
+            ['1', 'true', 'yes', 'on'],
+            true
+        );
 
-        return view('erp.hr.settings', compact('tenant', 'settings'));
+        return view('erp.hr.settings', compact('tenant', 'settings', 'sscIncludeAllowances'));
     }
 
 
@@ -391,6 +522,18 @@ trait HasHrAndPayrollActions
             $data['tenant_id'] = $tenantId;
             $data['created_at'] = now();
             DB::table('hr_settings')->insert($data);
+        }
+
+        if (($request->has('ssc_include_allowances') || $request->has('ssc_include_allowances_present'))
+            && Schema::hasTable('system_preferences')) {
+            DB::table('system_preferences')->updateOrInsert(
+                ['tenant_id' => $tenantId, 'key' => 'ssc_include_allowances'],
+                [
+                    'value' => $request->boolean('ssc_include_allowances') ? '1' : '0',
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
         }
 
         return redirect()->route('erp.hr.settings')->with('success', t('تم تحديث معايير وخصائص ضبط الدوام والإجازات بنجاح!'));
@@ -424,6 +567,13 @@ trait HasHrAndPayrollActions
             'employee_name' => 'required|string',
             'status' => 'required|string',
             'notes' => 'nullable|string'
+        ], [
+            'termination_no.required' => t('رقم السند مطلوب.'),
+            'termination_date.required' => t('تاريخ إنهاء الخدمة مطلوب.'),
+            'termination_date.date' => t('تاريخ إنهاء الخدمة غير صالح.'),
+            'employee_id.required' => t('يرجى اختيار الموظف.'),
+            'employee_name.required' => t('اسم الموظف مطلوب.'),
+            'status.required' => t('حالة الإنهاء مطلوبة.'),
         ]);
 
         $emp = DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $validated['employee_id'])->first();
@@ -470,17 +620,23 @@ trait HasHrAndPayrollActions
     public function biometricAttendance()
     {
         $tenant = $this->getTenant();
-        $punches = DB::table('biometric_attendance_logs')
-            ->where('biometric_attendance_logs.tenant_id', $tenant->id)
-            ->leftJoin('employees', 'biometric_attendance_logs.employee_id', '=', 'employees.id')
-            ->select('biometric_attendance_logs.*', 'employees.name as employee_name')
-            ->orderBy('biometric_attendance_logs.id', 'desc')
-            ->limit(50)
-            ->get();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $punches = Schema::hasTable('biometric_attendance_logs')
+            ? DB::table('biometric_attendance_logs')
+                ->where('biometric_attendance_logs.tenant_id', $tenantId)
+                ->leftJoin('employees', function ($join) use ($tenantId) {
+                    $join->on('biometric_attendance_logs.employee_id', '=', 'employees.id')
+                        ->where('employees.tenant_id', '=', $tenantId);
+                })
+                ->select('biometric_attendance_logs.*', 'employees.name as employee_name', 'employees.emp_code')
+                ->orderBy('biometric_attendance_logs.id', 'desc')
+                ->limit(100)
+                ->get()
+            : collect();
 
-        $employees = DB::table('employees')->where('tenant_id', $tenant->id)->orderBy('name')->get();
+        $employees = DB::table('employees')->where('tenant_id', $tenantId)->orderBy('name')->get();
 
-        return view('erp.hr.biometric', compact('punches', 'employees'));
+        return view('erp.hr.biometric', compact('tenant', 'punches', 'employees'));
     }
 
 

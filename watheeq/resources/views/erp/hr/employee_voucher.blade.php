@@ -43,7 +43,7 @@
                 </a>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-sm font-black text-gray-800">{{ $currentTitle }}</span>
+                <span class="text-sm font-black text-gray-800">{{ t($currentTitle) }}</span>
                 <span class="bg-emerald-600 text-white text-[11px] px-2 py-0.5 rounded font-black">{{ t('جديد') }}</span>
             </div>
         </div>
@@ -77,15 +77,12 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('الموظف:') }}</label>
-                        <div class="relative w-full flex">
-                            <select name="employee_id" id="employee_select" onchange="updateEmpName(this)" required class="w-full border border-gray-300 rounded-r px-2 py-1 font-bold text-gray-900 bg-yellow-50">
-                                <option value="">{{ t('-- اختر موظف --') }}</option>
-                                @foreach($employees as $emp)
-                                    <option value="{{ $emp->id }}" data-name="{{ $emp->name }}">{{ $emp->emp_code }} - {{ $emp->name }}</option>
-                                @endforeach
-                            </select>
-                            <button type="button" class="bg-gray-200 hover:bg-gray-300 px-2 rounded-l border border-r-0 border-gray-300">🔍</button>
-                        </div>
+                        <select name="employee_id" id="employee_select" onchange="updateEmpName(this)" required class="w-full border border-gray-300 rounded px-2 py-1 font-bold text-gray-900 bg-yellow-50">
+                            <option value="">{{ t('-- اختر موظف --') }}</option>
+                            @foreach($employees as $emp)
+                                <option value="{{ $emp->id }}" data-name="{{ $emp->name }}">{{ $emp->emp_code }} - {{ $emp->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <input type="hidden" name="employee_name" id="employee_name_hidden">
                     <div class="flex items-center gap-2">
@@ -105,21 +102,21 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('المبلغ:') }}</label>
-                        <input type="number" step="0.001" name="amount" id="amount" value="0.00" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-black text-gray-900 bg-yellow-50 text-left">
+                        <input type="number" step="0.001" min="0.001" name="amount" id="amount" value="0.000" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-black text-gray-900 bg-yellow-50 text-end">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('العملة:') }}</label>
                         <div class="flex w-full">
-                            <select name="currency_code" id="currency_code" onchange="calcVoucherTotal()" class="w-1/2 border border-gray-300 rounded-r px-2 py-1 font-bold">
+                            <select name="currency_code" id="currency_code" onchange="calcVoucherTotal()" class="w-1/2 border border-gray-300 rounded-s px-2 py-1 font-bold">
                                 <option value="JOD" data-rate="1.000">JOD</option>
                                 <option value="USD" data-rate="0.709">USD</option>
                             </select>
-                            <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" value="1.000" oninput="calcVoucherTotal()" class="w-1/2 border border-r-0 border-gray-300 rounded-l px-2 py-1 text-center bg-gray-50">
+                            <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" value="1.000" oninput="calcVoucherTotal()" class="w-1/2 border border-s-0 border-gray-300 rounded-e px-2 py-1 text-center bg-gray-50 font-mono">
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('بالرئيسية:') }}</label>
-                        <input type="text" id="amount_base_currency" readonly class="w-full bg-gray-100 border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-700 text-left">
+                        <input type="text" id="amount_base_currency" readonly class="w-full bg-gray-100 border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-700 text-end">
                     </div>
                 </div>
 
@@ -142,6 +139,11 @@
             </div>
         </div>
 
+        <!-- Accounting & Payroll Relationship Notice -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900">
+            {{ t('ترحّل سندات الموظفين (سلف، مكافآت، دفعات) قيودها المحاسبية مباشرة عند حفظها ولا تُكرر داخل قيد مسير الرواتب؛ البدلات والاقتطاعات الشهرية الثابتة تُضبط من بطاقة الموظف.') }}
+        </div>
+
         <!-- Quick Switcher to Other HR Vouchers -->
         <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between flex-wrap gap-2">
             <span class="font-bold text-gray-700">{{ t('التنقل السريع بين سندات الموارد البشرية:') }}</span>
@@ -157,6 +159,52 @@
             </div>
         </div>
     </form>
+
+    @php
+        $recentVouchers = \Illuminate\Support\Facades\Schema::hasTable('employee_vouchers')
+            ? \Illuminate\Support\Facades\DB::table('employee_vouchers')
+                ->where('tenant_id', (int) ($tenant->id ?? 1))
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+            : collect();
+    @endphp
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="p-3 border-b border-gray-200 bg-[#F8F9FA] flex justify-between items-center">
+            <h3 class="font-black text-gray-900 text-sm">{{ t('سجل سندات الموظفين المسجلة') }}</h3>
+            <span class="text-xs text-gray-500 font-mono">{{ $recentVouchers->count() }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-start text-xs">
+                <thead class="bg-gray-50 border-b text-gray-700 font-bold">
+                    <tr>
+                        <th class="p-2.5">{{ t('رقم السند') }}</th>
+                        <th class="p-2.5">{{ t('التاريخ') }}</th>
+                        <th class="p-2.5">{{ t('الموظف') }}</th>
+                        <th class="p-2.5">{{ t('نوع السند') }}</th>
+                        <th class="p-2.5">{{ t('المبلغ بالرئيسية') }}</th>
+                        <th class="p-2.5">{{ t('ملاحظات') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($recentVouchers as $rv)
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $rv->voucher_no }}</td>
+                            <td class="p-2.5 font-mono">{{ $rv->voucher_date }}</td>
+                            <td class="p-2.5 font-bold">{{ $rv->employee_name }}</td>
+                            <td class="p-2.5">{{ t($voucherTitles[$rv->voucher_type] ?? $rv->voucher_type) }}</td>
+                            <td class="p-2.5 font-mono font-bold text-emerald-700">{{ number_format((float) ($rv->amount_base_currency ?? $rv->amount), 3) }}</td>
+                            <td class="p-2.5 text-gray-600">{{ $rv->notes ?? '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="p-5 text-center text-gray-400">{{ t('لا توجد سندات موظفين مسجلة حالياً.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <script>

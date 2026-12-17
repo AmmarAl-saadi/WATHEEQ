@@ -44,19 +44,19 @@
         <!-- Master Document Header Meta Box -->
         <div class="bg-[#F8F9FA] p-3 rounded-xl border border-gray-200 shadow-sm space-y-2">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('رقم السند:') }}</span>
-                    <input type="text" name="voucher_no" value="VCH-PAY-{{ sprintf('%04d', $nextVoucherNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-20 shrink-0 font-bold text-gray-600 text-end">{{ t('رقم السند:') }}</span>
+                    <input type="text" name="voucher_no" value="VCH-PAY-{{ sprintf('%04d', $nextVoucherNo) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
                 </div>
 
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">{{ t('تاريخه:') }}</span>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('تاريخه:') }}</span>
+                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
                 </div>
 
-                <div class="md:col-span-6 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('حساب الصرف:') }}</span>
-                    <div class="flex-1 flex gap-1">
+                <div class="md:col-span-6 flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
+                    <span class="w-20 shrink-0 font-bold text-gray-600 text-end">{{ t('حساب الصرف:') }}</span>
+                    <div class="flex-1 min-w-0 flex gap-1 w-full">
                         @php
                             $baseCurr = $tenant->currency ?? 'JOD';
                             $payAccounts = ($accounts ?? collect())->filter(fn ($a) => in_array($a->type ?? '', ['expense', 'liability'], true) && ($a->code ?? '') !== '501')->sortBy('code');
@@ -64,14 +64,14 @@
                                 $payAccounts = ($accounts ?? collect())->sortBy('code');
                             }
                         @endphp
-                        <select name="expense_account" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
+                        <select name="expense_account" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                             @forelse($payAccounts as $pa)
                                 <option value="[{{ $pa->code }}] {{ $pa->name }}">[{{ $pa->code }}] {{ $pa->name }}</option>
                             @empty
                                 <option value="مصروفات عمومية وإدارية">{{ t('مصروفات عمومية وإدارية') }}</option>
                             @endforelse
                         </select>
-                        <a href="{{ route('erp.accounts') }}" target="_blank" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 border rounded font-bold text-gray-700">{{ t('الدليل') }}</a>
+                        <a href="{{ route('erp.accounts') }}" target="_blank" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 border rounded font-bold text-gray-700 shrink-0">{{ t('الدليل') }}</a>
                     </div>
                 </div>
             </div>
@@ -144,7 +144,7 @@
                 </button>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-right border-collapse">
+                <table class="w-full text-start border-collapse">
                     <thead class="bg-gray-100 text-gray-700 border-b border-gray-300 text-[11px]">
                         <tr>
                             <th class="p-2 border-l w-8 text-center">#</th>
@@ -182,7 +182,7 @@
                 <span class="text-[10px] text-gray-300">{{ t('تحويل شيك عميل لمورد') }}</span>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-right border-collapse">
+                <table class="w-full text-start border-collapse">
                     <thead class="bg-gray-100 text-gray-700 border-b border-gray-300 text-[11px]">
                         <tr>
                             <th class="p-2 border-l w-8 text-center">#</th>

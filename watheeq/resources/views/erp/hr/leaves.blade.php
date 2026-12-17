@@ -31,7 +31,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-xs text-start border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th class="p-2.5">{{ t('الموظف') }}</th>

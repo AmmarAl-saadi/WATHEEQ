@@ -3,6 +3,21 @@
 @section('title', 'بطاقة الموظف | وثيق HR | وثيق ERP')
 
 @section('content')
+@php
+    $fmt3 = static fn ($val): string => number_format((float) ($val ?? 0), 3, '.', '');
+    $curDept = old('department', $employee->department ?? 'المالية والإدارة');
+    $curGender = old('gender', $employee->gender ?? 'male');
+    $curMarital = old('marital_status', $employee->marital_status ?? 'single');
+    $curStatus = old('status', $employee->status ?? 'active');
+    $curResident = (string) old('is_resident', isset($employee->is_resident) ? (int) $employee->is_resident : 1);
+    $curWorkNature = old('work_nature', $employee->work_nature ?? 'مندوب');
+    $curCurrency = old('currency_code', $employee->currency_code ?? ($tenant->currency ?? 'JOD'));
+    $curPaymentMethod = old('payment_method', $employee->payment_method ?? 'نقدي');
+    $basicVal = old('basic_salary', $fmt3($employee->basic_salary ?? 0));
+    $allowVal = old('allowances', $fmt3($employee->allowances ?? 0));
+    $deductVal = old('deductions', $fmt3($employee->deductions ?? 0));
+    $netVal = number_format(max(0, (float) $basicVal + (float) $allowVal - (float) $deductVal), 3, '.', '');
+@endphp
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.hr.employee_editor.store') }}" id="employeeForm">
@@ -10,7 +25,7 @@
         <input type="hidden" name="id" value="{{ $employee->id ?? '' }}">
 
         <!-- Top Navigation & Action Ribbon -->
-        <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ') }}
@@ -25,53 +40,33 @@
                     {{ t('مرفقات') }}
                 </a>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-gray-500 font-semibold">{{ t('شاشة بطاقة الموظف المعتمدة') }}</span>
                 <span class="bg-[#1F2E4A] text-white text-[11px] px-2.5 py-0.5 rounded font-black">{{ t('وثيق HR') }}</span>
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold">
-                {{ session('success') }}
-            </div>
-        @endif
-
         <!-- Card Header Info (الرقم، الاسم، اسم الحساب) -->
-        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center mt-3">
             <div class="md:col-span-2 flex items-center gap-1.5">
                 <label class="text-gray-600 font-bold whitespace-nowrap">{{ t('الرقم:') }}</label>
-                <input type="text" name="emp_code" value="{{ $employee->emp_code ?? ($nextCode ?? '1') }}" required class="w-full bg-gray-50 border border-gray-300 rounded px-2.5 py-1 text-center font-bold text-gray-800 focus:bg-white focus:border-[#1F2E4A] outline-none">
+                <input type="text" name="emp_code" value="{{ old('emp_code', $employee->emp_code ?? ($nextCode ?? '1')) }}" required class="w-full min-w-0 bg-gray-50 border border-gray-300 rounded px-2.5 py-1 text-center font-bold text-gray-800 focus:bg-white focus:border-[#1F2E4A] outline-none">
             </div>
             <div class="md:col-span-5 flex items-center gap-1.5">
                 <label class="text-gray-600 font-bold whitespace-nowrap">{{ t('الاسم:') }}</label>
-                <input type="text" name="name" value="{{ $employee->name ?? '' }}" placeholder="{{ t('اسم الموظف الرباعي') }}" required class="w-full bg-yellow-50 border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-900 focus:bg-white focus:border-[#1F2E4A] outline-none">
+                <input type="text" name="name" value="{{ old('name', $employee->name ?? '') }}" placeholder="{{ t('اسم الموظف الرباعي') }}" required class="w-full min-w-0 bg-yellow-50 border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-900 focus:bg-white focus:border-[#1F2E4A] outline-none">
             </div>
             <div class="md:col-span-5 flex items-center gap-1.5">
                 <label class="text-gray-600 font-bold whitespace-nowrap">{{ t('اسم الحساب:') }}</label>
-                <div class="relative w-full flex">
-                    <input type="text" name="account_name" value="{{ $employee->account_name ?? '0' }}" class="w-full bg-gray-50 border border-gray-300 rounded-r px-2.5 py-1 text-gray-800 outline-none">
-                    <button type="button" class="bg-gray-200 hover:bg-gray-300 px-2.5 rounded-l border border-r-0 border-gray-300 text-gray-600">🔍</button>
-                </div>
+                <input type="text" name="account_name" value="{{ old('account_name', $employee->account_name ?? 'رواتب مستحقة') }}" class="w-full min-w-0 bg-gray-50 border border-gray-300 rounded px-2.5 py-1 text-gray-800 outline-none">
             </div>
         </div>
 
-        <!-- 12-Tab Header Ribbon (Hesabate Tabs) -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="flex items-center gap-0.5 overflow-x-auto border-b border-gray-200 bg-gray-50 p-1 text-[11px] font-bold">
-                <button type="button" onclick="switchTab('personal')" id="tab-btn-personal" class="tab-btn px-3 py-1.5 rounded-t text-white bg-[#1F2E4A]">{{ t('المعلومات الشخصية') }}</button>
-                <button type="button" onclick="switchTab('financial')" id="tab-btn-financial" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('معلومات مالية') }}</button>
-                <button type="button" onclick="switchTab('attendance')" id="tab-btn-attendance" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('ضبط الدوام') }}</button>
-                <button type="button" onclick="switchTab('deductions')" id="tab-btn-deductions" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('الإقتطاعات') }}</button>
-                <button type="button" onclick="switchTab('discounts')" id="tab-btn-discounts" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('الخصومات') }}</button>
-                <button type="button" onclick="switchTab('bonuses')" id="tab-btn-bonuses" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('المكافآت') }}</button>
-                <button type="button" onclick="switchTab('family')" id="tab-btn-family" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('الزوج/ة-الأطفال') }}</button>
-                <button type="button" onclick="switchTab('contracts')" id="tab-btn-contracts" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('عقود العمل') }}</button>
-                <button type="button" onclick="switchTab('assets')" id="tab-btn-assets" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('العهدة الشخصية') }}</button>
-                <button type="button" onclick="switchTab('evaluations')" id="tab-btn-evaluations" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('التقييمات') }}</button>
-                <button type="button" onclick="switchTab('penalties')" id="tab-btn-penalties" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('الجزاءات-المخالفات') }}</button>
-                <button type="button" onclick="switchTab('insurance')" id="tab-btn-insurance" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('التأمين') }}</button>
-                <button type="button" onclick="switchTab('alerts')" id="tab-btn-alerts" class="tab-btn px-3 py-1.5 rounded-t text-gray-600 hover:bg-gray-200">{{ t('تنبيهات') }}</button>
+        <!-- Tabs -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mt-3">
+            <div class="flex items-center gap-1 overflow-x-auto border-b border-gray-200 bg-gray-50 p-1.5 text-[11px] font-bold">
+                <button type="button" onclick="switchTab('personal')" id="tab-btn-personal" class="tab-btn px-3 py-1.5 rounded text-white bg-[#1F2E4A] whitespace-nowrap">{{ t('المعلومات الشخصية') }}</button>
+                <button type="button" onclick="switchTab('financial')" id="tab-btn-financial" class="tab-btn px-3 py-1.5 rounded text-gray-600 hover:bg-gray-200 whitespace-nowrap">{{ t('معلومات مالية') }}</button>
             </div>
 
             <!-- Tab 1: المعلومات الشخصية -->
@@ -81,28 +76,26 @@
                     <div class="space-y-2">
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الهوية / الرقم الوطني:') }}</label>
-                            <input type="text" name="national_id" value="{{ $employee->national_id ?? '' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="national_id" value="{{ old('national_id', $employee->national_id ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('تاريخ الميلاد:') }}</label>
-                            <input type="date" name="birth_date" value="{{ $employee->birth_date ?? '1990-01-01' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="date" name="birth_date" value="{{ old('birth_date', $employee->birth_date ?? '1990-01-01') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الضمان الاجتماعي:') }}</label>
-                            <input type="text" name="social_security_no" value="{{ $employee->social_security_no ?? '' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="social_security_no" value="{{ old('social_security_no', $employee->social_security_no ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('المسمى الوظيفي:') }}</label>
-                            <input type="text" name="job_title" value="{{ $employee->job_title ?? '' }}" required class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="job_title" value="{{ old('job_title', $employee->job_title ?? '') }}" required class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('القسم:') }}</label>
                             <select name="department" class="w-full border border-gray-300 rounded px-2 py-1">
-                                <option value="المالية والإدارة">{{ t('المالية والإدارة') }}</option>
-                                <option value="المبيعات">{{ t('المبيعات') }}</option>
-                                <option value="المستودعات">{{ t('المستودعات') }}</option>
-                                <option value="الإنتاج">{{ t('الإنتاج') }}</option>
-                                <option value="خدمة العملاء">{{ t('خدمة العملاء') }}</option>
+                                @foreach(['المالية والإدارة' => 'المالية والإدارة', 'المبيعات' => 'المبيعات', 'المستودعات' => 'المستودعات', 'الإنتاج' => 'الإنتاج', 'خدمة العملاء' => 'خدمة العملاء', 'الإدارة العامة' => 'الإدارة العامة', 'المالية والمحاسبة' => 'المالية والمحاسبة', 'المبيعات والتسويق' => 'المبيعات والتسويق', 'المستودعات واللوجستيات' => 'المستودعات واللوجستيات'] as $deptVal => $deptLabel)
+                                    <option value="{{ $deptVal }}" {{ $curDept === $deptVal ? 'selected' : '' }}>{{ t($deptLabel) }}</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -113,31 +106,31 @@
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الجنس:') }}</label>
                             <div class="flex items-center gap-4 py-1">
                                 <label class="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="gender" value="male" checked> {{ t('ذكر') }}
+                                    <input type="radio" name="gender" value="male" {{ $curGender === 'male' ? 'checked' : '' }}> {{ t('ذكر') }}
                                 </label>
                                 <label class="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="gender" value="female"> {{ t('أنثى') }}
+                                    <input type="radio" name="gender" value="female" {{ $curGender === 'female' ? 'checked' : '' }}> {{ t('أنثى') }}
                                 </label>
                             </div>
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('بدأ العمل من تاريخ:') }}</label>
-                            <input type="date" name="hire_date" value="{{ $employee->hire_date ?? date('Y-m-d') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="date" name="hire_date" value="{{ old('hire_date', $employee->hire_date ?? date('Y-m-d')) }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('البريد الإلكتروني:') }}</label>
-                            <input type="email" name="email" value="{{ $employee->email ?? '' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="email" name="email" value="{{ old('email', $employee->email ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('المدينة:') }}</label>
-                            <input type="text" name="city" value="{{ $employee->city ?? 'عمان' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="city" value="{{ old('city', $employee->city ?? 'عمان') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الحالة:') }}</label>
                             <select name="status" class="w-full border border-gray-300 rounded px-2 py-1 font-bold text-emerald-700">
-                                <option value="active">{{ t('فعال') }}</option>
-                                <option value="on_leave">{{ t('إجازة') }}</option>
-                                <option value="terminated">{{ t('إنهاء خدمة') }}</option>
+                                <option value="active" {{ $curStatus === 'active' ? 'selected' : '' }}>{{ t('فعال') }}</option>
+                                <option value="on_leave" {{ $curStatus === 'on_leave' ? 'selected' : '' }}>{{ t('إجازة') }}</option>
+                                <option value="terminated" {{ $curStatus === 'terminated' ? 'selected' : '' }}>{{ t('إنهاء خدمة') }}</option>
                             </select>
                         </div>
                     </div>
@@ -148,60 +141,55 @@
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الحالة الاجتماعية:') }}</label>
                             <div class="flex items-center gap-4 py-1">
                                 <label class="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="marital_status" value="single" checked> {{ t('أعزب') }}
+                                    <input type="radio" name="marital_status" value="single" {{ $curMarital === 'single' ? 'checked' : '' }}> {{ t('أعزب') }}
                                 </label>
                                 <label class="flex items-center gap-1 cursor-pointer">
-                                    <input type="radio" name="marital_status" value="married"> {{ t('متزوج') }}
+                                    <input type="radio" name="marital_status" value="married" {{ $curMarital === 'married' ? 'checked' : '' }}> {{ t('متزوج') }}
                                 </label>
                             </div>
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الجنسية:') }}</label>
-                            <input type="text" name="nationality" value="{{ $employee->nationality ?? 'أردني' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="nationality" value="{{ old('nationality', $employee->nationality ?? 'أردني') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('مقيم / غير مقيم (ضريبياً):') }}</label>
                             <select name="is_resident" class="w-full border border-gray-300 rounded px-2 py-1">
-                                <option value="1">{{ t('مقيم (خاضع للإعفاءات الأردنية 9,000 د.أ)') }}</option>
-                                <option value="0">{{ t('غير مقيم') }}</option>
+                                <option value="1" {{ $curResident === '1' ? 'selected' : '' }}>{{ t('مقيم (خاضع للإعفاءات الأردنية 9,000 د.أ)') }}</option>
+                                <option value="0" {{ $curResident === '0' ? 'selected' : '' }}>{{ t('غير مقيم') }}</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('طبيعة العمل:') }}</label>
                             <select name="work_nature" class="w-full border border-gray-300 rounded px-2 py-1">
-                                <option value="مندوب">{{ t('مندوب') }}</option>
-                                <option value="إداري">{{ t('إداري') }}</option>
-                                <option value="فني">{{ t('فني') }}</option>
-                                <option value="محاسب">{{ t('محاسب') }}</option>
-                                <option value="عامل">{{ t('عامل') }}</option>
+                                @foreach(['مندوب', 'إداري', 'فني', 'محاسب', 'عامل'] as $wn)
+                                    <option value="{{ $wn }}" {{ $curWorkNature === $wn ? 'selected' : '' }}>{{ t($wn) }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الموبايل:') }}</label>
-                            <input type="text" name="mobile" value="{{ $employee->mobile ?? '' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="mobile" value="{{ old('mobile', $employee->mobile ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                     </div>
 
-                    <!-- Column 4 (Photo & Extra notes) -->
+                    <!-- Column 4 (Notes & Quick Links) -->
                     <div class="space-y-2 flex flex-col items-center justify-start border border-gray-100 rounded-xl p-3 bg-gray-50/50">
-                        <div class="w-32 h-36 bg-gray-200 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center text-gray-400">
-                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        <div class="w-28 h-28 bg-gray-200 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center text-gray-400">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                             <span class="text-[10px] mt-1 font-semibold">{{ t('صورة الموظف') }}</span>
                         </div>
-                        <button type="button" class="px-4 py-1 bg-white hover:bg-gray-100 border border-gray-300 rounded font-bold text-gray-700 shadow-sm transition">
-                            {{ t('استعراض...') }}
-                        </button>
                         <div class="w-full mt-2">
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('ملاحظات عامة:') }}</label>
-                            <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ $employee->notes ?? '' }}</textarea>
+                            <textarea name="notes" rows="4" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ old('notes', $employee->notes ?? '') }}</textarea>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Tab 2: معلومات مالية (Hesabate Financial Info) -->
+            <!-- Tab 2: معلومات مالية (3-Decimal JOD Precision + Allowances & Deductions) -->
             <div id="tab-financial" class="tab-pane hidden p-4 space-y-4">
-                <div class="flex items-center justify-between pb-2 border-b border-gray-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-200">
                     <span class="font-bold text-gray-800">{{ t('بيانات الأجور والرواتب والعمولات والضمان') }}</span>
                     <button type="button" onclick="calcDailySalary()" class="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded font-bold hover:bg-blue-100">
                         {{ t('احتساب الراتب اليومي تلقائياً (÷ 30.4375)') }}
@@ -213,24 +201,43 @@
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الراتب الشهري الأساسي:') }}</label>
                             <div class="flex">
-                                <input type="number" step="0.001" name="basic_salary" id="basic_salary" value="{{ $employee->basic_salary ?? '0' }}" required class="w-full border border-gray-300 rounded-r px-2.5 py-1 font-bold text-gray-900 bg-yellow-50 focus:bg-white">
-                                <select name="currency_code" class="bg-gray-100 border border-l-0 border-gray-300 rounded-l px-2 font-bold text-gray-700">
-                                    <option value="JOD">JOD</option>
-                                    <option value="USD">USD</option>
+                                <input type="number" step="0.001" min="0" name="basic_salary" id="basic_salary" value="{{ $basicVal }}" oninput="recalcEmpNet()" required class="w-full border border-gray-300 rounded-s px-2.5 py-1 font-mono font-bold text-gray-900 bg-yellow-50 focus:bg-white">
+                                <select name="currency_code" class="bg-gray-100 border border-s-0 border-gray-300 rounded-e px-2 font-bold text-gray-700">
+                                    <option value="JOD" {{ $curCurrency === 'JOD' ? 'selected' : '' }}>JOD</option>
+                                    <option value="USD" {{ $curCurrency === 'USD' ? 'selected' : '' }}>USD</option>
                                 </select>
                             </div>
                         </div>
                         <div>
+                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('البدلات والعلاوات الشهرية:') }}</label>
+                            <input type="number" step="0.001" min="0" name="allowances" id="allowances" value="{{ $allowVal }}" oninput="recalcEmpNet()" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-emerald-800 bg-emerald-50/40">
+                        </div>
+                        <div>
+                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('استقطاعات ثابتة:') }}</label>
+                            <input type="number" step="0.001" min="0" name="deductions" id="deductions" value="{{ $deductVal }}" oninput="recalcEmpNet()" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-rose-800 bg-rose-50/40">
+                        </div>
+                        <div>
+                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('صافي الراتب الأساسي (قبل الضمان والضريبة):') }}</label>
+                            <input type="text" id="net_preview" value="{{ $netVal }}" readonly class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-black text-[#1F2E4A] bg-gray-100">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('الراتب اليومي:') }}</label>
-                            <input type="number" step="0.001" name="daily_salary" id="daily_salary" value="{{ $employee->daily_salary ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
+                            <input type="number" step="0.001" min="0" name="daily_salary" id="daily_salary" value="{{ old('daily_salary', $fmt3($employee->daily_salary ?? 0)) }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono bg-gray-50">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('راتب الساعة:') }}</label>
-                            <input type="number" step="0.001" name="hourly_rate" id="hourly_rate" value="{{ $employee->hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1 bg-gray-50">
+                            <input type="number" step="0.001" min="0" name="hourly_rate" id="hourly_rate" value="{{ old('hourly_rate', $fmt3($employee->hourly_rate ?? 0)) }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono bg-gray-50">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('راتب الساعة إضافي:') }}</label>
-                            <input type="number" step="0.001" name="overtime_hourly_rate" id="overtime_hourly_rate" value="{{ $employee->overtime_hourly_rate ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="number" step="0.001" min="0" name="overtime_hourly_rate" id="overtime_hourly_rate" value="{{ old('overtime_hourly_rate', $fmt3($employee->overtime_hourly_rate ?? 0)) }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('نسبة عمولة المبيعات %:') }}</label>
+                            <input type="number" step="0.1" min="0" max="100" name="sales_commission_pct" value="{{ old('sales_commission_pct', number_format((float) ($employee->sales_commission_pct ?? 0), 1, '.', '')) }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                     </div>
 
@@ -238,35 +245,28 @@
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('طريقة الدفع:') }}</label>
                             <select name="payment_method" class="w-full border border-gray-300 rounded px-2 py-1">
-                                <option value="نقدي">{{ t('نقدي') }}</option>
-                                <option value="شيك">{{ t('شيك') }}</option>
-                                <option value="تحويل بنكي">{{ t('تحويل بنكي') }}</option>
+                                <option value="نقدي" {{ $curPaymentMethod === 'نقدي' ? 'selected' : '' }}>{{ t('نقدي') }}</option>
+                                <option value="شيك" {{ $curPaymentMethod === 'شيك' ? 'selected' : '' }}>{{ t('شيك') }}</option>
+                                <option value="تحويل بنكي" {{ $curPaymentMethod === 'تحويل بنكي' ? 'selected' : '' }}>{{ t('تحويل بنكي') }}</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('البنك المحول إليه:') }}</label>
-                            <input type="text" name="bank_name" value="{{ $employee->bank_name ?? '' }}" placeholder="{{ t('مثل: البنك العربي، بنك الإسكان') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="bank_name" value="{{ old('bank_name', $employee->bank_name ?? '') }}" placeholder="{{ t('مثل: البنك العربي، بنك الإسكان') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الحساب / IBAN:') }}</label>
-                            <input type="text" name="bank_account_no" value="{{ $employee->bank_account_no ?? '' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                            <input type="text" name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
-                        <div>
-                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('نسبة عمولة المبيعات %:') }}</label>
-                            <input type="number" step="0.1" name="sales_commission_pct" value="{{ $employee->sales_commission_pct ?? '0' }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
-                        </div>
-                    </div>
-
-                    <div class="space-y-2 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100">
-                        <span class="font-bold text-emerald-900 block border-b border-emerald-200 pb-1">{{ t('الضمان الاجتماعي وضريبة الدخل الأردنية') }}</span>
-                        <div class="text-[11px] space-y-1 text-gray-700 pt-1">
+                        <div class="space-y-1.5 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-[11px] text-gray-700">
+                            <span class="font-bold text-emerald-900 block border-b border-emerald-200 pb-1">{{ t('الضمان الاجتماعي وضريبة الدخل الأردنية') }}</span>
                             <div class="flex justify-between">
                                 <span>{{ t('اقتطاع الموظف للضمان:') }}</span>
-                                <span class="font-bold text-gray-900">7.5%</span>
+                                <span class="font-bold text-gray-900 font-mono">7.5%</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>{{ t('مساهمة المنشأة في الضمان:') }}</span>
-                                <span class="font-bold text-emerald-700">14.25%</span>
+                                <span class="font-bold text-emerald-700 font-mono">14.25%</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>{{ t('الإعفاء السنوي للأردني المقيم:') }}</span>
@@ -275,80 +275,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Tab 3: الإقتطاعات والخصومات -->
-            <div id="tab-deductions" class="tab-pane hidden p-4 space-y-3">
-                <table class="w-full border-collapse border border-gray-200 text-right">
-                    <thead>
-                        <tr class="bg-gray-100 text-gray-700 font-bold">
-                            <th class="p-2 border border-gray-200">{{ t('النوع') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('القيمة') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('نسبة %') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('خاضع لضريبة الدخل') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('تاريخ الاستحقاق') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('ملاحظات') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="p-2 border border-gray-200"><input type="text" value="ضمان اجتماعي 7.5%" class="w-full bg-transparent border-0 outline-none"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" step="0.001" value="0.00" class="w-24 text-center border rounded px-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" step="0.1" value="7.5" class="w-16 text-center border rounded px-1"></td>
-                            <td class="p-2 border border-gray-200 text-center"><input type="checkbox" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="date" value="{{ date('Y-m-d') }}" class="border rounded px-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="{{ t('اقتطاع إلزامي') }}" class="w-full border rounded px-1"></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Tab 4: العهدة الشخصية (Personal Assets) -->
-            <div id="tab-assets" class="tab-pane hidden p-4 space-y-3">
-                <table class="w-full border-collapse border border-gray-200 text-right">
-                    <thead>
-                        <tr class="bg-gray-100 text-gray-700 font-bold">
-                            <th class="p-2 border border-gray-200">{{ t('العهدة / الأصل المسلم') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('العدد') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('الرقم التسلسلي / الموديل') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('ملاحظات والتسليم') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="{{ t('لابتوب عمل / جهاز POS / سيارة') }}" class="w-full border rounded px-2 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" value="1" class="w-16 text-center border rounded px-1 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="S/N" class="w-full border rounded px-2 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="{{ t('بحالة ممتازة') }}" class="w-full border rounded px-2 py-1"></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Tab 5: التأمين الصحي -->
-            <div id="tab-insurance" class="tab-pane hidden p-4 space-y-3">
-                <table class="w-full border-collapse border border-gray-200 text-right">
-                    <thead>
-                        <tr class="bg-gray-100 text-gray-700 font-bold">
-                            <th class="p-2 border border-gray-200">{{ t('شركة التأمين') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('من تاريخ') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('إلى تاريخ') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('رقم البطاقة') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('عدد الزوجات') }}</th>
-                            <th class="p-2 border border-gray-200">{{ t('عدد الأولاد') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="{{ t('اسم شركة التأمين') }}" class="w-full border rounded px-2 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="date" value="{{ date('Y-m-d') }}" class="border rounded px-1 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="date" value="{{ date('Y-m-d', strtotime('+1 year')) }}" class="border rounded px-1 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="text" placeholder="000-000" class="w-full border rounded px-2 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" value="0" class="w-16 text-center border rounded px-1 py-1"></td>
-                            <td class="p-2 border border-gray-200"><input type="number" value="0" class="w-16 text-center border rounded px-1 py-1"></td>
-                        </tr>
-                    </tbody>
-                </table>
             </div>
         </div>
     </form>
@@ -364,19 +290,29 @@ function switchTab(tabId) {
 
     const activePane = document.getElementById('tab-' + tabId);
     const activeBtn = document.getElementById('tab-btn-' + tabId);
-    if(activePane) activePane.classList.remove('hidden');
-    if(activeBtn) {
+    if (activePane) activePane.classList.remove('hidden');
+    if (activeBtn) {
         activeBtn.classList.add('bg-[#1F2E4A]', 'text-white');
         activeBtn.classList.remove('text-gray-600');
     }
 }
 
+function recalcEmpNet() {
+    const basic = parseFloat(document.getElementById('basic_salary')?.value || '0') || 0;
+    const allow = parseFloat(document.getElementById('allowances')?.value || '0') || 0;
+    const ded = parseFloat(document.getElementById('deductions')?.value || '0') || 0;
+    const netEl = document.getElementById('net_preview');
+    if (netEl) {
+        netEl.value = Math.max(0, basic + allow - ded).toFixed(3);
+    }
+}
+
 function calcDailySalary() {
     const basic = parseFloat(document.getElementById('basic_salary').value) || 0;
-    const daysInMonth = 30.4375; // Payroll standard (Jordanian labour law)
-    const daily = basic > 0 ? (basic / daysInMonth).toFixed(3) : 0;
-    const hourly = daily > 0 ? (daily / 8).toFixed(3) : 0;
-    const overtime = hourly > 0 ? (hourly * 1.25).toFixed(3) : 0;
+    const daysInMonth = 30.4375;
+    const daily = basic > 0 ? (basic / daysInMonth).toFixed(3) : '0.000';
+    const hourly = daily > 0 ? (parseFloat(daily) / 8).toFixed(3) : '0.000';
+    const overtime = hourly > 0 ? (parseFloat(hourly) * 1.25).toFixed(3) : '0.000';
 
     document.getElementById('daily_salary').value = daily;
     document.getElementById('hourly_rate').value = hourly;

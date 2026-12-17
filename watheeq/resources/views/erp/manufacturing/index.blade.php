@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'التصنيع وقوائم المواد (BOM) | وثيق ERP')
+@section('title', t('التصنيع وقوائم المواد (BOM) | وثيق ERP'))
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
@@ -44,15 +44,16 @@
 
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
-                        <th class="p-3">{{ t('كود BOM') }}</th>
-                        <th class="p-3">{{ t('المنتج التام') }}</th>
-                        <th class="p-3 text-left">{{ t('الكمية') }}</th>
-                        <th class="p-3 text-left">{{ t('تكلفة المواد') }}</th>
-                        <th class="p-3 text-left">{{ t('تكلفة العمالة') }}</th>
-                        <th class="p-3 text-left">{{ t('التكلفة الإجمالية') }}</th>
+                        <th class="p-3 text-start">{{ t('كود BOM') }}</th>
+                        <th class="p-3 text-start">{{ t('المنتج التام') }}</th>
+                        <th class="p-3 text-end">{{ t('الكمية') }}</th>
+                        <th class="p-3 text-end">{{ t('تكلفة المواد') }}</th>
+                        <th class="p-3 text-end">{{ t('تكلفة العمالة') }}</th>
+                        <th class="p-3 text-end">{{ t('التكلفة الإجمالية') }}</th>
+                        <th class="p-3 text-center">{{ t('طباعة') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -60,13 +61,18 @@
                         <tr class="hover:bg-gray-50">
                             <td class="p-3 font-mono font-bold text-[#1F2E4A]">{{ $bom->bom_code }}</td>
                             <td class="p-3 font-bold text-gray-900">{{ $bom->product_name }}</td>
-                            <td class="p-3 font-mono text-left">{{ number_format($bom->quantity_produced, 3) }}</td>
-                            <td class="p-3 font-mono text-left">{{ number_format($bom->material_cost, 3) }}</td>
-                            <td class="p-3 font-mono text-left">{{ number_format($bom->labor_cost, 3) }}</td>
-                            <td class="p-3 font-mono font-black text-left text-emerald-700">{{ number_format($bom->material_cost + $bom->labor_cost, 3) }}</td>
+                            <td class="p-3 font-mono text-end">{{ number_format($bom->quantity_produced, 3) }}</td>
+                            <td class="p-3 font-mono text-end">{{ number_format($bom->material_cost, 3) }}</td>
+                            <td class="p-3 font-mono text-end">{{ number_format($bom->labor_cost, 3) }}</td>
+                            <td class="p-3 font-mono font-black text-end text-emerald-700">{{ number_format($bom->material_cost + $bom->labor_cost, 3) }}</td>
+                            <td class="p-3 text-center">
+                                <a href="{{ route('erp.manufacturing.bom.print', ['id' => $bom->id]) }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded font-bold border transition">
+                                    {{ t('طباعة') }}
+                                </a>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="p-6 text-center text-gray-400">{{ t('لا توجد أوامر إنتاج مسجلة.') }}</td></tr>
+                        <tr><td colspan="7" class="p-6 text-center text-gray-400">{{ t('لا توجد أوامر إنتاج مسجلة.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

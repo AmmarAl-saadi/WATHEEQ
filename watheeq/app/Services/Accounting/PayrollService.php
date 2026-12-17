@@ -3,6 +3,7 @@
 namespace App\Services\Accounting;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Monthly payroll: preview (no writes) -> post (run + lines + one balanced journal + audit row).
@@ -33,6 +34,7 @@ class PayrollService
             'ssc_employee_rate' => InventoryService::pref('ssc_employee_rate', null, $tenantId),
             'ssc_employer_rate' => InventoryService::pref('ssc_employer_rate', null, $tenantId),
             'ssc_ceiling' => (float) InventoryService::pref('ssc_ceiling', 0, $tenantId),
+            'ssc_include_allowances' => in_array(strtolower((string) InventoryService::pref('ssc_include_allowances', '0', $tenantId)), ['1', 'true', 'yes', 'on'], true),
             'income_tax_monthly_exemption' => (float) InventoryService::pref('income_tax_monthly_exemption', 0, $tenantId),
             'income_tax_brackets' => is_array($brackets) ? $brackets : [],
         ];
@@ -61,6 +63,8 @@ class PayrollService
 
         // §09-02: statutory rules effective for THIS month, falling back to preferences.
         $s = PayrollRules::settingsFor($tenantId, $month);
+        $includeAllowances = !empty($s['ssc_include_allowances']);
+        $empExemptions = $this->employeeTaxExemptionsByMonth($tenantId, $month);
         $employees = DB::table('employees')->where('tenant_id', $tenantId)->where('status', 'active')->orderBy('id')->get();
         if ($employees->isEmpty()) {
             throw new AccountingException(t('لا يوجد موظفون نشطون في كشف الرواتب.'));
@@ -79,10 +83,13 @@ class PayrollService
                 throw new AccountingException(t('بيانات الموظف :code (:name) غير صحيحة: الصافي المسجل أكبر من الإجمالي.', ['code' => $e->emp_code, 'name' => $e->name]));
             }
 
-            $base = $s['ssc_ceiling'] > 0 ? min($basic, Money::toFils($s['ssc_ceiling'])) : $basic;
+            $sscSubject = $includeAllowances ? ($basic + $allow) : $basic;
+            $base = $s['ssc_ceiling'] > 0 ? min($sscSubject, Money::toFils($s['ssc_ceiling'])) : $sscSubject;
             $sscEe = (int) round($base * ((float) $s['ssc_employee_rate']) / 100);
             $sscEr = (int) round($base * ((float) $s['ssc_employer_rate']) / 100);
-            $tax = $this->incomeTax(max(0, $gross - $sscEe - Money::toFils($s['income_tax_monthly_exemption'])), $s['income_tax_brackets']);
+            $empExemptionFils = $empExemptions[(int) $e->id] ?? 0;
+            $taxableFils = max(0, $gross - $sscEe - Money::toFils($s['income_tax_monthly_exemption']) - $empExemptionFils);
+            $tax = $this->incomeTax($taxableFils, $s['income_tax_brackets']);
             $net = $gross - $sscEe - $tax - $other;
 
             if ($net < 0) {
@@ -175,5 +182,54 @@ class PayrollService
         }
 
         return (int) round($tax);
+    }
+
+    /**
+     * Monthly tax exemptions (annual_amount / 12 in fils) from hr_tax_exemptions for the target year.
+     *
+     * @return array<int, int>
+     */
+    private function employeeTaxExemptionsByMonth(int $tenantId, string $month): array
+    {
+        if (!Schema::hasTable('system_preferences')) {
+            return [];
+        }
+
+        $raw = (string) InventoryService::pref('hr_tax_exemptions', '[]', $tenantId);
+        $list = json_decode($raw, true);
+        if (!is_array($list) || !$list) {
+            return [];
+        }
+
+        $targetYear = (int) substr($month, 0, 4);
+        $annualFilsByEmp = [];
+
+        foreach ($list as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $empId = (int) ($item['employee_id'] ?? 0);
+            $annual = (float) ($item['annual_amount'] ?? $item['exemption_amount'] ?? 0);
+            if ($empId <= 0 || $annual <= 0) {
+                continue;
+            }
+
+            $itemYear = isset($item['year']) && is_numeric($item['year'])
+                ? (int) $item['year']
+                : (!empty($item['voucher_date']) ? (int) substr((string) $item['voucher_date'], 0, 4) : $targetYear);
+
+            if ($itemYear !== $targetYear) {
+                continue;
+            }
+
+            $annualFilsByEmp[$empId] = ($annualFilsByEmp[$empId] ?? 0) + Money::toFils($annual);
+        }
+
+        $monthly = [];
+        foreach ($annualFilsByEmp as $empId => $annualFils) {
+            $monthly[$empId] = (int) round($annualFils / 12);
+        }
+
+        return $monthly;
     }
 }

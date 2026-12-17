@@ -6,11 +6,11 @@
 @php $currency = $tenant->currency ?? 'JOD'; @endphp
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-wrap justify-between items-center gap-2 no-print">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
             <span class="font-bold text-gray-800 text-sm">{{ t('قسيمة راتب موظف:') }}</span>
             <span class="font-black text-[#1F2E4A]">{{ $employee->name }}</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
             <form method="GET" class="inline-flex items-center gap-1">
                 <input type="month" name="month" value="{{ $month }}" class="p-1.5 border rounded-lg text-xs font-mono">
                 <button type="submit" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold border">{{ t('تحديث') }}</button>
@@ -23,12 +23,15 @@
     <div class="bg-white rounded-2xl border shadow-sm p-8 max-w-3xl mx-auto space-y-5">
         <div class="border-b-2 border-[#1F2E4A] pb-4 flex justify-between items-start">
             <div>
-                <h1 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</h1>
+                <h1 class="text-xl font-black text-[#1F2E4A]">{{ app()->getLocale() === 'en' && !empty($tenant->name_en) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال')) }}</h1>
                 <p class="text-[11px] text-gray-500">{{ t('الرقم الضريبي:') }} <span class="font-mono font-bold">{{ $tenant->tax_number ?? '-' }}</span></p>
             </div>
             <div class="text-center">
                 <span class="px-3 py-1 bg-[#1F2E4A] text-white font-bold rounded text-xs block">{{ t('قسيمة راتب رسمية (Official Payslip)') }}</span>
                 <span class="font-mono text-xs font-bold text-gray-700 block mt-1">{{ t('عن شهر:') }} {{ $month }}</span>
+                @if($isPostedSnapshot ?? false)
+                    <span class="inline-block mt-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[10px] font-bold">{{ t('مسير رواتب مرحّل') }}</span>
+                @endif
             </div>
         </div>
 
@@ -55,8 +58,11 @@
                 <div class="bg-rose-800 text-white px-3 py-2 font-bold">{{ t('الاقتطاعات (Deductions)') }}</div>
                 <div class="p-3 space-y-2">
                     <div class="flex justify-between"><span>{{ t('اقتطاع الضمان الاجتماعي') }} ({{ $empSscPct }}%)</span><span class="font-mono font-bold">{{ number_format($empSsc, 3) }} {{ $currency }}</span></div>
+                    @if(($incomeTax ?? 0) > 0)
+                        <div class="flex justify-between"><span>{{ t('ضريبة دخل') }}</span><span class="font-mono font-bold">{{ number_format((float) $incomeTax, 3) }} {{ $currency }}</span></div>
+                    @endif
                     <div class="flex justify-between"><span>{{ t('خصومات وسلف أخرى') }}</span><span class="font-mono font-bold">{{ number_format($otherDed, 3) }} {{ $currency }}</span></div>
-                    <div class="border-t pt-2 flex justify-between font-black text-rose-900"><span>{{ t('إجمالي الاقتطاعات') }}</span><span class="font-mono">{{ number_format($empSsc + $otherDed, 3) }} {{ $currency }}</span></div>
+                    <div class="border-t pt-2 flex justify-between font-black text-rose-900"><span>{{ t('إجمالي الاقتطاعات') }}</span><span class="font-mono">{{ number_format($empSsc + (float) ($incomeTax ?? 0) + $otherDed, 3) }} {{ $currency }}</span></div>
                 </div>
             </div>
         </div>

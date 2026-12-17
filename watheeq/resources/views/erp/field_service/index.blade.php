@@ -1,9 +1,25 @@
 @extends('layouts.app')
 
+@section('title', t('الخدمة الميدانية والصيانة (Field Service)'))
+
 @section('content')
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
+@php
+    $isEn = app()->getLocale() === 'en';
+    $serviceTypeLabels = [
+        'maintenance' => t('صيانة دورية'),
+        'installation' => t('تركيب وتشغيل'),
+        'repair' => t('إصلاح طارئ'),
+    ];
+    $statusLabels = [
+        'scheduled' => t('مجدول'),
+        'in_progress' => t('قيد التنفيذ'),
+        'completed' => t('مكتمل'),
+        'cancelled' => t('ملغي'),
+    ];
+@endphp
+<div class="container-fluid py-4 text-start" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div class="min-w-0">
             <h4 class="fw-bold mb-1">{{ t('🛠️ الخدمة الميدانية والصيانة (Field Service)') }}</h4>
             <p class="text-muted small mb-0">{{ t('إدارة أوامر العمل الميدانية وتعيين الفنيين') }}</p>
         </div>
@@ -40,7 +56,7 @@
                         </div>
                         <div class="mb-2">
                             <label class="form-label small">{{ t('رسوم الخدمة (JOD)') }}</label>
-                            <input type="number" step="0.001" name="service_fee" class="form-control form-control-sm" value="0">
+                            <input type="number" step="0.001" name="service_fee" class="form-control form-control-sm font-mono" value="0.000">
                         </div>
                         <div class="mb-3">
                             <label class="form-label small">{{ t('ملاحظات') }}</label>
@@ -66,30 +82,36 @@
                                 <th>{{ t('الموعد') }}</th>
                                 <th>{{ t('الرسوم') }}</th>
                                 <th>{{ t('الحالة') }}</th>
+                                <th>{{ t('طباعة') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($orders as $o)
                             <tr>
-                                <td class="fw-bold">{{ $o->order_no }}</td>
+                                <td class="fw-bold font-mono">{{ $o->order_no }}</td>
                                 <td>{{ $o->customer_name }}</td>
-                                <td>{{ $o->technician_name ?? '-' }}</td>
-                                <td>{{ $o->service_type }}</td>
-                                <td>{{ $o->scheduled_date }}</td>
-                                <td>{{ number_format($o->service_fee, 3) }}</td>
+                                <td>{{ $o->technician_name ?? '—' }}</td>
+                                <td>{{ $serviceTypeLabels[$o->service_type] ?? $o->service_type }}</td>
+                                <td class="font-mono">{{ $o->scheduled_date }}</td>
+                                <td class="font-mono">{{ number_format($o->service_fee, 3) }}</td>
                                 <td>
                                     <form method="POST" action="{{ route('erp.field_service.status', $o->id) }}" class="d-inline">
                                         @csrf
                                         <select name="status" onchange="this.form.submit()" class="form-select form-select-sm">
-                                            @foreach(['scheduled' => 'مجدول', 'in_progress' => 'قيد التنفيذ', 'completed' => 'مكتمل', 'cancelled' => 'ملغي'] as $k => $lbl)
+                                            @foreach($statusLabels as $k => $lbl)
                                                 <option value="{{ $k }}" {{ $o->status === $k ? 'selected' : '' }}>{{ $lbl }}</option>
                                             @endforeach
                                         </select>
                                     </form>
                                 </td>
+                                <td>
+                                    <a href="{{ route('erp.field_service.print', ['id' => $o->id]) }}" class="btn btn-outline-dark btn-sm py-1 px-2">
+                                        <i class="bi bi-printer me-1"></i>{{ t('طباعة') }}
+                                    </a>
+                                </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">{{ t('لا توجد أوامر خدمة ميدانية بعد.') }}</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-4">{{ t('لا توجد أوامر خدمة ميدانية بعد.') }}</td></tr>
                             @endforelse
                         </tbody>
                     </table>

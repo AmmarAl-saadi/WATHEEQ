@@ -14,22 +14,31 @@ class ComprehensiveRealWorldEveryModuleE2ETest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        DB::disconnect('sqlite');
         $src = database_path('database.sqlite');
-        $this->tempDb = storage_path('app/e2e_comprehensive_copy.sqlite');
+        $this->tempDb = storage_path('app/e2e_comprehensive_' . uniqid('', true) . '.sqlite');
         copy($src, $this->tempDb);
         Config::set('database.default', 'sqlite');
         Config::set('database.connections.sqlite.database', $this->tempDb);
+        Config::set('database.connections.sqlite.busy_timeout', 5000);
         DB::purge('sqlite');
         DB::reconnect('sqlite');
+        DB::statement('PRAGMA busy_timeout = 5000');
     }
 
     protected function tearDown(): void
     {
-        DB::disconnect('sqlite');
-        if ($this->tempDb && file_exists($this->tempDb)) {
-            @unlink($this->tempDb);
+        try {
+            DB::disconnect('sqlite');
+        } finally {
+            foreach (['', '-wal', '-shm', '-journal'] as $suffix) {
+                $path = $this->tempDb ? ($this->tempDb . $suffix) : '';
+                if ($path && file_exists($path)) {
+                    @unlink($path);
+                }
+            }
+            parent::tearDown();
         }
-        parent::tearDown();
     }
 
     private function loginAsRole(string $role, string $locale = 'en'): object

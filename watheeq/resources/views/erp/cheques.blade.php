@@ -27,36 +27,36 @@
 
     <!-- Hesabate Cheque Search & Filter Ribbon (Frame 5_3i exact) -->
     <div class="bg-[#F8F9FA] p-3 rounded-xl border border-gray-200 shadow-sm space-y-2.5 text-xs">
-        <div class="flex items-center justify-between border-b pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
             <span class="font-black text-xs text-[#1F2E4A]">{{ t('البحث عن الشيكات والفلترة السريعة:') }}</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
                 <span class="font-bold text-gray-600">{{ t('العملية المجمعة:') }}</span>
-                <select id="bulkChequeAction" class="bg-white border rounded px-2 py-1 font-bold">
+                <select id="bulkChequeAction" class="bg-white border rounded px-2 py-1 font-bold min-w-0 max-w-full flex-1 sm:flex-none">
                     <option value="">{{ t('اختر العملية...') }}</option>
                     <option value="clear">{{ t('تحصيل وصرف الشيكات المحددة') }}</option>
                     <option value="deposit">{{ t('إيداع في حساب البنك') }}</option>
                     <option value="endorse">{{ t('تجيير الشيك لمورد آخر') }}</option>
                     <option value="bounce">{{ t('تعليم كشيك مرتجع') }}</option>
                 </select>
-                <button type="button" onclick="applyBulkChequeAction()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded">
+                <button type="button" onclick="applyBulkChequeAction()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shrink-0">
                     {{ t('تطبيق') }}
                 </button>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-            <div class="md:col-span-3 flex items-center gap-2">
-                <span class="w-16 font-bold text-gray-600 text-left">{{ t('الصندوق:') }}</span>
-                <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
+            <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('الصندوق:') }}</span>
+                <select class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
                     <option>{{ t('الكل (جميع الصناديق)') }}</option>
                     <option>{{ t('صندوق الشيكات الواردة - عمان') }}</option>
                     <option>{{ t('صندوق الشيكات - فرع إربد') }}</option>
                 </select>
             </div>
 
-            <div class="md:col-span-3 flex items-center gap-2">
-                <span class="w-16 font-bold text-gray-600 text-left">{{ t('البنك:') }}</span>
-                <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
+            <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('البنك:') }}</span>
+                <select class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
                     <option>{{ t('الكل (جميع البنوك)') }}</option>
                     <option>{{ t('البنك العربي (Arab Bank)') }}</option>
                     <option>{{ t('بنك الإسكان للتجارة والتمويل') }}</option>
@@ -65,9 +65,9 @@
                 </select>
             </div>
 
-            <div class="md:col-span-3 flex items-center gap-2">
-                <span class="w-12 font-bold text-gray-600 text-left">{{ t('الحالة:') }}</span>
-                <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+            <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                <span class="w-12 shrink-0 font-bold text-gray-600 text-end">{{ t('الحالة:') }}</span>
+                <select class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
                     <option>{{ t('الكل') }}</option>
                     <option>{{ t('برسم التحصيل') }}</option>
                     <option>{{ t('مودع بالبنك') }}</option>
@@ -77,11 +77,11 @@
                 </select>
             </div>
 
-            <div class="md:col-span-3 flex items-center gap-2">
-                <span class="w-16 font-bold text-gray-600 text-left">{{ t('الاستحقاق:') }}</span>
-                <input type="date" value="{{ date('Y-m-d') }}" class="flex-1 bg-white border rounded px-1.5 py-1 font-mono text-[11px]">
+            <div class="md:col-span-3 flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+                <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('الاستحقاق:') }}</span>
+                <input type="date" value="{{ date('Y-m-d') }}" class="flex-1 min-w-0 bg-white border rounded px-1.5 py-1 font-mono text-[11px]">
                 <span class="text-gray-400">{{ t('إلى') }}</span>
-                <input type="date" value="{{ date('Y-m-d', strtotime('+90 days')) }}" class="flex-1 bg-white border rounded px-1.5 py-1 font-mono text-[11px]">
+                <input type="date" value="{{ date('Y-m-d', strtotime('+90 days')) }}" class="flex-1 min-w-0 bg-white border rounded px-1.5 py-1 font-mono text-[11px]">
             </div>
         </div>
     </div>
@@ -121,7 +121,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead>
                     <tr class="bg-gray-100 text-gray-600 border-b border-gray-200 font-bold text-[11px]">
                         <th class="py-2.5 px-3 text-center w-8"><input type="checkbox" id="selectAllCheques"></th>

@@ -3,13 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesTenant;
+use App\Services\Accounting\AgingAndCreditService;
 use App\Services\Accounting\FinancialStatementService;
+use App\Services\Accounting\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ReportsController extends Controller
 {
     use ResolvesTenant;
+
+    protected function getTenant(): ?object
+    {
+        $sessionTenantId = session('active_tenant_id');
+        if ($sessionTenantId) {
+            $t = DB::table('tenants')->where('id', $sessionTenantId)->first();
+            if ($t) {
+                return $t;
+            }
+        }
+        $activeUserId = session('active_user_id');
+        if ($activeUserId && Schema::hasTable('users') && Schema::hasColumn('users', 'tenant_id')) {
+            $userTenantId = DB::table('users')->where('id', $activeUserId)->value('tenant_id');
+            if ($userTenantId) {
+                $t = DB::table('tenants')->where('id', $userTenantId)->first();
+                if ($t) {
+                    return $t;
+                }
+            }
+        }
+        if ($activeUserId) {
+            abort(403, 'Tenant context missing.');
+        }
+
+        return null;
+    }
 
     /**
      * §02-05 — the financial statements screen reads posted journal lines only.
@@ -145,104 +174,55 @@ class ReportsController extends Controller
     public function aging(Request $request)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
-        $type = $request->get('type', 'customer');
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
+        $type = $request->get('type', 'customer') === 'supplier' ? 'supplier' : 'customer';
 
-        $contacts = DB::table('contacts')
-            ->where('tenant_id', $tenantId)
-            ->where(function ($q) use ($type) {
-                if ($type === 'customer') {
-                    $q->whereIn('type', ['customer', 'both']);
-                } else {
-                    $q->whereIn('type', ['supplier', 'both']);
-                }
-            })
-            ->get();
-
-        $today = new \DateTime();
-        $agingData = [];
-        $grandTotals = [
-            'current' => 0,
-            'days_30' => 0,
-            'days_60' => 0,
-            'days_90' => 0,
-            'days_120_plus' => 0,
-            'total' => 0
-        ];
-
-        foreach ($contacts as $c) {
-            $invQuery = DB::table('invoices')
-                ->where('tenant_id', $tenantId)
-                ->where('contact_id', $c->id)
-                ->where('status', '!=', 'paid');
-
-            if ($type === 'customer') {
-                $invQuery->where('type', 'sale');
-            } else {
-                $invQuery->where('type', 'purchase');
-            }
-
-            $unpaidInvoices = $invQuery->get();
-
-            $current = 0;
-            $days30 = 0;
-            $days60 = 0;
-            $days90 = 0;
-            $days120 = 0;
-
-            foreach ($unpaidInvoices as $inv) {
-                $invDate = new \DateTime($inv->date);
-                $diffDays = $today->diff($invDate)->days;
-                $amount = (float) $inv->grand_total;
-
-                if ($diffDays <= 30) {
-                    $current += $amount;
-                } elseif ($diffDays <= 60) {
-                    $days30 += $amount;
-                } elseif ($diffDays <= 90) {
-                    $days60 += $amount;
-                } elseif ($diffDays <= 120) {
-                    $days90 += $amount;
-                } else {
-                    $days120 += $amount;
-                }
-            }
-
-            $contactTotal = $current + $days30 + $days60 + $days90 + $days120;
-            if ($contactTotal == 0 && (float) $c->balance > 0) {
-                $current = (float) $c->balance;
-                $contactTotal = $current;
-            }
-
-            if ($contactTotal > 0) {
-                $agingData[] = [
-                    'contact' => $c,
-                    'current' => $current,
-                    'days_30' => $days30,
-                    'days_60' => $days60,
-                    'days_90' => $days90,
-                    'days_120_plus' => $days120,
-                    'total' => $contactTotal
-                ];
-
-                $grandTotals['current'] += $current;
-                $grandTotals['days_30'] += $days30;
-                $grandTotals['days_60'] += $days60;
-                $grandTotals['days_90'] += $days90;
-                $grandTotals['days_120_plus'] += $days120;
-                $grandTotals['total'] += $contactTotal;
-            }
-        }
+        $result = AgingAndCreditService::buildContactAging($tenantId, $type);
+        $agingData = $result['agingData'];
+        $grandTotals = $result['grandTotals'];
 
         return view('erp.reports.aging', compact('tenant', 'type', 'agingData', 'grandTotals'));
     }
 
-    public function customerStatement()
+    public function customerStatement(Request $request)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
-        $contacts = DB::table('contacts')->where('tenant_id', $tenantId)->get();
-        return view('erp.reports.customer_statement', compact('tenant', 'contacts'));
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
+        $contacts = DB::table('contacts')->where('tenant_id', $tenantId)->orderBy('id')->get();
+
+        $contactId = $request->query('contact_id');
+        $from = (string) ($request->query('from') ?: date('Y-01-01'));
+        $to = (string) ($request->query('to') ?: date('Y-m-d'));
+        $hasSubmitted = $request->hasAny(['contact_id', 'from', 'to']);
+        $includeOpening = $hasSubmitted ? $request->boolean('include_opening') : true;
+        $showInvoices = $hasSubmitted ? $request->boolean('show_invoices') : true;
+        $showVouchers = $hasSubmitted ? $request->boolean('show_vouchers') : true;
+
+        $selectedContact = !empty($contactId)
+            ? DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $contactId)->first()
+            : null;
+
+        $statement = $selectedContact
+            ? AgingAndCreditService::statementForContact($tenantId, $selectedContact, [
+                'from' => $from,
+                'to' => $to,
+                'include_opening' => $includeOpening,
+                'show_invoices' => $showInvoices,
+                'show_vouchers' => $showVouchers,
+            ])
+            : [
+                'rows' => [],
+                'opening_balance' => 0.0,
+                'total_debit' => 0.0,
+                'total_credit' => 0.0,
+                'closing_balance' => 0.0,
+                'is_supplier' => false,
+            ];
+
+        return view('erp.reports.customer_statement', compact(
+            'tenant', 'contacts', 'selectedContact', 'statement',
+            'from', 'to', 'includeOpening', 'showInvoices', 'showVouchers'
+        ));
     }
 
     public function stockLedger(Request $request)
@@ -295,12 +275,128 @@ class ReportsController extends Controller
         ));
     }
 
-    public function cheques()
+    public function cheques(Request $request)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
-        $cheques = DB::table('voucher_cheques')->where('tenant_id', $tenantId)->get();
-        return view('erp.reports.cheques_report', compact('tenant', 'cheques'));
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
+        $currency = $tenant->currency ?? 'JOD';
+
+        $filterType = (string) $request->query('type', 'all');
+        $filterStatus = (string) $request->query('status', 'all');
+        $filterFrom = trim((string) $request->query('from', ''));
+        $filterTo = trim((string) $request->query('to', ''));
+        $filterQ = trim((string) $request->query('q', ''));
+        $includeTotal = $request->hasAny(['type', 'status', 'from', 'to', 'q']) ? $request->boolean('include_total') : true;
+
+        $records = collect();
+        $seenNos = [];
+
+        if (Schema::hasTable('cheques')) {
+            $rows = DB::table('cheques')->where('tenant_id', $tenantId)->orderByDesc('due_date')->get();
+            foreach ($rows as $c) {
+                $seenNos[(string) $c->cheque_no] = true;
+                $party = ($c->type ?? 'received') === 'received'
+                    ? ($c->drawer_name ?: ($c->beneficiary ?: '—'))
+                    : ($c->beneficiary ?: ($c->drawer_name ?: '—'));
+                $records->push((object) [
+                    'cheque_no' => (string) $c->cheque_no,
+                    'due_date' => (string) $c->due_date,
+                    'bank_name' => (string) $c->bank_name,
+                    'party' => (string) $party,
+                    'type' => (string) ($c->type ?? 'received'),
+                    'amount' => Money::round((float) $c->amount),
+                    'currency' => $currency,
+                    'status' => (string) ($c->status ?? 'under_collection'),
+                    'notes' => (string) ($c->notes ?: ($c->branch ?: '—')),
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('voucher_cheques') && Schema::hasTable('vouchers')) {
+            $vRows = DB::table('voucher_cheques as vc')
+                ->join('vouchers as v', 'v.id', '=', 'vc.voucher_id')
+                ->where('v.tenant_id', $tenantId)
+                ->whereNull('v.reversed_at')
+                ->select(
+                    'vc.cheque_no',
+                    'vc.due_date',
+                    'vc.bank_name',
+                    'vc.amount',
+                    'vc.currency',
+                    'vc.status',
+                    'vc.statement',
+                    'v.type as voucher_type',
+                    'v.contact_name',
+                    'v.voucher_no',
+                    'v.statement as voucher_statement'
+                )
+                ->orderByDesc('vc.due_date')
+                ->get();
+
+            foreach ($vRows as $vc) {
+                if (isset($seenNos[(string) $vc->cheque_no])) {
+                    continue;
+                }
+                $records->push((object) [
+                    'cheque_no' => (string) $vc->cheque_no,
+                    'due_date' => (string) $vc->due_date,
+                    'bank_name' => (string) $vc->bank_name,
+                    'party' => (string) ($vc->contact_name ?: '—'),
+                    'type' => ($vc->voucher_type ?? 'receipt') === 'payment' ? 'issued' : 'received',
+                    'amount' => Money::round((float) $vc->amount),
+                    'currency' => (string) ($vc->currency ?: $currency),
+                    'status' => (string) ($vc->status ?: 'under_collection'),
+                    'notes' => (string) ($vc->statement ?: ($vc->voucher_statement ?: $vc->voucher_no)),
+                ]);
+            }
+        }
+
+        $cheques = $records->filter(function ($chk) use ($filterType, $filterStatus, $filterFrom, $filterTo, $filterQ) {
+            if ($filterType !== '' && $filterType !== 'all') {
+                $normType = match ($filterType) {
+                    'inbound' => 'received',
+                    'outbound' => 'issued',
+                    default => $filterType,
+                };
+                if ($chk->type !== $normType) {
+                    return false;
+                }
+            }
+
+            if ($filterStatus !== '' && $filterStatus !== 'all') {
+                if ($filterStatus === 'portfolio') {
+                    if (!in_array($chk->status, ['under_collection', 'deposited', 'pending', 'received'], true)) {
+                        return false;
+                    }
+                } elseif ($chk->status !== $filterStatus) {
+                    return false;
+                }
+            }
+
+            if ($filterFrom !== '' && $chk->due_date !== '' && $chk->due_date < $filterFrom) {
+                return false;
+            }
+            if ($filterTo !== '' && $chk->due_date !== '' && $chk->due_date > $filterTo) {
+                return false;
+            }
+
+            if ($filterQ !== '') {
+                $needle = mb_strtolower($filterQ);
+                $hay = mb_strtolower($chk->bank_name . ' ' . $chk->cheque_no . ' ' . $chk->party . ' ' . $chk->notes);
+                if (!str_contains($hay, $needle)) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->sortByDesc('due_date')->values();
+
+        $totalAmount = Money::round((float) $cheques->sum('amount'));
+
+        return view('erp.reports.cheques_report', compact(
+            'tenant', 'cheques', 'totalAmount',
+            'filterType', 'filterStatus', 'filterFrom', 'filterTo', 'filterQ', 'includeTotal'
+        ));
     }
 
     public function exportExcel(Request $request, FinancialStatementService $statements)
@@ -320,13 +416,30 @@ class ReportsController extends Controller
             'Expires' => '0'
         ];
 
-        $callback = function () use ($rows) {
+        $typeLabels = [
+            'asset' => t('أصول'),
+            'liability' => t('التزامات'),
+            'equity' => t('حقوق ملكية'),
+            'revenue' => t('إيرادات'),
+            'expense' => t('مصروفات'),
+        ];
+
+        $callback = function () use ($rows, $typeLabels) {
             $file = fopen('php://output', 'w');
             fputs($file, "\xEF\xBB\xBF");
             fputcsv($file, [t('كود الحساب'), t('اسم الحساب'), t('التبويب'), t('مدين'), t('دائن'), t('الرصيد الصافي')]);
             foreach ($rows as $a) {
-                $net = round((float) $a->debit - (float) $a->credit, 3);
-                fputcsv($file, [$a->code, $a->name, $a->type, $a->debit, $a->credit, $net]);
+                $debit = Money::round((float) $a->debit);
+                $credit = Money::round((float) $a->credit);
+                $net = Money::round($debit - $credit);
+                fputcsv($file, [
+                    $a->code,
+                    $a->name,
+                    $typeLabels[(string) $a->type] ?? (string) $a->type,
+                    number_format($debit, 3, '.', ''),
+                    number_format($credit, 3, '.', ''),
+                    number_format($net, 3, '.', ''),
+                ]);
             }
             fclose($file);
         };

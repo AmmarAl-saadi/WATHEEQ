@@ -26,7 +26,7 @@ class HesabateWorkflowController extends Controller
     public function sourceEntry(string $sourceType, int $sourceId)
     {
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $allowed = ['invoice', 'voucher', 'journal'];
+        $allowed = ['invoice', 'voucher', 'journal', 'hotel_booking'];
         if (!in_array($sourceType, $allowed, true)) {
             return response()->json(['found' => false, 'message' => t('نوع مستند غير مدعوم.')], 422);
         }
@@ -36,6 +36,27 @@ class HesabateWorkflowController extends Controller
                 ->where('tenant_id', $tenantId)
                 ->where('id', $sourceId)
                 ->get();
+        } elseif ($sourceType === 'hotel_booking') {
+            $entries = DB::table('journal_entries')
+                ->where('tenant_id', $tenantId)
+                ->whereIn('source_type', ['hotel_booking', 'hotel_charge', 'hotel_checkout'])
+                ->where('source_id', $sourceId)
+                ->orderBy('id')
+                ->get();
+
+            if ($entries->isEmpty() && Schema::hasTable('hotel_bookings')) {
+                $bookingNo = DB::table('hotel_bookings')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', $sourceId)
+                    ->value('booking_no');
+                if ($bookingNo) {
+                    $entries = DB::table('journal_entries')
+                        ->where('tenant_id', $tenantId)
+                        ->where('narration', 'like', '%' . $bookingNo . '%')
+                        ->orderBy('id')
+                        ->get();
+                }
+            }
         } else {
             $entries = DB::table('journal_entries')
                 ->where('tenant_id', $tenantId)

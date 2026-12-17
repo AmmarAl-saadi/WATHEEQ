@@ -512,7 +512,7 @@ class SaasPlatformController extends Controller
         );
     }
 
-    public function resetTenantPassword(int $id)
+    public function resetTenantPassword(Request $request, int $id)
     {
         $this->assertPlatformAdmin();
 
@@ -530,7 +530,7 @@ class SaasPlatformController extends Controller
             return back()->with('error', t('لا يوجد مستخدم مسجل لهذه الشركة.'));
         }
 
-        return $this->resetUserPassword((int) $owner->id);
+        return $this->resetUserPassword($request, (int) $owner->id);
     }
 
     // ── PHASE 2: LIVE SMTP EMAIL TESTER ──────────────────────────────────────

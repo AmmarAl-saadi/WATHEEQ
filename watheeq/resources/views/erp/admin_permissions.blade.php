@@ -34,7 +34,17 @@
         @endif
 
         <!-- User Master Card Header (Backed by Real Tenant Users) -->
-        @php $firstUser = ($users ?? collect())->first(); @endphp
+        @php
+            $activeUserId = (int) ($selectedUserId ?? ($users->first()->id ?? 0));
+            $activeUser = ($users ?? collect())->firstWhere('id', $activeUserId) ?? ($users ?? collect())->first();
+            $activeProfile = ($userPermissionProfiles ?? [])[(string) ($activeUser->id ?? 0)] ?? [];
+            $activeMatrix = $activeProfile['matrix'] ?? [];
+            $activeRole = $activeProfile['role'] ?? ($activeUser->role ?? 'accountant');
+            $activeWarehouse = $activeProfile['default_warehouse'] ?? 'المستودع الرئيسي';
+            $activeCashBox = $activeProfile['default_cash_box'] ?? 'صندوق الكاشير 1';
+            $activePriceTier = $activeProfile['price_tier'] ?? 'retail';
+            $activeMaxDiscount = $activeProfile['max_discount_pct'] ?? '5.0';
+        @endphp
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div class="space-y-2">
@@ -42,7 +52,7 @@
                         <label class="w-24 text-gray-600 font-bold">{{ t('اختر المستخدم:') }}</label>
                         <select name="user_id" id="permUserSelect" onchange="syncPermUser()" class="w-full border rounded px-2 py-1 font-bold bg-yellow-50">
                             @forelse($users ?? [] as $u)
-                                <option value="{{ $u->id }}" data-name="{{ $u->name }}" data-email="{{ $u->email }}" data-role="{{ $u->role ?? 'accountant' }}">#{{ $u->id }} — {{ $u->name }}</option>
+                                <option value="{{ $u->id }}" {{ (int) ($activeUser->id ?? 0) === (int) $u->id ? 'selected' : '' }} data-name="{{ $u->name }}" data-email="{{ $u->email }}" data-role="{{ $u->role ?? 'accountant' }}">#{{ $u->id }} — {{ $u->name }}</option>
                             @empty
                                 <option value="">{{ t('لا يوجد مستخدمون') }}</option>
                             @endforelse
@@ -50,23 +60,29 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('اسم المستخدم:') }}</label>
-                        <input type="text" name="user_name" id="permUserName" value="{{ $firstUser->name ?? '' }}" readonly class="w-full bg-gray-50 border rounded px-2.5 py-1 font-bold">
+                        <input type="text" name="user_name" id="permUserName" value="{{ $activeUser->name ?? '' }}" readonly class="w-full bg-gray-50 border rounded px-2.5 py-1 font-bold">
                     </div>
                 </div>
 
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('بريد إلكتروني:') }}</label>
-                        <input type="email" name="email" id="permUserEmail" value="{{ $firstUser->email ?? '' }}" readonly class="w-full bg-gray-50 border rounded px-2.5 py-1 font-mono">
+                        <input type="email" name="email" id="permUserEmail" value="{{ $activeUser->email ?? '' }}" readonly class="w-full bg-gray-50 border rounded px-2.5 py-1 font-mono">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('نوع الحساب:') }}</label>
                         <select name="role" id="permUserRole" class="w-full border rounded px-2 py-1 font-bold">
-                            <option value="admin" {{ ($firstUser->role ?? '') === 'admin' ? 'selected' : '' }}>{{ t('مدير نظام') }}</option>
-                            <option value="accountant" {{ ($firstUser->role ?? '') === 'accountant' ? 'selected' : '' }}>{{ t('محاسب') }}</option>
-                            <option value="cashier" {{ ($firstUser->role ?? '') === 'cashier' ? 'selected' : '' }}>{{ t('كاشير نقطة بيع POS') }}</option>
-                            <option value="hr" {{ ($firstUser->role ?? '') === 'hr' ? 'selected' : '' }}>{{ t('الموارد البشرية (HR)') }}</option>
-                            <option value="storekeeper" {{ ($firstUser->role ?? '') === 'storekeeper' ? 'selected' : '' }}>{{ t('أمين مستودع') }}</option>
+                            <option value="admin" {{ $activeRole === 'admin' ? 'selected' : '' }}>{{ t('مدير نظام') }}</option>
+                            <option value="accountant" {{ $activeRole === 'accountant' ? 'selected' : '' }}>{{ t('محاسب') }}</option>
+                            <option value="finance_manager" {{ $activeRole === 'finance_manager' ? 'selected' : '' }}>{{ t('مدير مالي (Finance Manager)') }}</option>
+                            <option value="cashier" {{ $activeRole === 'cashier' ? 'selected' : '' }}>{{ t('كاشير نقطة بيع POS') }}</option>
+                            <option value="hr" {{ $activeRole === 'hr' ? 'selected' : '' }}>{{ t('الموارد البشرية (HR)') }}</option>
+                            <option value="storekeeper" {{ $activeRole === 'storekeeper' ? 'selected' : '' }}>{{ t('أمين مستودع') }}</option>
+                            <option value="warehouse" {{ $activeRole === 'warehouse' ? 'selected' : '' }}>{{ t('أمين مستودع ومشتريات (Warehouse)') }}</option>
+                            <option value="sales" {{ $activeRole === 'sales' ? 'selected' : '' }}>{{ t('موظف مبيعات وعلاقات عملاء (Sales & CRM)') }}</option>
+                            <option value="hotel" {{ $activeRole === 'hotel' ? 'selected' : '' }}>{{ t('موظف استقبال وضيافة') }}</option>
+                            <option value="auditor" {{ $activeRole === 'auditor' ? 'selected' : '' }}>{{ t('مدقق مالي (Auditor - قراءة فقط)') }}</option>
+                            <option value="custom" {{ $activeRole === 'custom' ? 'selected' : '' }}>{{ t('مستخدم مخصص') }}</option>
                         </select>
                     </div>
                 </div>
@@ -74,16 +90,16 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('المخزن الافتراضي:') }}</label>
-                        <select name="default_warehouse" class="w-full border rounded px-2 py-1">
-                            <option value="المستودع الرئيسي">{{ t('المستودع الرئيسي') }}</option>
-                            <option value="مستودع المعرض">{{ t('مستودع المعرض') }}</option>
+                        <select name="default_warehouse" id="permDefaultWarehouse" class="w-full border rounded px-2 py-1">
+                            <option value="المستودع الرئيسي" {{ $activeWarehouse === 'المستودع الرئيسي' ? 'selected' : '' }}>{{ t('المستودع الرئيسي') }}</option>
+                            <option value="مستودع المعرض" {{ $activeWarehouse === 'مستودع المعرض' ? 'selected' : '' }}>{{ t('مستودع المعرض') }}</option>
                         </select>
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('الصندوق الافتراضي:') }}</label>
-                        <select name="default_cash_box" class="w-full border rounded px-2 py-1">
-                            <option value="صندوق الكاشير 1">{{ t('صندوق الكاشير 1') }}</option>
-                            <option value="الصندوق الرئيسي">{{ t('الصندوق الرئيسي') }}</option>
+                        <select name="default_cash_box" id="permDefaultCashBox" class="w-full border rounded px-2 py-1">
+                            <option value="صندوق الكاشير 1" {{ $activeCashBox === 'صندوق الكاشير 1' ? 'selected' : '' }}>{{ t('صندوق الكاشير 1') }}</option>
+                            <option value="الصندوق الرئيسي" {{ $activeCashBox === 'الصندوق الرئيسي' ? 'selected' : '' }}>{{ t('الصندوق الرئيسي') }}</option>
                         </select>
                     </div>
                 </div>
@@ -91,25 +107,25 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('سعر البيع (POS):') }}</label>
-                        <select name="price_tier" class="w-full border rounded px-2 py-1">
-                            <option value="retail">{{ t('مفرق') }}</option>
-                            <option value="wholesale">{{ t('جملة') }}</option>
+                        <select name="price_tier" id="permPriceTier" class="w-full border rounded px-2 py-1">
+                            <option value="retail" {{ $activePriceTier === 'retail' ? 'selected' : '' }}>{{ t('مفرق') }}</option>
+                            <option value="wholesale" {{ $activePriceTier === 'wholesale' ? 'selected' : '' }}>{{ t('جملة') }}</option>
                         </select>
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('الحد الأقصى للخصم %:') }}</label>
-                        <input type="number" step="0.1" name="max_discount_pct" value="5.0" class="w-full border rounded px-2.5 py-1 text-center font-bold">
+                        <input type="number" step="0.1" min="0" max="100" name="max_discount_pct" id="permMaxDiscountPct" value="{{ $activeMaxDiscount }}" class="w-full border rounded px-2.5 py-1 text-center font-bold">
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Hesabate Permissions Matrix Grid (شبكة الصلاحيات الكاملة: حفظ، تعديل، ترحيل، طباعة، إلغاء، استعلام، المشاهدة، مرفقات) -->
+        <!-- Permissions Matrix Grid (شبكة الصلاحيات الكاملة: حفظ، تعديل، ترحيل، طباعة، إلغاء، استعلام، المشاهدة، مرفقات) -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
             <div class="p-3 bg-gray-50 border-b flex items-center justify-between">
                 <span class="font-bold text-gray-800 text-xs">{{ t('مصفوفة أذونات الشاشات والعمليات') }}</span>
                 <label class="flex items-center gap-1.5 cursor-pointer font-bold text-[#1F2E4A]">
-                    <input type="checkbox" onchange="toggleAllPerms(this)" class="w-4 h-4 rounded text-[#1F2E4A]">
+                    <input type="checkbox" id="permSelectAll" onchange="toggleAllPerms(this)" class="w-4 h-4 rounded text-[#1F2E4A]">
                     <span>{{ t('تحديد جميع الصلاحيات') }}</span>
                 </label>
             </div>
@@ -117,7 +133,7 @@
             <table class="w-full border-collapse border border-gray-200 text-center text-xs">
                 <thead>
                     <tr class="bg-[#1F2E4A] text-white">
-                        <th class="p-2 border border-gray-300 text-right pr-4">{{ t('الشاشة / السند') }}</th>
+                        <th class="p-2 border border-gray-300 text-start ps-4">{{ t('الشاشة / السند') }}</th>
                         <th class="p-2 border border-gray-300 w-16">{{ t('حفظ') }}</th>
                         <th class="p-2 border border-gray-300 w-16">{{ t('تعديل') }}</th>
                         <th class="p-2 border border-gray-300 w-16">{{ t('ترحيل') }}</th>
@@ -130,7 +146,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @php
-                        $screens = [
+                        $screensList = $screens ?? [
                             'فاتورة مبيعات',
                             'فاتورة مشتريات',
                             'مردودات مبيعات',
@@ -146,20 +162,25 @@
                             'حجوزات الفنادق والغرف',
                             'التقارير المالية والضريبية'
                         ];
+                        $actionsList = $actions ?? ['save', 'edit', 'post', 'print', 'cancel', 'query', 'view', 'attachments'];
                     @endphp
-                    @foreach($screens as $idx => $scr)
+                    @foreach($screensList as $idx => $scr)
+                        @php $rowPerms = $activeMatrix[(string) $idx] ?? $activeMatrix[$idx] ?? []; @endphp
                         <tr class="hover:bg-gray-50/80 transition">
-                            <td class="p-2 border border-gray-200 text-right font-bold text-gray-800 pr-4">
+                            <td class="p-2 border border-gray-200 text-start font-bold text-gray-800 ps-4">
                                 {{ t($scr) }}
                             </td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded"></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
-                            <td class="p-2 border border-gray-200"><input type="checkbox" class="perm-cb w-4 h-4 text-[#1F2E4A] rounded" checked></td>
+                            @foreach($actionsList as $act)
+                                <td class="p-2 border border-gray-200">
+                                    <input type="checkbox"
+                                           name="matrix[{{ $idx }}][{{ $act }}]"
+                                           value="1"
+                                           data-screen="{{ $idx }}"
+                                           data-action="{{ $act }}"
+                                           class="perm-cb w-4 h-4 text-[#1F2E4A] rounded"
+                                           {{ !empty($rowPerms[$act]) ? 'checked' : '' }}>
+                                </td>
+                            @endforeach
                         </tr>
                     @endforeach
                 </tbody>
@@ -169,19 +190,59 @@
 </div>
 
 <script>
+const userPermissionProfiles = @json($userPermissionProfiles ?? []);
+
+function refreshPermMasterCheckbox() {
+    const master = document.getElementById('permSelectAll');
+    if (!master) return;
+    const cbs = Array.from(document.querySelectorAll('.perm-cb'));
+    master.checked = cbs.length > 0 && cbs.every(cb => cb.checked);
+}
+
 function toggleAllPerms(master) {
     document.querySelectorAll('.perm-cb').forEach(cb => cb.checked = master.checked);
 }
+
 function syncPermUser() {
     const sel = document.getElementById('permUserSelect');
     if (!sel || sel.selectedIndex < 0) return;
     const opt = sel.options[sel.selectedIndex];
+    const uid = String(sel.value || '');
+    const profile = userPermissionProfiles[uid] || {};
+
     const nameEl = document.getElementById('permUserName');
     const emailEl = document.getElementById('permUserEmail');
     const roleEl = document.getElementById('permUserRole');
-    if (nameEl) nameEl.value = opt.getAttribute('data-name') || '';
-    if (emailEl) emailEl.value = opt.getAttribute('data-email') || '';
-    if (roleEl && opt.getAttribute('data-role')) roleEl.value = opt.getAttribute('data-role');
+    const whEl = document.getElementById('permDefaultWarehouse');
+    const cbEl = document.getElementById('permDefaultCashBox');
+    const tierEl = document.getElementById('permPriceTier');
+    const discEl = document.getElementById('permMaxDiscountPct');
+
+    if (nameEl) nameEl.value = profile.name || opt.getAttribute('data-name') || '';
+    if (emailEl) emailEl.value = profile.email || opt.getAttribute('data-email') || '';
+    if (roleEl && (profile.role || opt.getAttribute('data-role'))) {
+        roleEl.value = profile.role || opt.getAttribute('data-role');
+    }
+    if (whEl && profile.default_warehouse) whEl.value = profile.default_warehouse;
+    if (cbEl && profile.default_cash_box) cbEl.value = profile.default_cash_box;
+    if (tierEl && profile.price_tier) tierEl.value = profile.price_tier;
+    if (discEl && profile.max_discount_pct !== undefined) discEl.value = profile.max_discount_pct;
+
+    const matrix = profile.matrix || {};
+    document.querySelectorAll('.perm-cb').forEach(cb => {
+        const scr = cb.getAttribute('data-screen');
+        const act = cb.getAttribute('data-action');
+        cb.checked = !!(matrix[scr] && matrix[scr][act]);
+    });
+
+    refreshPermMasterCheckbox();
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.perm-cb').forEach(cb => {
+        cb.addEventListener('change', refreshPermMasterCheckbox);
+    });
+    refreshPermMasterCheckbox();
+});
 </script>
 @endsection

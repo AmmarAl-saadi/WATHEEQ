@@ -29,9 +29,9 @@
             <div>
                 <h1 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name ?? t('وثيق لإدارة الأعمال') }}</h1>
                 <p class="text-xs text-gray-600 font-medium">{{ $tenant->name_en ?? 'National ERP System' }}</p>
-                <p class="text-[11px] text-gray-500 mt-1">{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number ?? '1004829103' }} {{ t('| السجل التجاري:') }} {{ $tenant->commercial_record ?? '29381-CR' }}</p>
+                <p class="text-[11px] text-gray-500 mt-1">{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number ?? '—' }} {{ t('| السجل التجاري:') }} {{ $tenant->commercial_register ?? $tenant->commercial_record ?? '—' }}</p>
             </div>
-            <div class="text-left font-mono">
+            <div class="text-end font-mono">
                 <span class="px-2.5 py-1 bg-[#1F2E4A]/10 text-[#1F2E4A] font-bold rounded text-xs block mb-1">{{ t('كشف حساب ذمة عميل') }}</span>
                 <span class="text-xs text-gray-500">{{ t('التاريخ:') }} {{ date('Y-m-d') }}</span>
             </div>
@@ -53,77 +53,76 @@
             </div>
             <div>
                 <span class="text-gray-500 block text-[10px]">{{ t('سقف حد الدين الائتماني:') }}</span>
-                <span class="font-bold font-mono text-rose-700">{{ number_format($contact->credit_limit, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
+                <span class="font-bold font-mono text-rose-700">{{ number_format((float) $contact->credit_limit, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
             </div>
         </div>
 
         <!-- Transactions Ledger Table -->
+        @php
+            $stmtRows = $statement['rows'] ?? [];
+            $closingBalance = (float) ($statement['closing_balance'] ?? 0);
+            $totalDebit = (float) ($statement['total_debit'] ?? 0);
+            $totalCredit = (float) ($statement['total_credit'] ?? 0);
+        @endphp
         <div class="overflow-x-auto border rounded-xl">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                     <tr>
                         <th class="py-2.5 px-3">{{ t('التاريخ') }}</th>
                         <th class="py-2.5 px-3">{{ t('رقم الحركة / المستند') }}</th>
                         <th class="py-2.5 px-3">{{ t('نوع الحركة') }}</th>
                         <th class="py-2.5 px-3">{{ t('البيان والشرح التفصيلي') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('مدين (+) مبيعات') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('دائن (-) مقبوضات') }}</th>
-                        <th class="py-2.5 px-3 text-left font-mono">{{ t('الرصيد التراكمي') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('مدين (+)') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('دائن (-)') }}</th>
+                        <th class="py-2.5 px-3 text-end font-mono">{{ t('الرصيد التراكمي') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 font-medium">
-                    @php
-                        $runningBalance = 0;
-                    @endphp
-                    
-                    <!-- Invoices (Debits) -->
-                    @foreach($invoices as $inv)
-                        @php
-                            $runningBalance += $inv->grand_total;
-                        @endphp
+                    @forelse($stmtRows as $row)
                         <tr class="hover:bg-gray-50/80 transition">
-                            <td class="py-2 px-3 font-mono text-gray-600">{{ $inv->date }}</td>
-                            <td class="py-2 px-3 font-mono font-bold text-[#1F2E4A]">{{ $inv->invoice_no }}</td>
+                            <td class="py-2 px-3 font-mono text-gray-600">{{ $row->date }}</td>
+                            <td class="py-2 px-3 font-mono font-bold text-[#1F2E4A]">{{ $row->ref }}</td>
                             <td class="py-2 px-3">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">{{ t('فاتورة مبيعات') }}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $row->badge }}">{{ $row->label }}</span>
                             </td>
-                            <td class="py-2 px-3 text-gray-700">{{ $inv->notes ?? t('إصدار فاتورة مبيعات ضريبية') }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-gray-900">{{ number_format($inv->grand_total, 3) }}</td>
-                            <td class="py-2 px-3 text-left font-mono text-gray-400">-</td>
-                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 3) }}</td>
-                        </tr>
-                    @endforeach
-
-                    <!-- Receipts (Credits) -->
-                    @foreach($vouchers as $vch)
-                        @php
-                            $runningBalance -= $vch->amount;
-                        @endphp
-                        <tr class="hover:bg-gray-50/80 transition">
-                            <td class="py-2 px-3 font-mono text-gray-600">{{ $vch->date }}</td>
-                            <td class="py-2 px-3 font-mono font-bold text-[#1F2E4A]">{{ $vch->voucher_no }}</td>
-                            <td class="py-2 px-3">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">{{ t('سند قبض مالي') }}</span>
+                            <td class="py-2 px-3 text-gray-700">{{ $row->description }}</td>
+                            <td class="py-2 px-3 text-end font-mono font-bold {{ $row->debit > 0 ? 'text-gray-900' : 'text-gray-400' }}">
+                                {{ $row->debit > 0 ? number_format((float) $row->debit, 3) : '-' }}
                             </td>
-                            <td class="py-2 px-3 text-gray-700">{{ $vch->statement }}</td>
-                            <td class="py-2 px-3 text-left font-mono text-gray-400">-</td>
-                            <td class="py-2 px-3 text-left font-mono font-bold text-emerald-700">{{ number_format($vch->amount, 3) }}</td>
-                            <td class="py-2 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format($runningBalance, 3) }}</td>
+                            <td class="py-2 px-3 text-end font-mono font-bold {{ $row->credit > 0 ? 'text-emerald-700' : 'text-gray-400' }}">
+                                {{ $row->credit > 0 ? number_format((float) $row->credit, 3) : '-' }}
+                            </td>
+                            <td class="py-2 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5">{{ number_format((float) $row->running_balance, 3) }}</td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-6 text-center text-gray-400">{{ t('لا توجد حركات مسجلة لهذا الحساب.') }}</td>
+                        </tr>
+                    @endforelse
                 </tbody>
+                @if(!empty($stmtRows))
+                    <tfoot class="bg-gray-100 font-bold text-gray-900 border-t">
+                        <tr>
+                            <td colspan="4" class="py-2.5 px-3 text-end">{{ t('مجموع الحركات والرصيد النهائي:') }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono">{{ number_format($totalDebit, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono text-emerald-700">{{ number_format($totalCredit, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-[#1F2E4A]">{{ number_format($closingBalance, 3) }}</td>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
 
         <!-- Closing Balance Summary Box -->
         <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-3">
             <div class="text-xs text-gray-600">
-                <span class="font-bold">{{ t('الموقف المالي النهائي:') }}</span> {{ t('الرصيد المستحق بذمة العميل حتى تاريخ') }} {{ date('Y-m-d') }}
+                <span class="font-bold">{{ t('الموقف المالي النهائي:') }}</span>
+                {{ ($contact->type ?? '') === 'supplier' ? t('الرصيد المستحق للمورد حتى تاريخ') : t('الرصيد المستحق بذمة العميل حتى تاريخ') }} {{ date('Y-m-d') }}
             </div>
             <div class="flex items-center gap-3">
                 <span class="font-black text-sm text-gray-800">{{ t('الرصيد الصافي القائم:') }}</span>
                 <span class="font-mono font-black text-xl text-[#1F2E4A] bg-[#1F2E4A]/10 px-4 py-1 rounded-xl">
-                    {{ number_format($runningBalance, 3) }} {{ $tenant->currency ?? 'JOD' }}
+                    {{ number_format($closingBalance, 3) }} {{ $tenant->currency ?? 'JOD' }}
                 </span>
             </div>
         </div>

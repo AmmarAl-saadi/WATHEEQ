@@ -78,7 +78,7 @@ window.WatheeqScanner = (function () {
                 transition: opacity 0.3s ease, transform 0.3s ease;
                 pointer-events: none;
                 font-family: inherit;
-                direction: rtl;
+                direction: ${document.documentElement.dir || 'rtl'};
             `;
             document.body.appendChild(toast);
         }
@@ -248,11 +248,7 @@ window.WatheeqScanner = (function () {
         }
 
         if (activeHtml5QrCode) {
-            try {
-                await activeHtml5QrCode.stop();
-                activeHtml5QrCode.clear();
-            } catch (e) {}
-            activeHtml5QrCode = null;
+            await stopHtml5QrCodeInstance();
         }
 
         if (typeof Html5Qrcode !== 'undefined') {
@@ -281,14 +277,14 @@ window.WatheeqScanner = (function () {
                 ).catch(err => {
                     console.warn("Back camera facingMode failed, listing all cameras:", err);
                     Html5Qrcode.getCameras().then(cameras => {
-                        if (cameras && cameras.length) {
-                            activeHtml5QrCode.start(cameras[0].id, config, onScanSuccess, () => {}).catch(e => {
+                        if (cameras && cameras.length && activeHtml5QrCode) {
+                            activeHtml5QrCode.start(cameras[0].id, config, onScanSuccess, () => {}).catch(() => {
                                 showToast((window.WatheeqI18n || {}).cameraStartFailed || 'Could not start the camera. Please check browser permissions.', false);
                             });
                         } else {
                             showToast((window.WatheeqI18n || {}).noCamera || 'No camera is connected to this device.', false);
                         }
-                    }).catch(e => {
+                    }).catch(() => {
                         showToast((window.WatheeqI18n || {}).cameraPermission || 'Please grant the browser camera permission.', false);
                     });
                 });
@@ -343,22 +339,52 @@ window.WatheeqScanner = (function () {
         }
     }
 
+    async function stopHtml5QrCodeInstance() {
+        const instance = activeHtml5QrCode;
+        activeHtml5QrCode = null;
+        if (!instance) return;
+        try {
+            const state = typeof instance.getState === 'function' ? instance.getState() : null;
+            // Html5QrcodeScannerState: NOT_STARTED=1, SCANNING=2, PAUSED=3
+            if (state === null || state === 2 || state === 3) {
+                const stopResult = instance.stop();
+                if (stopResult && typeof stopResult.then === 'function') {
+                    await stopResult.catch(() => {});
+                }
+            }
+        } catch (e) {
+            // Ignore "Cannot stop, scanner is not running or paused" and similar state errors
+        }
+        try {
+            if (typeof instance.clear === 'function') {
+                instance.clear();
+            }
+        } catch (e) {}
+    }
+
     function stopCameraScanner(elementId) {
-        if (activeHtml5QrCode) {
-            activeHtml5QrCode.stop().then(() => {
-                activeHtml5QrCode.clear();
-                activeHtml5QrCode = null;
-            }).catch(() => {
-                activeHtml5QrCode = null;
-            });
+        try {
+            stopHtml5QrCodeInstance();
+        } catch (e) {
+            activeHtml5QrCode = null;
         }
 
-        const targetEl = document.getElementById(elementId);
-        if (targetEl && targetEl._scanInterval) {
-            clearInterval(targetEl._scanInterval);
-        }
-        if (videoStream) {
-            videoStream.getTracks().forEach(track => track.stop());
+        try {
+            const targetEl = document.getElementById(elementId);
+            if (targetEl && targetEl._scanInterval) {
+                clearInterval(targetEl._scanInterval);
+                targetEl._scanInterval = null;
+            }
+        } catch (e) {}
+
+        try {
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => {
+                    try { track.stop(); } catch (e) {}
+                });
+                videoStream = null;
+            }
+        } catch (e) {
             videoStream = null;
         }
     }

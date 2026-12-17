@@ -9,6 +9,7 @@
         .card { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid #E6E7E9; border-radius: 16px; padding: 24px; }
         h1 { font-size: 20px; margin: 0 0 4px; }
         p.sub { color: #6B7280; font-size: 12px; margin: 0 0 20px; }
+        .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         th { background: #1F2E4A; color: #fff; text-align: inherit; padding: 8px; }
         td { padding: 8px; border-bottom: 1px solid #EEF0F2; }
@@ -26,28 +27,30 @@
             <div class="expired">{{ t('انتهت صلاحية هذا الرابط أو تم استخدامه مسبقاً. يرجى طلب رابط جديد من إدارة الشركة.') }}</div>
         @else
             <p class="sub">{{ $customer->name ?? t('عميل') }} — {{ t('كشف الفواتير والمستحقات') }}</p>
-            <table>
-                <thead>
-                    <tr>
-                        <th>{{ t('رقم الفاتورة') }}</th>
-                        <th>{{ t('التاريخ') }}</th>
-                        <th>{{ t('الإجمالي') }}</th>
-                        <th>{{ t('الحالة') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($invoices as $invoice)
+            <div class="table-wrap">
+                <table>
+                    <thead>
                         <tr>
-                            <td>{{ $invoice->invoice_no }}</td>
-                            <td>{{ $invoice->date }}</td>
-                            <td>{{ number_format($invoice->grand_total ?? 0, 3) }}</td>
-                            <td>{{ $invoice->status ?? $invoice->document_status }}</td>
+                            <th>{{ t('رقم الفاتورة') }}</th>
+                            <th>{{ t('التاريخ') }}</th>
+                            <th>{{ t('الإجمالي') }}</th>
+                            <th>{{ t('الحالة') }}</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="4" class="empty">{{ t('لا توجد فواتير') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse($invoices as $invoice)
+                            <tr>
+                                <td>{{ $invoice->invoice_no }}</td>
+                                <td>{{ $invoice->date }}</td>
+                                <td>{{ number_format($invoice->grand_total ?? 0, 3) }}</td>
+                                <td>{{ $invoice->status ?? $invoice->document_status }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="empty">{{ t('لا توجد فواتير') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
             <div class="total">{{ t('إجمالي المستحق:') }} {{ number_format($outstanding, 3) }}</div>
         @endif
     </div>

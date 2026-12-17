@@ -1,8 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'إدارة الفنادق والضيافة | وثيق ERP')
+@section('title', t('إدارة الفنادق والضيافة | وثيق ERP'))
 
 @section('content')
+@php
+    $currency = $tenant->currency ?? 'JOD';
+@endphp
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
@@ -105,7 +108,7 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">{{ t('تسكين') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <button type="button" onclick="openHotelBookingModal(null)" class="w-full text-right block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <button type="button" onclick="openHotelBookingModal(null)" class="w-full text-start block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• تسجيل حجز فردي') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('+ حجز') }}</span>
                 </button>
@@ -154,16 +157,24 @@
                     <div class="my-2">
                         <span class="text-[10px] block text-gray-500">{{ $roomType }}</span>
                         @if($isOccupied)
-                            <span class="text-xs font-bold text-rose-800 block truncate">{{ $currentGuest ?? t('نزيل نزيل') }}</span>
+                            <span class="text-xs font-bold text-rose-800 block truncate">{{ $currentGuest ?? t('نزيل') }}</span>
                             <span class="text-[10px] font-mono text-gray-500">{{ t('حالة: مشغولة') }}</span>
                         @else
                             <span class="text-xs font-bold text-emerald-800 block">{{ $isMaintenance ? t('صيانة / تنظيف') : t('شاغرة وجاهزة') }}</span>
                             <span class="text-[10px] font-mono text-gray-500">{{ number_format((float) $roomRate, 3) }} {{ $tenant->currency ?? 'JOD' }} / {{ t('ليلة') }}</span>
                         @endif
                     </div>
-                    @php $roomId = is_array($room) ? ($room['id'] ?? null) : ($room->id ?? null); @endphp
-                    <div class="space-y-1">
+                    @php
+                        $roomId = is_array($room) ? ($room['id'] ?? null) : ($room->id ?? null);
+                        $activeBooking = ($roomId && isset($activeBookingsByRoom)) ? $activeBookingsByRoom->get($roomId) : null;
+                    @endphp
+                    <div class="space-y-1 no-print">
                         @if($isOccupied && $roomId)
+                            @if($activeBooking)
+                                <a href="{{ route('erp.hotels.bookings.folio', $activeBooking->id) }}" class="block w-full py-1 text-center bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[10px] font-bold">
+                                    {{ t('كشف النزيل') }}
+                                </a>
+                            @endif
                             <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
                                 @csrf
                                 <input type="hidden" name="status" value="cleaning">
@@ -199,27 +210,134 @@
         </div>
     </div>
 
+    <!-- Bookings & Guest Folios Table -->
+    <div id="bookingsTableSection" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 border-b pb-3">
+            <div>
+                <h3 class="font-bold text-gray-900 text-sm">{{ t('سجل الحجوزات النشطة وكشوفات النزلاء (Folios)') }}</h3>
+                <p class="text-[11px] text-gray-500">{{ t('إدارة الإقامة، إضافة الرسوم الإضافية، طباعة كشف النزيل A4، وتسوية المغادرة') }}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono font-bold text-xs">
+                {{ t('العدد:') }} {{ count($bookings) }}
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse text-xs">
+                <thead class="bg-[#1F2E4A] text-white text-[11px]">
+                    <tr>
+                        <th class="p-2.5 text-start">{{ t('رقم الحجز') }}</th>
+                        <th class="p-2.5 text-start">{{ t('الغرفة') }}</th>
+                        <th class="p-2.5 text-start">{{ t('النزيل') }}</th>
+                        <th class="p-2.5 text-center">{{ t('الدخول / المغادرة') }}</th>
+                        <th class="p-2.5 text-center">{{ t('الليالي') }}</th>
+                        <th class="p-2.5 text-end">{{ t('الإجمالي') }}</th>
+                        <th class="p-2.5 text-end">{{ t('المدفوع') }}</th>
+                        <th class="p-2.5 text-end">{{ t('المتبقي للدفع') }}</th>
+                        <th class="p-2.5 text-center">{{ t('الحالة') }}</th>
+                        <th class="p-2.5 text-center no-print">{{ t('إجراءات') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    @forelse($bookings as $b)
+                        @php
+                            $bTotal = round((float) ($b->total_amount ?? 0), 3);
+                            $bPaid = round((float) ($b->paid_amount ?? 0), 3);
+                            $bRem = round(max(0.0, $bTotal - $bPaid), 3);
+                        @endphp
+                        <tr class="hover:bg-gray-50 transition">
+                            <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $b->booking_no }}</td>
+                            <td class="p-2.5 font-mono font-bold">{{ $b->room_number }} <span class="font-sans font-normal text-gray-500">({{ $b->room_type }})</span></td>
+                            <td class="p-2.5">
+                                <div class="font-bold text-gray-900">{{ $b->guest_name }}</div>
+                                @if(!empty($b->guest_phone))
+                                    <div class="text-[10px] font-mono text-gray-500">{{ $b->guest_phone }}</div>
+                                @endif
+                            </td>
+                            <td class="p-2.5 text-center font-mono text-[11px] text-gray-700">{{ $b->check_in }} → {{ $b->check_out }}</td>
+                            <td class="p-2.5 text-center font-mono font-bold">{{ $b->nights }}</td>
+                            <td class="p-2.5 text-end font-mono font-bold text-gray-900">{{ number_format($bTotal, 3) }}</td>
+                            <td class="p-2.5 text-end font-mono text-emerald-700 font-bold">{{ number_format($bPaid, 3) }}</td>
+                            <td class="p-2.5 text-end font-mono font-bold {{ $bRem > 0 ? 'text-rose-700' : 'text-gray-500' }}">{{ number_format($bRem, 3) }}</td>
+                            <td class="p-2.5 text-center">
+                                @if($b->status === 'checked_in')
+                                    <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">{{ t('مقيم') }}</span>
+                                @elseif($b->status === 'checked_out')
+                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ t('مغادر') }}</span>
+                                @else
+                                    <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px] font-bold">{{ $b->status }}</span>
+                                @endif
+                            </td>
+                            <td class="p-2.5 text-center no-print">
+                                <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                    <a href="{{ route('erp.hotels.bookings.folio', $b->id) }}" class="px-2.5 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[10px] font-bold transition">
+                                        {{ t('كشف النزيل') }}
+                                    </a>
+                                    @if($b->status === 'checked_in')
+                                        <form method="POST" action="{{ route('erp.hotels.bookings.checkout', $b->id) }}" class="inline m-0">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold transition cursor-pointer">
+                                                {{ t('مغادرة وتسوية') }}
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="10" class="p-6 text-center text-gray-400 font-bold">{{ t('لا توجد حجوزات فندقية مسجلة بعد.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Modal to Add Booking -->
-    <div id="newBookingModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200">
+    <div id="newBookingModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('تسجيل حجز وتسكين نزيل جديد') }}</h3>
                 <button type="button" onclick="document.getElementById('newBookingModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
             </div>
             <form method="POST" action="{{ route('erp.hotels.store') }}" class="space-y-3">
                 @csrf
+                @if(isset($guests) && $guests->count() > 0)
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('اختيار من سجل النزلاء (اختياري):') }}</label>
+                        <select name="guest_id" id="bookingGuestSelect" onchange="fillBookingGuest()" class="w-full border rounded px-3 py-1.5 font-bold bg-slate-50">
+                            <option value="">{{ t('-- نزيل جديد / إدخال يدوي --') }}</option>
+                            @foreach($guests as $g)
+                                <option
+                                    value="{{ $g->id }}"
+                                    data-name="{{ $g->name }}"
+                                    data-nid="{{ $g->national_id ?? '' }}"
+                                    data-phone="{{ $g->phone ?? '' }}"
+                                    data-blacklisted="{{ !empty($g->is_blacklisted) ? '1' : '0' }}"
+                                    {{ (string) old('guest_id', request()->query('guest_id')) === (string) $g->id ? 'selected' : '' }}
+                                >
+                                    {{ $g->guest_no }} — {{ $g->name }} @if(!empty($g->is_blacklisted)) [{{ t('محظور (Blacklisted)') }}] @endif
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+                <div id="bookingBlacklistAlert" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold">
+                    {{ t('تحذير: هذا النزيل مدرج في القائمة السوداء (Blacklist) ولا يمكن تسكينه.') }}
+                </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('اسم النزيل الكامل:') }}</label>
-                    <input type="text" name="guest_name" required placeholder="{{ t('الاسم الرباعي') }}" class="w-full border rounded px-3 py-1.5 font-bold">
+                    <input type="text" name="guest_name" id="bookingGuestName" required value="{{ old('guest_name') }}" placeholder="{{ t('الاسم الرباعي') }}" class="w-full border rounded px-3 py-1.5 font-bold">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرقم الوطني / جواز السفر:') }}</label>
-                        <input type="text" name="national_id" required placeholder="{{ t('رقم الإثبات') }}" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="text" name="national_id" id="bookingGuestNid" value="{{ old('national_id') }}" placeholder="{{ t('رقم الإثبات') }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الهاتف:') }}</label>
-                        <input type="text" name="phone" placeholder="079..." class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="text" name="phone" id="bookingGuestPhone" value="{{ old('phone') }}" placeholder="079..." class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -268,8 +386,8 @@
     </div>
 
     <!-- Modal to Add Hotel Room / Suite -->
-    <div id="newRoomModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-gray-200">
+    <div id="newRoomModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة غرفة أو جناح فندقي جديد') }}</h3>
                 <button type="button" onclick="document.getElementById('newRoomModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
@@ -322,6 +440,25 @@
             rateInput.value = parseFloat(r).toFixed(3);
         }
     }
+    function fillBookingGuest() {
+        const sel = document.getElementById('bookingGuestSelect');
+        const alertBox = document.getElementById('bookingBlacklistAlert');
+        if (!sel) return;
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) {
+            if (alertBox) alertBox.classList.add('hidden');
+            return;
+        }
+        const nameEl = document.getElementById('bookingGuestName');
+        const nidEl = document.getElementById('bookingGuestNid');
+        const phoneEl = document.getElementById('bookingGuestPhone');
+        if (nameEl && opt.dataset.name) nameEl.value = opt.dataset.name;
+        if (nidEl) nidEl.value = opt.dataset.nid || '';
+        if (phoneEl) phoneEl.value = opt.dataset.phone || '';
+        if (alertBox) {
+            alertBox.classList.toggle('hidden', opt.dataset.blacklisted !== '1');
+        }
+    }
     function openHotelBookingModal(roomId) {
         const sel = document.getElementById('bookingRoomSelect');
         if (sel && roomId !== null && roomId !== undefined) {
@@ -330,7 +467,18 @@
         syncBookingRoomRate();
         document.getElementById('newBookingModal').classList.remove('hidden');
     }
-    document.addEventListener('DOMContentLoaded', syncBookingRoomRate);
+    document.addEventListener('DOMContentLoaded', function() {
+        syncBookingRoomRate();
+        const guestSel = document.getElementById('bookingGuestSelect');
+        const preselectedGuest = @json(request()->query('guest_id'));
+        if (guestSel && preselectedGuest) {
+            guestSel.value = String(preselectedGuest);
+            fillBookingGuest();
+            openHotelBookingModal(null);
+        } else if (guestSel && guestSel.value) {
+            fillBookingGuest();
+        }
+    });
 </script>
 @endsection
 

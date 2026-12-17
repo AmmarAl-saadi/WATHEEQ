@@ -36,21 +36,21 @@
         <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('رقم السند:') }}</span>
-                    <input type="text" name="voucher_no" value="SAL-VCH-{{ sprintf('%04d', $nextNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
+                    <span class="w-20 font-bold text-gray-600 text-start shrink-0">{{ t('رقم السند:') }}</span>
+                    <input type="text" name="voucher_no" value="SAL-VCH-{{ sprintf('%04d', $nextNo) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">{{ t('تاريخه:') }}</span>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
+                    <span class="w-16 font-bold text-gray-600 text-start shrink-0">{{ t('تاريخه:') }}</span>
+                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
                 </div>
 
                 <div class="md:col-span-6 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('رقم الموظف:') }}</span>
-                    <div class="flex-1 flex gap-1">
-                        <select name="employee_name" id="employeeSelect" onchange="fillEmployeeData()" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
+                    <span class="w-20 font-bold text-gray-600 text-start shrink-0">{{ t('رقم الموظف:') }}</span>
+                    <div class="flex-1 min-w-0 flex gap-1">
+                        <select name="employee_name" id="employeeSelect" onchange="fillEmployeeData()" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                             @forelse($employees as $emp)
-                                <option value="{{ $emp->name }}" data-salary="{{ $emp->basic_salary ?? $emp->salary ?? 0 }}" data-dept="{{ $emp->department }}">{{ $emp->name }} ({{ $emp->job_title ?? $emp->position ?? t('موظف') }})</option>
+                                <option value="{{ $emp->name }}" data-salary="{{ number_format((float) ($emp->basic_salary ?? $emp->salary ?? 0), 3, '.', '') }}" data-dept="{{ $emp->department }}">{{ $emp->name }} ({{ $emp->job_title ?? $emp->position ?? t('موظف') }})</option>
                             @empty
                                 <option value="">{{ t('-- لا يوجد موظفون نشطون حالياً --') }}</option>
                             @endforelse
@@ -61,16 +61,16 @@
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('احتساب من تاريخ:') }}</span>
-                    <input type="date" value="{{ date('Y-m-01') }}" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
+                    <span class="w-24 font-bold text-gray-600 text-start shrink-0">{{ t('احتساب من تاريخ:') }}</span>
+                    <input type="date" value="{{ date('Y-m-01') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
                 </div>
                 <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('القسم:') }}</span>
-                    <input type="text" name="department" id="deptInput" value="الإدارة المالية" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
+                    <span class="w-20 font-bold text-gray-600 text-start shrink-0">{{ t('القسم:') }}</span>
+                    <input type="text" name="department" id="deptInput" value="{{ optional($employees->first())->department ?? t('المالية والإدارة') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
                 </div>
                 <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('التصنيف:') }}</span>
-                    <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                    <span class="w-20 font-bold text-gray-600 text-start shrink-0">{{ t('التصنيف:') }}</span>
+                    <select class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
                         <option>{{ t('معلومات إدارية + معلومات مالية') }}</option>
                         <option>{{ t('معلومات مالية فقط') }}</option>
                         <option>{{ t('معلومات إدارية فقط') }}</option>
@@ -80,8 +80,8 @@
 
             <!-- Notes -->
             <div class="flex items-center gap-2 pt-1">
-                <span class="w-20 font-bold text-gray-600 text-left">{{ t('ملاحظات:') }}</span>
-                <input type="text" name="notes" placeholder="{{ t('ملاحظات وتفاصيل تعديل الراتب أو الترقية...') }}" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
+                <span class="w-20 font-bold text-gray-600 text-start shrink-0">{{ t('ملاحظات:') }}</span>
+                <input type="text" name="notes" placeholder="{{ t('ملاحظات وتفاصيل تعديل الراتب أو الترقية...') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
             </div>
         </div>
 

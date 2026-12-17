@@ -3,7 +3,7 @@
 @section('title', t('خريطة الطاولات والصالات (POS) | وثيق ERP'))
 
 @section('content')
-<div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<div class="space-y-5 font-sans text-xs min-w-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">{{ t('المطاعم والمقاهي والضيافة') }}</span>
@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
             <span class="text-[11px] font-bold text-emerald-800">{{ t('طاولات متاحة') }}</span>
             <div class="text-2xl font-black text-emerald-900 font-mono mt-1">{{ $tables->where('status', 'available')->count() }}</div>
@@ -34,7 +34,7 @@
     @foreach($zones as $zoneName => $zoneTables)
         <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-3">
             <h2 class="text-sm font-black text-[#1F2E4A] border-b pb-2">{{ $zoneName }} ({{ count($zoneTables) }})</h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                 @foreach($zoneTables as $tbl)
                     @php
                         $cardStyle = match($tbl->status) {
@@ -53,7 +53,7 @@
                             default => t('متاحة'),
                         };
                     @endphp
-                    <div class="rounded-xl border-2 p-3.5 space-y-2.5 transition {{ $cardStyle }}">
+                    <div class="rounded-xl border-2 p-3.5 space-y-2.5 transition min-w-0 {{ $cardStyle }}">
                         <div class="flex justify-between items-center">
                             <span class="text-base font-black text-gray-900 font-mono">{{ $tbl->table_number }}</span>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $badgeStyle }}">{{ $statusLabel }}</span>
@@ -65,7 +65,7 @@
                             @endif
                         </div>
                         <div class="flex gap-1 pt-1">
-                            <a href="{{ route('erp.pos', ['table' => $tbl->table_number]) }}" class="flex-1 text-center py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[10px] font-bold">{{ t('فتح طلب') }}</a>
+                            <a href="{{ route('erp.pos', ['table_id' => $tbl->id]) }}" class="flex-1 text-center py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[10px] font-bold">{{ t('فتح طلب') }}</a>
                             <form method="POST" action="{{ route('erp.pos.tables.status', $tbl->id) }}" class="inline">
                                 @csrf
                                 <input type="hidden" name="status" value="{{ $tbl->status === 'available' ? 'occupied' : ($tbl->status === 'occupied' ? 'reserved' : 'available') }}">

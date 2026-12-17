@@ -10,18 +10,18 @@
             <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('دليل شجرة الحسابات وسندات القيد (General Ledger & Journal Entries)') }}</h2>
             <p class="text-xs text-gray-500">{{ t('نظام القيد المزدوج، مراكز التكلفة، وأرصدة الحسابات المالية المعتمدة') }}</p>
         </div>
-        <div class="flex items-center gap-2">
-            <button onclick="document.getElementById('newJournalModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button onclick="document.getElementById('newJournalModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
                 <span></span> {{ t('تحرير سند قيد يدوي') }}
             </button>
-            <button onclick="document.getElementById('newAccountModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
+            <button onclick="document.getElementById('newAccountModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
                 <span>+</span> {{ t('إضافة حساب فرعي') }}
             </button>
         </div>
     </div>
 
     <!-- Ledger Overview Tabs -->
-    <div class="flex gap-2 border-b border-gray-200 pb-2 no-print">
+    <div class="flex flex-wrap gap-2 border-b border-gray-200 pb-2 no-print">
         <button type="button" onclick="switchAccountView('chart')" id="btnTabChart" class="px-4 py-1.5 text-xs font-bold rounded-lg bg-[#1F2E4A] text-white transition">
             {{ t('دليل شجرة الحسابات (COA)') }}
         </button>
@@ -34,7 +34,7 @@
     <!-- Section 1: Chart of Accounts View -->
     <div id="chartView" class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
                         <th class="py-3 px-4">{{ t('رقم / كود الحساب') }}</th>
@@ -96,7 +96,7 @@
     <!-- Section 2: Journal Entries View (سندات القيد) -->
     <div id="journalView" class="hidden bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
                         <th class="py-3 px-4">{{ t('رقم القيد') }}</th>
@@ -117,14 +117,14 @@
                         <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_debit, 3) }}</td>
                         <td class="py-3.5 px-4 text-center font-mono font-bold text-[#1F2E4A]">{{ number_format($jv->total_credit, 3) }}</td>
                         <td class="py-3.5 px-4 text-center">
-                            @if(abs($jv->total_debit - $jv->total_credit) < 0.01)
+                            @if(abs($jv->total_debit - $jv->total_credit) < 0.001)
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">{{ t('✓ قيد متوازن') }}</span>
                             @else
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">{{ t('غير متوازن') }}</span>
                             @endif
                         </td>
                         <td class="py-3.5 px-4 text-center no-print">
-                            <button onclick="viewJournalEntryModal({{ json_encode($jv) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
+                            <button type="button" onclick='openJournalEntryModal("journal", {{ (int) $jv->id }}, @json($jv->entry_no))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
                                  {{ t('تفاصيل القيد') }}
                             </button>
                         </td>
@@ -175,7 +175,7 @@
 
             <div>
                 <label class="block text-xs font-semibold mb-1">{{ t('الرصيد الافتتاحي') }}</label>
-                <input type="number" step="0.001" name="balance" value="0.00" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                <input type="number" step="0.001" name="balance" value="0.000" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -227,9 +227,9 @@
                         <span>✓</span> {{ t('القيد متوازن ومطابق لمعايير المحاسبة') }}
                     </div>
                     <div class="flex gap-4 font-mono font-bold">
-                        <div>{{ t('إجمالي المدين:') }} <span id="jvTotalDebitDisplay" class="text-[#1F2E4A]">0.00</span></div>
-                        <div>{{ t('إجمالي الدائن:') }} <span id="jvTotalCreditDisplay" class="text-[#1F2E4A]">0.00</span></div>
-                        <div>{{ t('الفرق:') }} <span id="jvDiffDisplay" class="text-gray-900">0.00</span></div>
+                        <div>{{ t('إجمالي المدين:') }} <span id="jvTotalDebitDisplay" class="text-[#1F2E4A]">0.000</span></div>
+                        <div>{{ t('إجمالي الدائن:') }} <span id="jvTotalCreditDisplay" class="text-[#1F2E4A]">0.000</span></div>
+                        <div>{{ t('الفرق:') }} <span id="jvDiffDisplay" class="text-gray-900">0.000</span></div>
                     </div>
                 </div>
             </div>
@@ -260,6 +260,15 @@
         }
     }
 
+    function escAccHtml(v) {
+        return String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function addJournalLine(defaultDebit = 0, defaultCredit = 0) {
         const container = document.getElementById('journalLinesContainer');
         const div = document.createElement('div');
@@ -268,7 +277,7 @@
 
         let options = '';
         availableAccounts.forEach(a => {
-            options += `<option value="${a.id}">[${a.code}] ${a.name} (${a.type})</option>`;
+            options += `<option value="${Number(a.id) || 0}">[${escAccHtml(a.code)}] ${escAccHtml(a.name)} (${escAccHtml(a.type)})</option>`;
         });
 
         div.innerHTML = `
@@ -278,13 +287,13 @@
                 </select>
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.001" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('مدين'))}Debit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.001" value="${defaultDebit}" name="lines[${jvLineIndex}][debit]" id="jvDebit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${escAccHtml(@json(t('مدين')))}" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="number" step="0.001" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${@json(t('دائن'))}Credit" class="w-full p-1.5 border rounded text-center font-mono">
+                <input type="number" step="0.001" value="${defaultCredit}" name="lines[${jvLineIndex}][credit]" id="jvCredit_${jvLineIndex}" oninput="calcJournalTotals()" placeholder="${escAccHtml(@json(t('دائن')))}" class="w-full p-1.5 border rounded text-center font-mono">
             </div>
             <div class="col-span-2">
-                <input type="text" name="lines[${jvLineIndex}][description]" placeholder="${@json(t('شرح السطر...'))}" class="w-full p-1.5 border rounded">
+                <input type="text" name="lines[${jvLineIndex}][description]" placeholder="${escAccHtml(@json(t('شرح السطر...')))}" class="w-full p-1.5 border rounded">
             </div>
             <div class="col-span-1 text-center">
                 <button type="button" onclick="removeJournalLine(${jvLineIndex})" class="text-red-500 font-bold hover:text-red-700">&times;</button>
@@ -325,7 +334,7 @@
         const status = document.getElementById('journalBalanceStatus');
         const submitBtn = document.getElementById('btnSubmitJournal');
 
-        if (diff < 0.01 && (totalDebit > 0 || totalCredit > 0)) {
+        if (diff < 0.001 && (totalDebit > 0 || totalCredit > 0)) {
             status.innerHTML = @json(t('<span>✓</span> القيد متوازن ومطابق لمعايير المحاسبة'));
             status.className = 'font-bold flex items-center gap-1.5 text-emerald-700';
             submitBtn.disabled = false;

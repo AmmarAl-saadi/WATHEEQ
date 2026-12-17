@@ -68,8 +68,8 @@
                 <span class="font-mono text-gray-500">{{ t('المستودع: الرئيسي - عمان | التاريخ:') }} {{ date('Y-m-d') }}</span>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs">
+            <div class="overflow-x-auto w-full max-w-full">
+                <table class="w-full text-start text-xs">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2.5 px-3">{{ t('كود الصنف') }}</th>
@@ -204,8 +204,10 @@
     }
 
     function closeStockCameraModal() {
-        WatheeqScanner.stopCamera('stockCameraVideo');
         document.getElementById('stockCameraModal').classList.add('hidden');
+        try {
+            WatheeqScanner.stopCamera('stockCameraVideo');
+        } catch (_) {}
     }
 
     function calcDiff(id) {

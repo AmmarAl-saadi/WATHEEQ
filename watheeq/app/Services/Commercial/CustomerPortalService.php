@@ -54,7 +54,14 @@ class CustomerPortalService
             return null;
         }
 
-        DB::table('portal_tokens')->where('id', $row->id)->update(['used_at' => now()]);
+        $claimed = DB::table('portal_tokens')
+            ->where('id', $row->id)
+            ->whereNull('used_at')
+            ->update(['used_at' => now()]);
+        if ($claimed !== 1) {
+            return null;
+        }
+
         return $row;
     }
 }

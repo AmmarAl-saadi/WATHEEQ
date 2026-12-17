@@ -106,8 +106,8 @@
 
         <!-- Master Items Table -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs" id="transferTable">
+            <div class="overflow-x-auto w-full max-w-full">
+                <table class="w-full text-start text-xs" id="transferTable">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2.5 px-2 text-center w-8">#</th>

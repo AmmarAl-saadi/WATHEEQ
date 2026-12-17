@@ -268,8 +268,8 @@
                                     <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
                                 </select>
                             </td>
-                            <td class="py-1.5 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_0">
-                                0.00
+                            <td class="py-1.5 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_0">
+                                0.000
                             </td>
                             <td class="py-1.5 px-2 text-center">
                                 <button type="button" onclick="removeRow(0)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
@@ -312,7 +312,14 @@
                 <!-- Middle Column: طرق التسديد (Hesabate Style Prominent Blue Button) -->
                 <div class="md:col-span-3 flex flex-col justify-center items-center h-full p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
                     <span class="text-xs font-bold text-gray-600">{{ t('طريقة الدفع والتسوية:') }}</span>
-                    <button type="button" onclick="openSettlementModal()" class="w-full py-2.5 px-4 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                    <select name="payment_method" id="paymentMethodSelect" onchange="syncPaymentMethodFromSelect()" class="w-full bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-gray-800">
+                        <option value="credit" selected>{{ t('آجل على الحساب') }}</option>
+                        <option value="cash">{{ t('نقداً (الصندوق)') }}</option>
+                        <option value="card">{{ t('بطاقة / فيزا') }}</option>
+                        <option value="cheque">{{ t('شيك بنكي') }}</option>
+                        <option value="bank_transfer">{{ t('تحويل بنكي') }}</option>
+                    </select>
+                    <button type="button" onclick="openSettlementModal()" class="w-full py-2 px-4 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
                         <span>💳</span>
                         <span>{{ t('طرق التسديد') }}</span>
                     </button>
@@ -325,32 +332,32 @@
                 <div class="md:col-span-4 space-y-1.5 bg-[#F8F9FA] p-3 rounded-xl border border-gray-200">
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('المجموع قبل الخصم:') }}</span>
-                        <span class="font-mono font-bold text-gray-800" id="dispSubtotalBeforeDisc">0.00</span>
+                        <span class="font-mono font-bold text-gray-800" id="dispSubtotalBeforeDisc">0.000</span>
                     </div>
 
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('الخصم الممنوح:') }}</span>
                         <input type="hidden" name="discount_total" id="inputDiscountTotal" value="0.000">
-                        <span class="font-mono font-bold text-rose-600" id="dispDiscountTotal">0.00</span>
+                        <span class="font-mono font-bold text-rose-600" id="dispDiscountTotal">0.000</span>
                     </div>
 
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('المجموع بعد الخصم:') }}</span>
                         <input type="hidden" name="subtotal" id="inputSubtotal" value="0.000">
-                        <span class="font-mono font-bold text-gray-900" id="dispSubtotal">0.00</span>
+                        <span class="font-mono font-bold text-gray-900" id="dispSubtotal">0.000</span>
                     </div>
 
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('قيمة الضريبة (16% ISTD):') }}</span>
                         <input type="hidden" name="tax_total" id="inputTax" value="0.000">
-                        <span class="font-mono font-bold text-[#1F2E4A]" id="dispTax">0.00</span>
+                        <span class="font-mono font-bold text-[#1F2E4A]" id="dispTax">0.000</span>
                     </div>
 
                     <div class="border-t border-gray-300 pt-1.5 flex justify-between items-center text-sm">
                         <span class="font-black text-gray-900">{{ t('المجموع بعد الضريبة:') }}</span>
                         <input type="hidden" name="grand_total" id="inputGrandTotal" value="0.000">
                         <span class="font-mono font-black text-lg text-[#1F2E4A] bg-[#1F2E4A]/10 px-3 py-0.5 rounded-lg" id="dispGrandTotal">
-                            0.00 JOD
+                            0.000 {{ $tenant->currency ?? 'JOD' }}
                         </span>
                     </div>
                 </div>
@@ -375,7 +382,7 @@
 
         <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl flex justify-between items-center">
             <span class="font-bold text-xs text-blue-900">{{ t('مجموع الفاتورة المستحق:') }}</span>
-            <span class="font-mono font-black text-base text-[#1F2E4A]" id="modalDueAmount">0.00 JOD</span>
+            <span class="font-mono font-black text-base text-[#1F2E4A]" id="modalDueAmount">0.000 {{ $tenant->currency ?? 'JOD' }}</span>
         </div>
 
         <!-- Settlement Options Tabs -->
@@ -585,8 +592,17 @@
 
     // The item code is the accountant's fastest input: typing a known code fills
     // the description and the right price (cost for purchases, sale for sales).
-    const PRODUCT_CATALOG = {!! json_encode($productCatalog, JSON_UNESCAPED_UNICODE) !!};
+    const PRODUCT_CATALOG = @json($productCatalog);
     const IS_PURCHASE_DOC = {{ ($type ?? 'purchase') === 'purchase' ? 'true' : 'false' }};
+
+    function escEditorHtml(v) {
+        return String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     let activeProductRowIdx = 0;
 
@@ -613,16 +629,16 @@
             !q || code.includes(q) || (p.name || '').toLowerCase().includes(q)
         );
         if (!entries.length) {
-            body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">' + @json(t('لا توجد أصناف مطابقة')) + '</td></tr>';
+            body.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-400">' + escEditorHtml(@json(t('لا توجد أصناف مطابقة'))) + '</td></tr>';
             return;
         }
         body.innerHTML = entries.map(([code, p]) => `
-            <tr class="hover:bg-blue-50/60 cursor-pointer" onclick="selectCatalogProduct('${code.replace(/'/g, "\\'")}')">
-                <td class="p-2 font-mono font-bold text-[#1F2E4A]">${(p.code || code).toUpperCase()}</td>
-                <td class="p-2 font-bold text-gray-800">${p.name || ''}</td>
+            <tr class="hover:bg-blue-50/60 cursor-pointer" data-code="${escEditorHtml(code)}" onclick="selectCatalogProduct(this.dataset.code)">
+                <td class="p-2 font-mono font-bold text-[#1F2E4A]">${escEditorHtml((p.code || code).toUpperCase())}</td>
+                <td class="p-2 font-bold text-gray-800">${escEditorHtml(p.name || '')}</td>
                 <td class="p-2 text-center font-mono">${Number(p.sale || 0).toFixed(3)}</td>
                 <td class="p-2 text-center font-mono">${Number(p.cost || 0).toFixed(3)}</td>
-                <td class="p-2 text-center"><span class="px-2 py-0.5 bg-[#1F2E4A] text-white rounded text-[10px] font-bold">${@json(t('اختيار'))}</span></td>
+                <td class="p-2 text-center"><span class="px-2 py-0.5 bg-[#1F2E4A] text-white rounded text-[10px] font-bold">${escEditorHtml(@json(t('اختيار')))}</span></td>
             </tr>
         `).join('');
     }
@@ -708,8 +724,8 @@
                     <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
                 </select>
             </td>
-            <td class="py-1.5 px-3 text-left font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_${count}">
-                0.00
+            <td class="py-1.5 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_${count}">
+                0.000
             </td>
             <td class="py-1.5 px-2 text-center">
                 <button type="button" onclick="removeRow(${count})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
@@ -742,8 +758,40 @@
         document.getElementById('settlementModal').classList.add('hidden');
     }
 
+    function syncPaymentMethodFromSelect() {
+        const sel = document.getElementById('paymentMethodSelect');
+        if (!sel) return;
+        const val = sel.value || 'credit';
+        document.getElementById('hiddenSettlementType').value = val;
+        if (['credit', 'cash', 'cheque'].includes(val)) {
+            currentSettlementTab = val;
+        }
+        updateSettlementBadge(val);
+    }
+
+    function updateSettlementBadge(method) {
+        const badge = document.getElementById('settlementStatusBadge');
+        if (!badge) return;
+        if (method === 'credit') {
+            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-amber-600 font-bold">${@json(t('ذمم آجل (على الحساب)'))}</span>`;
+        } else if (method === 'cash') {
+            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-emerald-700 font-bold">${@json(t('مسددة نقداً'))} (${@json(t('الصندوق'))})</span>`;
+        } else if (method === 'card') {
+            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-emerald-700 font-bold">${@json(t('بطاقة / فيزا'))}</span>`;
+        } else if (method === 'bank_transfer') {
+            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-blue-700 font-bold">${@json(t('تحويل بنكي'))}</span>`;
+        } else if (method === 'cheque') {
+            const chq = document.getElementById('chequeNoInput')?.value || @json(t('شيك بنكي'));
+            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-blue-700 font-bold">${@json(t('مسددة بشيك'))} (${chq})</span>`;
+        }
+    }
+
     function switchSettlementTab(tab) {
         currentSettlementTab = tab;
+        document.getElementById('hiddenSettlementType').value = tab;
+        const sel = document.getElementById('paymentMethodSelect');
+        if (sel) sel.value = tab;
+        updateSettlementBadge(tab);
         ['credit', 'cash', 'cheque'].forEach(t => {
             const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
             const content = document.getElementById('content' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -759,15 +807,9 @@
 
     function applySettlement() {
         document.getElementById('hiddenSettlementType').value = currentSettlementTab;
-        const badge = document.getElementById('settlementStatusBadge');
-        if (currentSettlementTab === 'credit') {
-            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-amber-600 font-bold">{{ t('ذمم آجل (على الحساب)') }}</span>`;
-        } else if (currentSettlementTab === 'cash') {
-            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-emerald-700 font-bold">${@json(t('مسددة نقداً'))}(${@json(t('الصندوق'))})</span>`;
-        } else if (currentSettlementTab === 'cheque') {
-            const chq = document.getElementById('chequeNoInput').value || @json(t('شيك بنكي'));
-            badge.innerHTML = `${@json(t('الحالة:'))}<span class="text-blue-700 font-bold">${@json(t('مسددة بشيك'))}(${chq})</span>`;
-        }
+        const sel = document.getElementById('paymentMethodSelect');
+        if (sel) sel.value = currentSettlementTab;
+        updateSettlementBadge(currentSettlementTab);
         closeSettlementModal();
     }
 

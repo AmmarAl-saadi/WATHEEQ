@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'خيارات وإعدادات وثيق POS | وثيق ERP')
+@section('title', t('خيارات وإعدادات وثيق POS | وثيق ERP'))
 
 @section('content')
-<div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<div class="space-y-4 font-sans text-xs min-w-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <form method="POST" action="{{ route('erp.pos.options.store') }}">
         @csrf
@@ -35,7 +35,7 @@
 
         <!-- 5 Tabs Navigation (طباعة، معلومات مالية، إظهار/إخفاء، خيارات الـ POS، POS Terminals) -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="flex items-center gap-1 border-b border-gray-200 bg-gray-50 p-1.5 text-xs font-bold">
+            <div class="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-gray-50 p-1.5 text-xs font-bold">
                 <button type="button" onclick="switchPosTab('print')" id="pos-btn-print" class="pos-tab-btn px-4 py-1.5 rounded text-white bg-[#1F2E4A]">{{ t('طباعة') }}</button>
                 <button type="button" onclick="switchPosTab('financial')" id="pos-btn-financial" class="pos-tab-btn px-4 py-1.5 rounded text-gray-600 hover:bg-gray-200">{{ t('معلومات مالية') }}</button>
                 <button type="button" onclick="switchPosTab('display')" id="pos-btn-display" class="pos-tab-btn px-4 py-1.5 rounded text-gray-600 hover:bg-gray-200">{{ t('إظهار / إخفاء') }}</button>
@@ -212,7 +212,7 @@
 
             <!-- Tab 4: إظهار / إخفاء -->
             <div id="pos-pane-display" class="pos-tab-pane hidden p-5 space-y-4">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <label class="flex items-center gap-2 p-2.5 bg-gray-50 rounded border cursor-pointer font-bold">
                         <input type="checkbox" name="show_customer_search" checked class="w-4 h-4 text-[#1F2E4A] rounded">
                         <span>{{ t('إظهار بحث العملاء') }}</span>
@@ -233,8 +233,8 @@
             </div>
 
             <!-- Tab 5: POS Terminals -->
-            <div id="pos-pane-terminals" class="pos-tab-pane hidden p-5 space-y-3">
-                <table class="w-full border-collapse border border-gray-200 text-right">
+            <div id="pos-pane-terminals" class="pos-tab-pane hidden p-5 space-y-3 overflow-x-auto">
+                <table class="w-full border-collapse border border-gray-200 text-start">
                     <thead>
                         <tr class="bg-gray-100 text-gray-700 font-bold">
                             <th class="p-2 border">{{ t('رقم الجهاز') }}</th>

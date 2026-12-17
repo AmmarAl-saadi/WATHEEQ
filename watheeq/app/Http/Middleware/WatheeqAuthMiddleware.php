@@ -44,8 +44,8 @@ class WatheeqAuthMiddleware
             return redirect()->route('login');
         }
 
-        // 3. Allow public unauthenticated routes (login page, login submission, SaaS registration, public locale toggle)
-        if ($request->is('login*') || $request->is('register*') || $request->is('locale/*')) {
+        // 3. Allow public unauthenticated routes (login page, login submission, SaaS registration, public locale toggle, single-use token customer portal)
+        if ($request->is('login*') || $request->is('register*') || $request->is('locale/*') || $request->is('portal/*')) {
             return $next($request);
         }
 

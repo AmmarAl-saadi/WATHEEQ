@@ -1,25 +1,25 @@
 ﻿@extends('layouts.app')
 
-@section('title', 'الإرساليات ومناقلات المخزون | وثيق ERP')
+@section('title', t('الإرساليات ومناقلات المخزون | وثيق ERP'))
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
-        <div>
-            <div class="flex items-center gap-2">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('المخازن واللوجستيات') }}</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('الإرساليات ومناقلات الفروع') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('إرساليات البضاعة، التحويل بين المستودعات والطلبيات') }}</h1>
             <p class="text-xs text-gray-500">{{ t('توثيق خروج ودخول البضائع، بيانات السائقين والمركبات، والمناقلة بين الفروع') }}</p>
         </div>
-        <div class="flex gap-2">
-            <button onclick="document.getElementById('newDispatchModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
+        <div class="flex flex-wrap gap-2 w-full md:w-auto">
+            <button type="button" onclick="document.getElementById('newDispatchModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap">
                 {{ t('+ إصدار إرسالية جديدة') }}
             </button>
-            <button onclick="window.print()" class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold transition">
+            <button type="button" onclick="watheeqPrint('printableA4Area', 'a4')" class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold transition whitespace-nowrap">
                 {{ t('طباعة بوليصة الإرسالية (A4)') }}
             </button>
         </div>
@@ -53,18 +53,18 @@
             <span class="text-xs text-gray-500 font-mono">{{ t('العدد:') }} {{ count($dispatches) }}</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+        <div class="overflow-x-auto w-full max-w-full">
+            <table class="w-full text-start text-xs">
                 <thead>
                     <tr class="bg-gray-100/80 text-gray-600 border-b border-gray-200 font-bold">
-                        <th class="py-3 px-4">{{ t('رقم الإرسالية') }}</th>
-                        <th class="py-3 px-4">{{ t('النوع') }}</th>
-                        <th class="py-3 px-4">{{ t('الطرف الثاني / الوجهة') }}</th>
-                        <th class="py-3 px-4">{{ t('التاريخ') }}</th>
-                        <th class="py-3 px-4">{{ t('السائق والمركبة') }}</th>
-                        <th class="py-3 px-4">المستودع المصدر -> {{ t('الهدف') }}</th>
-                        <th class="py-3 px-4 text-center">{{ t('الكمية') }}</th>
-                        <th class="py-3 px-4 text-center">{{ t('الحالة') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('رقم الإرسالية') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('النوع') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('الطرف الثاني / الوجهة') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('التاريخ') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('السائق والمركبة') }}</th>
+                        <th class="py-3 px-4 whitespace-nowrap">{{ t('المستودع المصدر') }} &rarr; {{ t('الهدف') }}</th>
+                        <th class="py-3 px-4 text-center whitespace-nowrap">{{ t('الكمية') }}</th>
+                        <th class="py-3 px-4 text-center whitespace-nowrap">{{ t('الحالة') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -116,16 +116,16 @@
 </div>
 
 <!-- Modal: New Dispatch -->
-<div id="newDispatchModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200">
+<div id="newDispatchModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 my-8" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3 mb-4">
             <h3 class="text-base font-black text-gray-800">{{ t('إصدار بوليصة إرسالية جديدة') }}</h3>
-            <button onclick="document.getElementById('newDispatchModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-sm">{{ t('إغلاق [x]') }}</button>
+            <button type="button" onclick="document.getElementById('newDispatchModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-sm">{{ t('إغلاق [x]') }}</button>
         </div>
 
         <form method="POST" action="{{ route('erp.dispatches.store') }}" class="space-y-3 text-xs">
             @csrf
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('نوع الإرسالية') }}</label>
                     <select name="type" class="w-full border rounded-lg p-2 font-bold">
@@ -146,10 +146,10 @@
                 <input type="text" name="party_name" required placeholder="{{ t('مثال: مؤسسة القدس للمقاولات') }}" class="w-full border rounded-lg p-2">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المستودع المصدر') }}</label>
-                    <input type="text" name="source_warehouse" value="المستودع الرئيسي - عمان" required class="w-full border rounded-lg p-2">
+                    <input type="text" name="source_warehouse" value="{{ t('المستودع الرئيسي - عمان') }}" required class="w-full border rounded-lg p-2">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المستودع الهدف / الوجهة') }}</label>
@@ -157,7 +157,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('اسم السائق') }}</label>
                     <input type="text" name="driver_name" placeholder="{{ t('مثال: أحمد الشوبكي') }}" class="w-full border rounded-lg p-2">

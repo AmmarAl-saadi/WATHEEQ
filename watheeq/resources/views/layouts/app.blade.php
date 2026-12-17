@@ -32,7 +32,7 @@
         tailwind.config = {
             theme: {
                 fontFamily: {
-                    sans: ['"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
+                    sans: ['Almarai', '"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
                     mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
                 },
                 extend: {
@@ -48,23 +48,7 @@
         }
     </script>
     <style>
-        /* Map weights 500 and 600 directly to Almarai Bold to guarantee identical typeface everywhere */
-        @font-face {
-            font-family: 'Almarai';
-            font-style: normal;
-            font-weight: 500;
-            font-display: swap;
-            src: url(https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS-aghng.ttf) format('truetype');
-        }
-        @font-face {
-            font-family: 'Almarai';
-            font-style: normal;
-            font-weight: 600;
-            font-display: swap;
-            src: url(https://fonts.gstatic.com/s/almarai/v19/tssoApxBaigK_hnnS-aghng.ttf) format('truetype');
-        }
-
-        /* ── Universal Executive Typography: 100% Pure Almarai for Arabic + Plus Jakarta Sans for Latin/Numbers ── */
+        /* ── Universal Executive Typography: Local Almarai / System Fallback Stack (Zero External CDN) ── */
         *, *::before, *::after,
         html, body,
         h1, h2, h3, h4, h5, h6,
@@ -72,21 +56,21 @@
         button, input, select, textarea, optgroup, option,
         table, th, td, tr, thead, tbody, aside, header, nav, main, footer,
         .font-sans {
-            font-family: 'Plus Jakarta Sans', 'Almarai', sans-serif !important;
+            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
             letter-spacing: normal !important;
             word-spacing: normal !important;
         }
 
-        /* Guarantee that all bold/medium elements render with true Almarai 700 bold weight matching header */
+        /* Guarantee that all bold/medium elements render with crisp bold weight */
         .font-medium, .font-semibold, .font-bold, .font-extrabold, .font-black,
         b, strong, h1, h2, h3, h4, h5, h6, th,
         nav a, button, .btn {
             font-weight: 700 !important;
         }
 
-        /* ── Tabular Numbers Matching FaceAttend ── */
+        /* ── Tabular Numbers ── */
         .font-mono, td.font-mono, span.font-mono {
-            font-family: 'Plus Jakarta Sans', 'Almarai', sans-serif !important;
+            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
             font-feature-settings: "tnum" 1;
             font-variant-numeric: tabular-nums;
         }
@@ -118,7 +102,7 @@
                 background: #ffffff !important;
                 background-color: #ffffff !important;
                 color: #000000 !important;
-                font-family: 'Almarai', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+                font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
                 font-size: 10pt !important;
                 line-height: 1.4 !important;
                 margin: 0 !important;
@@ -233,7 +217,7 @@
                 width: 76mm !important;
                 max-width: 76mm !important;
                 margin: 0 auto !important;
-                font-family: 'Plus Jakarta Sans', 'Almarai', monospace !important;
+                font-family: 'Almarai', 'Segoe UI', Tahoma, monospace !important;
                 font-size: 9.5pt !important;
                 line-height: 1.35 !important;
             }
@@ -270,13 +254,13 @@
 
     <!-- Top Utility Ribbon in Legal Eminence Palette (Clean, Uncluttered) -->
     <header class="w-full text-white shadow-md z-30 sticky top-0 no-print" style="background-color: {{ $tenant->primary_color ?? '#1F2E4A' }};">
-        <div class="bg-[#18243A] text-white text-xs py-1.5 px-4 sm:px-8 flex justify-between items-center border-b border-[#2A3B5C]/60">
-            <div class="flex items-center gap-3 text-[11px] text-[#CED4DA]">
-                <span class="font-medium text-white/90">{{ t('منظومة وثيق السحابية لإدارة الأعمال') }}</span>
+        <div class="bg-[#18243A] text-white text-xs py-1.5 px-3 sm:px-8 flex flex-wrap justify-between items-center gap-x-3 gap-y-1 border-b border-[#2A3B5C]/60">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#CED4DA] min-w-0">
+                <span class="font-medium text-white/90 truncate">{{ t('منظومة وثيق السحابية لإدارة الأعمال') }}</span>
                 <span class="text-white/30">•</span>
                 <span>{{ date('Y-m-d') }}</span>
             </div>
-            <div class="flex items-center gap-3 text-[11px]">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] min-w-0">
                 @php
                     $fmtTaxRate = rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.');
                     $headerTenantName = ($watheeqLocale === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال'));
@@ -288,31 +272,37 @@
         </div>
 
         <!-- Corporate Brand Header (Pure Executive Typography, Zero Icons) -->
-        <div class="w-full px-4 sm:px-8 py-2.5 flex flex-wrap gap-2 justify-between items-center">
+        <div class="w-full px-3 sm:px-8 py-2.5 flex flex-wrap gap-2 justify-between items-center">
             <!-- Brand Identity: Watheeq | وثيق -->
-            <a href="{{ route('erp.dashboard') }}" class="block min-w-0 max-w-full">
+            <a href="{{ route('erp.dashboard') }}" class="block min-w-0 max-w-full flex-1 sm:flex-initial">
                 <div class="flex items-center gap-2">
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white truncate">{{ $watheeqLocale === 'en' ? 'Watheeq ERP' : 'وثيق | Watheeq' }}</h1>
+                    <h1 class="text-base sm:text-xl font-bold tracking-tight text-white truncate">{{ $watheeqLocale === 'en' ? 'Watheeq ERP' : 'وثيق | Watheeq' }}</h1>
                     <span class="hidden sm:inline-block bg-white/15 text-[10px] text-white font-bold px-2 py-0.5 rounded border border-white/20 font-mono shrink-0">ERP Suite</span>
                 </div>
-                <p class="text-xs text-[#CED4DA] font-medium truncate">{{ $headerTenantName }}</p>
+                <p class="text-[11px] sm:text-xs text-[#CED4DA] font-medium truncate">{{ $headerTenantName }}</p>
             </a>
 
-            <!-- User Account Profile Dropdown -->
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <!-- User Account Profile Dropdown & Responsive Actions -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
+
+                <!-- Mobile Navigation Drawer Toggle (< md) -->
+                <button type="button" id="mobileNavToggleBtn" onclick="window.watheeqToggleMobileNav()" aria-expanded="false" aria-controls="watheeqMobileNavDrawer" class="md:hidden flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition cursor-pointer">
+                    <span>☰</span>
+                    <span>{{ t('القائمة') }}</span>
+                </button>
 
                 <!-- User Profile Dropdown -->
                 <div class="relative" data-header-dropdown>
-                    <button type="button" onclick="window.watheeqToggleHeaderMenu('userSwitchMenu', event)" class="flex items-center gap-2 bg-black/25 hover:bg-black/35 text-white px-3.5 py-1.5 rounded-lg border border-white/15 transition text-xs">
-                        <div class="{{ $watheeqLocale === 'en' ? 'text-left' : 'text-right' }}">
-                            <span class="block font-bold text-xs leading-none text-white">{{ $currentUser->name ?? t('المدير العام') }}</span>
-                            <span class="block text-[10px] text-[#CED4DA] leading-tight mt-0.5">{{ t($currentUser->role_name_ar ?? t('مدير النظام')) }}</span>
+                    <button type="button" onclick="window.watheeqToggleHeaderMenu('userSwitchMenu', event)" class="flex items-center gap-1.5 sm:gap-2 bg-black/25 hover:bg-black/35 text-white px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg border border-white/15 transition text-xs max-w-full">
+                        <div class="{{ $watheeqLocale === 'en' ? 'text-left' : 'text-right' }} min-w-0">
+                            <span class="block font-bold text-[11px] sm:text-xs leading-none text-white truncate max-w-[115px] sm:max-w-none">{{ $currentUser && $currentUser->name ? t($currentUser->name) : t('المدير العام') }}</span>
+                            <span class="block text-[9px] sm:text-[10px] text-[#CED4DA] leading-tight mt-0.5 truncate max-w-[115px] sm:max-w-none">{{ t($currentUser->role_name_ar ?? t('مدير النظام')) }}</span>
                         </div>
-                        <span class="text-[9px] text-white/70">▼</span>
+                        <span class="text-[9px] text-white/70 shrink-0">▼</span>
                     </button>
 
                     <!-- Dropdown Menu -->
-                    <div id="userSwitchMenu" data-header-menu class="hidden absolute end-0 mt-2 w-64 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
+                    <div id="userSwitchMenu" data-header-menu class="hidden absolute end-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
                         @if(($currentUser->role ?? '') === 'admin')
                             <div class="px-3.5 py-2 border-b border-gray-100 flex justify-between items-center bg-gray-50/70">
                                 <span class="font-bold text-gray-700">{{ t('تبديل الحساب (للمشرف فقط)') }}</span>
@@ -333,7 +323,7 @@
                             </div>
                         @else
                             <div class="px-3.5 py-2 border-b border-gray-100 bg-gray-50/70">
-                                <div class="font-bold text-gray-800">{{ $currentUser->name ?? t('المستخدم') }}</div>
+                                <div class="font-bold text-gray-800">{{ $currentUser && $currentUser->name ? t($currentUser->name) : t('المستخدم') }}</div>
                                 <div class="text-[10px] text-gray-500">{{ t($currentUser->role_name_ar ?? t('مدير')) }}</div>
                             </div>
                         @endif
@@ -367,13 +357,13 @@
                 <!-- Live Operational Notifications Bell -->
                 @if(($erpAlerts['total'] ?? 0) >= 0 && $currentUser)
                 <div class="relative" data-header-dropdown>
-                    <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('التنبيهات التشغيلية المباشرة') }}">
+                    <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('التنبيهات التشغيلية المباشرة') }}">
                         <span>🔔</span>
                         @if(($erpAlerts['total'] ?? 0) > 0)
                             <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black animate-pulse">{{ $erpAlerts['total'] }}</span>
                         @endif
                     </button>
-                    <div id="erpAlertsMenu" data-header-menu class="hidden absolute end-0 mt-2 w-72 bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
+                    <div id="erpAlertsMenu" data-header-menu class="hidden absolute end-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
                         <div class="px-3.5 py-1.5 border-b font-black text-[#1F2E4A] bg-gray-50 text-[11px] flex items-center justify-between">
                             <span>{{ t('مركز التنبيهات المباشرة') }}</span>
                             <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold">{{ t('هام') }}</span>
@@ -413,7 +403,7 @@
                 @endif
 
                 <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
-                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
+                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
                     <span class="text-xs">🌐</span>
                     <span id="langLabel">{{ app()->getLocale() === 'en' ? t('العربية') : 'English' }}</span>
                 </a>
@@ -428,7 +418,7 @@
                 <!-- Logout Direct Button (POST CSRF Protected) -->
                 <form method="POST" action="{{ route('logout') }}" class="m-0">
                     @csrf
-                    <button type="submit" class="flex items-center px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-bold text-xs border border-white/20 hover:border-rose-500 transition cursor-pointer" title="{{ t('تسجيل الخروج') }}">
+                    <button type="submit" class="flex items-center px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-bold text-xs border border-white/20 hover:border-rose-500 transition cursor-pointer" title="{{ t('تسجيل الخروج') }}">
                         {{ t('خروج') }}
                     </button>
                 </form>
@@ -446,7 +436,7 @@
     @php
         $navBtnPad = $watheeqLocale === 'en' ? 'px-2.5 py-1.5 text-[12px] whitespace-nowrap' : 'px-3 py-2 text-xs md:text-[13px] whitespace-nowrap';
     @endphp
-    <nav class="bg-white border-b border-[#E6E7E9] shadow-sm sticky top-[76px] z-20 no-print">
+    <nav class="hidden md:block bg-white border-b border-[#E6E7E9] shadow-sm sticky top-[76px] z-20 no-print">
         <div class="w-full px-4 sm:px-6">
             <div class="flex flex-wrap items-center gap-0.5 py-1.5 font-semibold">
                 @if($can('dashboard.view'))
@@ -688,6 +678,204 @@
         </div>
     </nav>
 
+    <!-- Mobile Navigation & Quick-Actions Drawer (< md) -->
+    <div id="watheeqMobileNavDrawer" class="hidden md:hidden bg-white border-b border-[#E6E7E9] shadow-lg no-print max-h-[75vh] overflow-y-auto px-3 py-3 space-y-2 text-xs">
+        @if($can('dashboard.view'))
+            <div class="flex flex-wrap gap-1.5 pb-2 border-b border-gray-100">
+                <a href="{{ route('erp.dashboard') }}" class="px-3 py-1.5 rounded-lg font-bold {{ request()->routeIs('erp.dashboard') ? 'bg-[#1F2E4A] text-white' : 'bg-gray-100 text-gray-800' }}">{{ t('الواجهة الرئيسية') }}</a>
+                @if($can('reports.view'))
+                    <a href="{{ route('erp.insights') }}" class="px-3 py-1.5 rounded-lg font-bold {{ request()->routeIs('erp.insights*') ? 'bg-[#1F2E4A] text-white' : 'bg-gray-100 text-gray-800' }}">{{ t('لوحة المؤشرات') }}</a>
+                @endif
+                @if($isAdmin)
+                    <a href="{{ route('erp.admin') }}" class="px-3 py-1.5 rounded-lg font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ t('لوحة الإدارة') }}</a>
+                @endif
+            </div>
+        @endif
+
+        @if($hasMod('accounting') && ($can('accounting.view') || $can('taxes.view')))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('المحاسبة والإقفال') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($can('accounting.view'))
+                        <a href="{{ route('erp.accounts') }}" class="py-1 text-gray-700">{{ t('شجرة الحسابات') }}</a>
+                        <a href="{{ route('erp.journals.editor') }}" class="py-1 text-gray-700">{{ t('سند قيد يومية') }}</a>
+                        <a href="{{ route('erp.fiscal.index') }}" class="py-1 text-gray-700">{{ t('الفترات المحاسبية وإقفال السنة') }}</a>
+                        <a href="{{ route('erp.recurring') }}" class="py-1 text-gray-700">{{ t('القيود الدورية') }}</a>
+                        <a href="{{ route('erp.amortisation') }}" class="py-1 text-gray-700">{{ t('الاستحقاقات') }}</a>
+                        <a href="{{ route('erp.budgets') }}" class="py-1 text-gray-700">{{ t('الموازنات') }}</a>
+                        <a href="{{ route('erp.write_offs') }}" class="py-1 text-gray-700">{{ t('الديون المعدومة') }}</a>
+                        <a href="{{ route('erp.consolidation') }}" class="py-1 text-gray-700">{{ t('التوحيد') }}</a>
+                    @endif
+                    @if($can('taxes.view'))
+                        <a href="{{ route('erp.taxes') }}" class="py-1 text-gray-700">{{ t('الضرائب والإقرار') }}</a>
+                        <a href="{{ route('erp.tax_classification') }}" class="py-1 text-gray-700">{{ t('تصنيف الضريبة') }}</a>
+                    @endif
+                    @if($can('jofotara.view'))
+                        <a href="{{ route('erp.jofotara.hub') }}" class="py-1 text-[#1F2E4A] font-bold">{{ t('الفوترة الوطنية (JoFotara)') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('pos') && $can('pos.view'))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('نقاط البيع (POS)') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    <a href="{{ route('erp.pos') }}" class="py-1 font-bold text-[#1F2E4A]">{{ t('شاشة الكاشير (POS)') }}</a>
+                    <a href="{{ route('erp.pos.reports') }}" class="py-1 text-gray-700">{{ t('سجل فواتير والمبيعات (POS)') }}</a>
+                    <a href="{{ route('erp.products') }}" class="py-1 text-gray-700">{{ t('الأصناف والباركود') }}</a>
+                    <a href="{{ route('erp.pos.shifts') }}" class="py-1 text-gray-700">{{ t('ورديات الكاشير') }}</a>
+                    <a href="{{ route('erp.pos.campaigns') }}" class="py-1 text-gray-700">{{ t('الحملات والخصومات') }}</a>
+                    <a href="{{ route('erp.pos.tables') }}" class="py-1 text-gray-700">{{ t('خريطة الطاولات والصالة') }}</a>
+                    <a href="{{ route('erp.pos.hub') }}" class="py-1 text-gray-700">{{ t('مركز نقاط البيع') }}</a>
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('accounting') && ($can('invoicing.view') || $can('crm.view')))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ $can('crm.view') ? t('المبيعات والعملاء') : t('الفواتير والسندات') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($can('invoicing.view'))
+                        <a href="{{ route('erp.invoicing.hub') }}" class="py-1 text-gray-700">{{ t('الفواتير والسندات') }}</a>
+                        <a href="{{ route('erp.invoices.editor', ['type' => 'sale']) }}" class="py-1 text-gray-700">{{ t('فاتورة مبيعات') }}</a>
+                        <a href="{{ route('erp.vouchers.editor', ['type' => 'receipt']) }}" class="py-1 text-gray-700">{{ t('سند قبض مالي') }}</a>
+                        <a href="{{ route('erp.vouchers.payment_editor') }}" class="py-1 text-gray-700">{{ t('سند صرف ودفع') }}</a>
+                    @endif
+                    @if($hasMod('projects') && $can('crm.view'))
+                        <a href="{{ route('erp.crm.index') }}" class="py-1 text-gray-700">CRM</a>
+                        <a href="{{ route('erp.crm.pipeline') }}" class="py-1 text-gray-700">{{ t('مسار المبيعات') }}</a>
+                        <a href="{{ route('erp.sales.commercial') }}" class="py-1 text-gray-700">{{ t('الدورة التجارية') }}</a>
+                    @endif
+                    @if($can('contacts.manage'))
+                        <a href="{{ route('erp.contacts') }}" class="py-1 text-gray-700">{{ t('العملاء والموردين') }}</a>
+                        <a href="{{ route('erp.customer_portal') }}" class="py-1 text-gray-700">{{ t('بوابة العميل') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('inventory') && ($can('inventory.manage') || $can('purchasing.view')))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('المشتريات والمخزون') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($can('inventory.view'))
+                        <a href="{{ route('erp.products') }}" class="py-1 text-gray-700">{{ t('سجل الأصناف') }}</a>
+                        <a href="{{ route('erp.inventory.stocktake') }}" class="py-1 text-gray-700">{{ t('مطابقة الجرد الفعلي') }}</a>
+                        <a href="{{ route('erp.reports.expiry') }}" class="py-1 text-gray-700">{{ t('تقارير الصلاحية والتشغيلات') }}</a>
+                        <a href="{{ route('erp.serials') }}" class="py-1 text-gray-700">{{ t('الأرقام التسلسلية') }}</a>
+                    @endif
+                    @if($can('reports.view'))
+                        <a href="{{ route('erp.reports.stock_ledger') }}" class="py-1 text-gray-700">{{ t('دفتر المخزون') }}</a>
+                    @endif
+                    @if($can('purchasing.view'))
+                        <a href="{{ route('erp.landed_costs') }}" class="py-1 text-gray-700">{{ t('الاستيراد') }}</a>
+                        <a href="{{ route('erp.procurement.matching') }}" class="py-1 text-gray-700">{{ t('المطابقة الثلاثية') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('accounting') && ($can('banking.view') || $can('cheques.view')))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('البنوك والتحصيل') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($can('banking.view'))
+                        <a href="{{ route('erp.banking.reconciliation') }}" class="py-1 text-gray-700">{{ t('تسوية البنوك') }}</a>
+                    @endif
+                    @if($can('cheques.view'))
+                        <a href="{{ route('erp.cheques') }}" class="py-1 text-gray-700">{{ t('حافظة الشيكات') }}</a>
+                        <a href="{{ route('erp.reports.cheques') }}" class="py-1 text-gray-700">{{ t('تقرير الشيكات') }}</a>
+                    @endif
+                    @if($can('accounting.view'))
+                        <a href="{{ route('erp.collections') }}" class="py-1 text-gray-700">{{ t('التحصيل والتنبيهات') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('hr') && $can('hr.view'))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('الموارد البشرية (HR)') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    <a href="{{ route('erp.hr') }}" class="py-1 text-gray-700">{{ t('سجل الموظفين والرواتب') }}</a>
+                    <a href="{{ route('erp.hr.leaves') }}" class="py-1 text-gray-700">{{ t('إجازات الموظفين') }}</a>
+                    @if($can('hr.manage'))
+                        <a href="{{ route('erp.hr.employee_editor') }}" class="py-1 text-gray-700">{{ t('بطاقة موظف جديد') }}</a>
+                        <a href="{{ route('erp.hr.payroll') }}" class="py-1 text-gray-700">{{ t('مسير الرواتب والضمان') }}</a>
+                        <a href="{{ route('erp.hr.settings') }}" class="py-1 text-gray-700">{{ t('إعدادات الموارد البشرية') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if(($hasMod('projects') && ($can('projects.view') || $can('field_service.view') || $can('manufacturing.view'))) || ($hasMod('hotels') && $can('hotels.view')))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('المشاريع والعمليات') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($hasMod('hotels') && $can('hotels.view'))
+                        <a href="{{ route('erp.hotels') }}" class="py-1 text-[#1F2E4A] font-bold">{{ t('🏨 إدارة الفنادق والغرف') }}</a>
+                    @endif
+                    @if($hasMod('projects') && $can('projects.view'))
+                        <a href="{{ route('erp.projects') }}" class="py-1 text-gray-700">{{ t('المشاريع') }}</a>
+                    @endif
+                    @if($hasMod('projects') && $can('field_service.view'))
+                        <a href="{{ route('erp.field_service') }}" class="py-1 text-gray-700">{{ t('الصيانة الميدانية') }}</a>
+                    @endif
+                    @if($hasMod('projects') && $can('manufacturing.view'))
+                        <a href="{{ route('erp.manufacturing') }}" class="py-1 text-gray-700">{{ t('التصنيع والإنتاج') }}</a>
+                    @endif
+                    @if($hasMod('projects') && $can('accounting.view'))
+                        <a href="{{ route('erp.operations') }}" class="py-1 text-gray-700">{{ t('العمليات التشغيلية') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+
+        @if($hasMod('accounting') && $can('reports.view'))
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('التقارير المالية') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    <a href="{{ route('erp.reports') }}" class="py-1 text-gray-700">{{ t('التقارير المالية') }}</a>
+                    <a href="{{ route('erp.reports.trial_balance_6col') }}" class="py-1 text-gray-700">{{ t('ميزان مراجعة شامل (6 أعمدة)') }}</a>
+                    <a href="{{ route('erp.reports.balance_sheet') }}" class="py-1 text-gray-700">{{ t('الميزانية العمومية') }}</a>
+                    <a href="{{ route('erp.reports.income_statement') }}" class="py-1 text-gray-700">{{ t('قائمة الدخل') }}</a>
+                    <a href="{{ route('erp.reports.cash_flow') }}" class="py-1 text-gray-700">{{ t('التدفقات النقدية') }}</a>
+                    <a href="{{ route('erp.reports.sales_profit') }}" class="py-1 text-gray-700">{{ t('أرباح المبيعات') }}</a>
+                    <a href="{{ route('erp.reports.cost_centers') }}" class="py-1 text-gray-700">{{ t('مراكز التكلفة') }}</a>
+                    <a href="{{ route('erp.reports.aging', ['type' => 'customer']) }}" class="py-1 text-gray-700">{{ t('تقرير أعمار الديون والذمم') }}</a>
+                    <a href="{{ route('erp.reports.audit_log') }}" class="py-1 text-gray-700">{{ t('سجل التدقيق (Audit Log)') }}</a>
+                </div>
+            </details>
+        @endif
+
+        @if($can('definitions.view') || $can('settings.view') || $isAdmin)
+            <details class="border border-gray-200 rounded-lg px-3 py-2">
+                <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ $can('settings.view') || $isAdmin ? t('الإدارة') : t('تعريفات') }}</summary>
+                <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
+                    @if($can('definitions.view'))
+                        <a href="{{ route('erp.definitions') }}" class="py-1 text-gray-700">{{ t('تعريفات') }}</a>
+                    @endif
+                    @if($can('settings.view'))
+                        <a href="{{ route('erp.companies') }}" class="py-1 text-gray-700">{{ t('الشركات والفروع') }}</a>
+                        <a href="{{ route('erp.import') }}" class="py-1 text-gray-700">{{ t('استيراد البيانات') }}</a>
+                        <a href="{{ route('erp.settings.print_options') }}" class="py-1 text-amber-800">{{ t('خيارات الطباعة') }}</a>
+                        <a href="{{ route('erp.settings.preferences') }}" class="py-1 text-gray-700">{{ t('خصائص البرنامج') }}</a>
+                    @endif
+                    @if($can('ai.view'))
+                        <a href="{{ route('erp.ai.assistant') }}" class="py-1 text-indigo-800 font-bold">{{ t('المساعد الذكي (AI)') }}</a>
+                    @endif
+                    @if($isAdmin)
+                        <a href="{{ route('erp.company.backup') }}" class="py-1 text-sky-900 font-bold">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                    @endif
+                    @if(!empty($isPlatformAdmin))
+                        <a href="{{ route('erp.platform.approvals') }}" class="py-1 text-amber-900 font-bold">{{ t('👑 إدارة المنصة والموافقات') }}</a>
+                    @endif
+                </div>
+            </details>
+        @endif
+    </div>
+
     <!-- Master Layout Body with Clean Minimalist Sidebar -->
     <div class="w-full px-4 sm:px-8 py-5 flex-1 flex flex-col lg:flex-row gap-6">
         <!-- Main Workspace Canvas -->
@@ -838,7 +1026,7 @@
                 <p class="font-semibold text-white">{{ t('منظومة وثيق لإدارة الأعمال (Watheeq ERP) ©') }} {{ date('Y') }}</p>
                 <p class="text-[11px] text-[#CED4DA]">{{ t('نظام محاسبي وإداري متكامل معتمد للامتثال الضريبي والفوترة الوطنية الأردنية') }}</p>
             </div>
-            <div class="flex items-center gap-4 text-xs font-medium">
+            <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-1 text-xs font-medium">
                 <span>{{ t('طباعة مزدوجة (A4 و Thermal 80mm)') }}</span>
                 <span>•</span>
                 <span>{{ t('ربط فوري بنظام الفوترة الوطني JoFotara') }}</span>
@@ -861,6 +1049,14 @@
                     menu.classList.add('hidden');
                 }
             });
+        };
+        window.watheeqToggleMobileNav = function() {
+            var drawer = document.getElementById('watheeqMobileNavDrawer');
+            var btn = document.getElementById('mobileNavToggleBtn');
+            if (!drawer) return;
+            var willOpen = drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden', !willOpen);
+            if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         };
         window.watheeqToggleHeaderMenu = function(menuId, evt) {
             if (evt) evt.stopPropagation();
@@ -947,8 +1143,16 @@
             var titleEl = document.getElementById('watheeqJeModalTitle');
             var bodyEl = document.getElementById('watheeqJeModalBody');
             if (!modal || !bodyEl) return;
+            var esc = function(v) {
+                return String(v == null ? '' : v)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            };
             titleEl.textContent = @json(t('القيد المحاسبي المرحّل')) + (docLabel ? (' — ' + docLabel) : '');
-            bodyEl.innerHTML = '<div class="p-6 text-center text-xs text-gray-500">' + @json(t('جاري تحميل سطور القيد المحاسبي...')) + '</div>';
+            bodyEl.innerHTML = '<div class="p-6 text-center text-xs text-gray-500">' + esc(@json(t('جاري تحميل سطور القيد المحاسبي...'))) + '</div>';
             modal.classList.remove('hidden');
             try {
                 var res = await fetch('/accounting/source-entry/' + encodeURIComponent(sourceType) + '/' + encodeURIComponent(sourceId), {
@@ -956,40 +1160,40 @@
                 });
                 var data = await res.json();
                 if (!data.found || !data.entries || !data.entries.length) {
-                    bodyEl.innerHTML = '<div class="p-5 text-center text-xs text-amber-700 bg-amber-50 rounded-xl border border-amber-200 font-bold">' + (data.message || @json(t('لا يوجد قيد محاسبي مرتبط بهذا المستند حتى الآن.'))) + '</div>';
+                    bodyEl.innerHTML = '<div class="p-5 text-center text-xs text-amber-700 bg-amber-50 rounded-xl border border-amber-200 font-bold">' + esc(data.message || @json(t('لا يوجد قيد محاسبي مرتبط بهذا المستند حتى الآن.'))) + '</div>';
                     return;
                 }
                 bodyEl.innerHTML = data.entries.map(function(e) {
                     var rows = (e.lines || []).map(function(l) {
                         return '<tr class="border-t">' +
-                            '<td class="p-2 font-mono font-bold text-[#1F2E4A]">' + l.account_code + '</td>' +
-                            '<td class="p-2 font-bold text-gray-800">' + l.account_name + '</td>' +
-                            '<td class="p-2 text-gray-500">' + (l.description || '') + '</td>' +
-                            '<td class="p-2 font-mono text-center font-bold text-emerald-700">' + l.debit + '</td>' +
-                            '<td class="p-2 font-mono text-center font-bold text-rose-700">' + l.credit + '</td>' +
+                            '<td class="p-2 font-mono font-bold text-[#1F2E4A]">' + esc(l.account_code) + '</td>' +
+                            '<td class="p-2 font-bold text-gray-800">' + esc(l.account_name) + '</td>' +
+                            '<td class="p-2 text-gray-500">' + esc(l.description || '') + '</td>' +
+                            '<td class="p-2 font-mono text-center font-bold text-emerald-700">' + esc(l.debit) + '</td>' +
+                            '<td class="p-2 font-mono text-center font-bold text-rose-700">' + esc(l.credit) + '</td>' +
                         '</tr>';
                     }).join('');
                     return '<div class="border rounded-xl overflow-hidden mb-3">' +
                         '<div class="bg-[#1F2E4A] text-white px-3.5 py-2 flex flex-wrap justify-between items-center text-xs font-bold gap-2">' +
-                            '<span>' + e.entry_no + ' · ' + e.date + '</span>' +
-                            '<span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">' + (e.balanced ? @json(t('متوازن')) : @json(t('غير متوازن'))) + ' (' + e.status + ')</span>' +
+                            '<span>' + esc(e.entry_no) + ' · ' + esc(e.date) + '</span>' +
+                            '<span class="px-2 py-0.5 rounded bg-white/15 font-mono text-[10px]">' + esc(e.balanced ? @json(t('متوازن')) : @json(t('غير متوازن'))) + ' (' + esc(e.status) + ')</span>' +
                         '</div>' +
-                        '<div class="px-3.5 py-2 bg-gray-50 text-[11px] text-gray-700 font-semibold border-b">' + (e.narration || '') + '</div>' +
+                        '<div class="px-3.5 py-2 bg-gray-50 text-[11px] text-gray-700 font-semibold border-b">' + esc(e.narration || '') + '</div>' +
                         '<table class="w-full text-xs"><thead><tr class="bg-gray-100 text-gray-600 font-bold">' +
-                            '<th class="p-2">' + @json(t('الكود')) + '</th>' +
-                            '<th class="p-2">' + @json(t('الحساب')) + '</th>' +
-                            '<th class="p-2">' + @json(t('البيان')) + '</th>' +
-                            '<th class="p-2 text-center">' + @json(t('مدين')) + '</th>' +
-                            '<th class="p-2 text-center">' + @json(t('دائن')) + '</th>' +
+                            '<th class="p-2">' + esc(@json(t('الكود'))) + '</th>' +
+                            '<th class="p-2">' + esc(@json(t('الحساب'))) + '</th>' +
+                            '<th class="p-2">' + esc(@json(t('البيان'))) + '</th>' +
+                            '<th class="p-2 text-center">' + esc(@json(t('مدين'))) + '</th>' +
+                            '<th class="p-2 text-center">' + esc(@json(t('دائن'))) + '</th>' +
                         '</tr></thead><tbody>' + rows + '</tbody>' +
                         '<tfoot class="bg-gray-100 font-black border-t-2"><tr>' +
-                            '<td colspan="3" class="p-2">' + @json(t('المجموع')) + '</td>' +
-                            '<td class="p-2 font-mono text-center text-emerald-800">' + e.sum_debit + '</td>' +
-                            '<td class="p-2 font-mono text-center text-rose-800">' + e.sum_credit + '</td>' +
+                            '<td colspan="3" class="p-2">' + esc(@json(t('المجموع'))) + '</td>' +
+                            '<td class="p-2 font-mono text-center text-emerald-800">' + esc(e.sum_debit) + '</td>' +
+                            '<td class="p-2 font-mono text-center text-rose-800">' + esc(e.sum_credit) + '</td>' +
                         '</tr></tfoot></table></div>';
                 }).join('');
             } catch (err) {
-                bodyEl.innerHTML = '<div class="p-4 text-center text-xs text-rose-700 bg-rose-50 rounded-xl">' + @json(t('تعذر تحميل القيد المحاسبي.')) + '</div>';
+                bodyEl.innerHTML = '<div class="p-4 text-center text-xs text-rose-700 bg-rose-50 rounded-xl">' + esc(@json(t('تعذر تحميل القيد المحاسبي.'))) + '</div>';
             }
         };
 

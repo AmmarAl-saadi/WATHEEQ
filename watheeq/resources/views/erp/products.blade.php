@@ -3,14 +3,14 @@
 @section('title', 'إدارة الأصناف والمخزون والمستودعات | وثيق ERP')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <!-- Top Header & Action Controls -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm no-print">
-        <div>
+        <div class="min-w-0">
             <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('إدارة بطاقات الأصناف وحركات المخزون') }}</h2>
             <p class="text-xs text-gray-500">{{ t('مراقبة الأرصدة المستودعية، الباركود، تكلفة الشراء وهوامش الربح') }}</p>
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button onclick="document.getElementById('newProductModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
                 <span>+</span> {{ t('تعريف صنف جديد') }}
             </button>
@@ -50,7 +50,7 @@
 
     <!-- Products Table View with Filtering -->
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 no-print">
+        <div class="p-4 border-b border-gray-100 flex flex-col sm:flex-row flex-wrap justify-between items-start sm:items-center gap-3 no-print">
             <input 
                 type="text" 
                 id="searchProductTable" 
@@ -63,8 +63,8 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs" id="productTable">
+        <div class="overflow-x-auto w-full max-w-full">
+            <table class="w-full text-start text-xs" id="productTable">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
                         <th class="py-3 px-4">{{ t('كود الصنف') }}</th>
@@ -111,14 +111,31 @@
                             @endphp
                             <button 
                                 type="button" 
+                                data-code="{{ $p->code }}"
+                                data-name="{{ $p->name }}"
+                                data-barcode="{{ $p->barcode ?? $p->code }}"
+                                data-price="{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}"
                                 data-qr-uri="{{ $qrDataUri }}"
-                                onclick="showProductQrModal('{{ $p->code }}', '{{ addslashes($p->name) }}', '{{ $p->barcode ?? $p->code }}', '{{ number_format($p->sale_price, 3) }} {{ $tenant->currency }}', this.dataset.qrUri)" 
+                                onclick="showProductQrModal(this.dataset.code, this.dataset.name, this.dataset.barcode, this.dataset.price, this.dataset.qrUri)" 
                                 class="px-2.5 py-1 bg-[#1F2E4A]/10 hover:bg-[#1F2E4A] text-[#1F2E4A] hover:text-white rounded text-[11px] font-bold border border-[#1F2E4A]/20 transition"
                             >
                                 {{ t('عرض وطباعة الملصق') }}
                             </button>
                             <div class="mt-1.5 flex items-center justify-center gap-1">
-                                <button type="button" onclick="openEditProductModal({{ $p->id }}, @js($p->name), @js($p->barcode ?? ''), @js($p->category ?? 'عام'), @js($p->unit ?? 'قطعة'), {{ (float) $p->cost_price }}, {{ (float) $p->sale_price }}, {{ (float) $p->quantity }}, {{ (float) ($p->min_quantity ?? 5) }})" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded font-bold text-[10px] transition">{{ t('تعديل') }}</button>
+                                <button
+                                    type="button"
+                                    data-id="{{ $p->id }}"
+                                    data-name="{{ $p->name }}"
+                                    data-barcode="{{ $p->barcode ?? '' }}"
+                                    data-category="{{ $p->category ?? t('عام') }}"
+                                    data-unit="{{ $p->unit ?? t('قطعة') }}"
+                                    data-cost="{{ (float) $p->cost_price }}"
+                                    data-sale="{{ (float) $p->sale_price }}"
+                                    data-qty="{{ (float) $p->quantity }}"
+                                    data-min-qty="{{ (float) ($p->min_quantity ?? 5) }}"
+                                    onclick="openEditProductModal(this)"
+                                    class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded font-bold text-[10px] transition"
+                                >{{ t('تعديل') }}</button>
                                 <form method="POST" action="{{ route('erp.products.delete', $p->id) }}" class="inline m-0" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذا الصنف؟')))">
                                     @csrf
                                     @method('DELETE')
@@ -256,8 +273,18 @@
     }
 
     function downloadSampleProductsCsv() {
-        const csv = "\uFEFFcode,barcode,name,category,unit,cost_price,sale_price,quantity,min_quantity\n"
-            + "WTR-01,6297001545164,مياه معدنية,مشروبات,حبة,0.100,0.250,100,10\n";
+        const sampleRow = [
+            'WTR-01',
+            '6297001545164',
+            @json(t('مياه معدنية')),
+            @json(t('مشروبات')),
+            @json(t('حبة')),
+            '0.100',
+            '0.250',
+            '100',
+            '10'
+        ].join(',');
+        const csv = "\uFEFFcode,barcode,name,category,unit,cost_price,sale_price,quantity,min_quantity\n" + sampleRow + "\n";
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -265,7 +292,20 @@
         a.click();
     }
 
-    function openEditProductModal(id, name, barcode, category, unit, cost, sale, qty, minQty) {
+    function openEditProductModal(btnOrId, name, barcode, category, unit, cost, sale, qty, minQty) {
+        let id = btnOrId;
+        if (btnOrId && typeof btnOrId === 'object' && btnOrId.dataset) {
+            const d = btnOrId.dataset;
+            id = d.id;
+            name = d.name || '';
+            barcode = d.barcode || '';
+            category = d.category || '';
+            unit = d.unit || '';
+            cost = d.cost || 0;
+            sale = d.sale || 0;
+            qty = d.qty || 0;
+            minQty = d.minQty || 5;
+        }
         document.getElementById('editProductForm').action = '/products/' + id;
         document.getElementById('editProdName').value = name;
         document.getElementById('editProdBarcode').value = barcode;

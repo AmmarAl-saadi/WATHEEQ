@@ -56,21 +56,188 @@ class AdminController extends Controller
         return view('erp.admin', compact('tenant', 'users', 'modulesCatalog', 'toolsCatalog'));
     }
 
-    public function permissions()
+    private const PERMISSION_SCREENS = [
+        'فاتورة مبيعات',
+        'فاتورة مشتريات',
+        'مردودات مبيعات',
+        'سند قبض نقدي',
+        'سند صرف نقدي',
+        'سند قبض شيكات',
+        'سند دفع شيكات',
+        'كاشير نقاط البيع (POS)',
+        'تسليم عهدة الكاشير',
+        'التحويل بين المستودعات',
+        'سند التصنيع والإنتاج',
+        'بطاقة الموظف وسندات HR',
+        'حجوزات الفنادق والغرف',
+        'التقارير المالية والضريبية',
+    ];
+
+    private const PERMISSION_ACTIONS = ['save', 'edit', 'post', 'print', 'cancel', 'query', 'view', 'attachments'];
+
+    private function defaultMatrixForRole(string $role): array
+    {
+        $matrix = [];
+        foreach (array_keys(self::PERMISSION_SCREENS) as $idx) {
+            foreach (self::PERMISSION_ACTIONS as $act) {
+                $allowed = match ($role) {
+                    'admin' => true,
+                    'accountant', 'finance_manager' => in_array($idx, [0, 1, 2, 3, 4, 5, 6, 13], true) && $act !== 'cancel',
+                    'cashier' => in_array($idx, [0, 2, 7, 8], true) && in_array($act, ['save', 'print', 'query', 'view'], true),
+                    'hr' => $idx === 11 && $act !== 'cancel',
+                    'storekeeper', 'warehouse' => in_array($idx, [1, 9, 10], true) && $act !== 'cancel',
+                    'hotel' => $idx === 12 && $act !== 'cancel',
+                    'sales' => in_array($idx, [0, 2], true) && $act !== 'cancel',
+                    'auditor' => in_array($act, ['print', 'query', 'view'], true),
+                    default => $act !== 'cancel',
+                };
+                $matrix[(string) $idx][$act] = $allowed;
+            }
+        }
+        return $matrix;
+    }
+
+    public function permissions(Request $request)
     {
         $tenant = $this->getTenant();
-        $actor = DB::table('users')->where('id', (int) session('active_user_id', 0))->first();
-        $isPlatformAdmin = \App\Services\Platform\ModuleSubscriptionService::isPlatformAdmin($actor);
+        $tenantId = $tenant ? (int) $tenant->id : 1;
         $users = DB::table('users')
-            ->when($tenant, fn ($q) => $q->where('tenant_id', (int) $tenant->id))
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id', 'asc')
             ->get();
-        return view('erp.admin_permissions', compact('tenant', 'users'));
+
+        $savedPrefs = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('system_preferences')) {
+            $prefRows = DB::table('system_preferences')
+                ->where('tenant_id', $tenantId)
+                ->where('key', 'like', 'user_perm_matrix_%')
+                ->get();
+            foreach ($prefRows as $row) {
+                $decoded = is_string($row->value) ? json_decode($row->value, true) : null;
+                if (is_array($decoded)) {
+                    $savedPrefs[$row->key] = $decoded;
+                }
+            }
+        }
+
+        $userPermissionProfiles = [];
+        foreach ($users as $u) {
+            $role = (string) ($u->role ?? 'accountant');
+            $defaultMatrix = $this->defaultMatrixForRole($role);
+            $saved = $savedPrefs['user_perm_matrix_' . $u->id] ?? [];
+            $savedMatrix = is_array($saved['matrix'] ?? null) ? $saved['matrix'] : null;
+
+            $resolvedMatrix = [];
+            foreach (array_keys(self::PERMISSION_SCREENS) as $idx) {
+                $k = (string) $idx;
+                foreach (self::PERMISSION_ACTIONS as $act) {
+                    $resolvedMatrix[$k][$act] = $savedMatrix !== null
+                        ? (bool) ($savedMatrix[$k][$act] ?? $savedMatrix[$idx][$act] ?? false)
+                        : (bool) ($defaultMatrix[$k][$act] ?? false);
+                }
+            }
+
+            $userPermissionProfiles[(string) $u->id] = [
+                'id' => (int) $u->id,
+                'name' => (string) $u->name,
+                'email' => (string) ($u->email ?? ''),
+                'role' => $role,
+                'default_warehouse' => (string) ($saved['default_warehouse'] ?? 'المستودع الرئيسي'),
+                'default_cash_box' => (string) ($saved['default_cash_box'] ?? 'صندوق الكاشير 1'),
+                'price_tier' => (string) ($saved['price_tier'] ?? 'retail'),
+                'max_discount_pct' => (string) ($saved['max_discount_pct'] ?? '5.0'),
+                'matrix' => $resolvedMatrix,
+            ];
+        }
+
+        $selectedUserId = (int) $request->query('user_id', (int) ($users->first()->id ?? 0));
+        if (!$users->contains('id', $selectedUserId)) {
+            $selectedUserId = (int) ($users->first()->id ?? 0);
+        }
+
+        $screens = self::PERMISSION_SCREENS;
+        $actions = self::PERMISSION_ACTIONS;
+
+        return view('erp.admin_permissions', compact(
+            'tenant',
+            'users',
+            'screens',
+            'actions',
+            'userPermissionProfiles',
+            'selectedUserId'
+        ));
     }
 
     public function storePermissions(Request $request)
     {
         $tenant = $this->getTenant();
         $tenantId = $tenant ? (int) $tenant->id : 1;
+
+        $redirectParams = [];
+
+        if ($request->filled('user_id')) {
+            $userId = (int) $request->input('user_id');
+            $targetUser = DB::table('users')
+                ->where('id', $userId)
+                ->where('tenant_id', $tenantId)
+                ->first();
+
+            if (!$targetUser) {
+                abort(403, t('ليس لديك صلاحية تعديل مستخدم يتبع لمنشأة أخرى.'));
+            }
+
+            $submittedMatrix = (array) $request->input('matrix', []);
+            $normalizedMatrix = [];
+            foreach (array_keys(self::PERMISSION_SCREENS) as $idx) {
+                $k = (string) $idx;
+                foreach (self::PERMISSION_ACTIONS as $act) {
+                    $normalizedMatrix[$k][$act] = !empty($submittedMatrix[$idx][$act]) || !empty($submittedMatrix[$k][$act]);
+                }
+            }
+
+            $payload = [
+                'default_warehouse' => (string) $request->input('default_warehouse', 'المستودع الرئيسي'),
+                'default_cash_box' => (string) $request->input('default_cash_box', 'صندوق الكاشير 1'),
+                'price_tier' => in_array($request->input('price_tier'), ['retail', 'wholesale'], true) ? $request->input('price_tier') : 'retail',
+                'max_discount_pct' => number_format(max(0, min(100, (float) $request->input('max_discount_pct', 5))), 1, '.', ''),
+                'matrix' => $normalizedMatrix,
+            ];
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('system_preferences')) {
+                DB::table('system_preferences')->updateOrInsert(
+                    ['tenant_id' => $tenantId, 'key' => 'user_perm_matrix_' . $userId],
+                    [
+                        'value' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                        'updated_at' => now(),
+                        'created_at' => now(),
+                    ]
+                );
+            }
+
+            $allowedRoles = ['admin', 'accountant', 'finance_manager', 'sales', 'warehouse', 'storekeeper', 'auditor', 'cashier', 'hr', 'hotel', 'custom'];
+            $newRole = (string) $request->input('role', '');
+            if ($newRole !== '' && in_array($newRole, $allowedRoles, true) && (int) $targetUser->id !== 1 && empty($targetUser->is_platform_admin)) {
+                DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->update([
+                    'role' => $newRole,
+                    'updated_at' => now(),
+                ]);
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('user_roles')) {
+                    $mappedRoleName = $newRole === 'storekeeper' ? 'warehouse' : $newRole;
+                    $roleId = DB::table('roles')->where('tenant_id', $tenantId)->where('name', $mappedRoleName)->value('id');
+                    if ($roleId) {
+                        DB::table('user_roles')->where('tenant_id', $tenantId)->where('user_id', $userId)->delete();
+                        DB::table('user_roles')->insertOrIgnore([
+                            'tenant_id' => $tenantId,
+                            'user_id' => $userId,
+                            'role_id' => $roleId,
+                        ]);
+                    }
+                }
+            }
+
+            $redirectParams['user_id'] = $userId;
+        }
 
         if ($request->filled('role_id') && \Illuminate\Support\Facades\Schema::hasTable('role_permissions')) {
             $roleId = (int) $request->input('role_id');
@@ -87,7 +254,7 @@ class AdminController extends Controller
             }
         }
 
-        return redirect()->route('erp.admin.permissions')->with('success', t('تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!'));
+        return redirect()->route('erp.admin.permissions', $redirectParams)->with('success', t('تم حفظ وتحديث مصفوفة الصلاحيات بنجاح!'));
     }
 
     public function updateCustomizer(Request $request)
@@ -307,7 +474,8 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, $id)
     {
-        $user = DB::table('users')->where('id', $id)->first();
+        $userId = (int) $id;
+        $user = DB::table('users')->where('id', $userId)->first();
         if (!$user) {
             return redirect()->back()->with('error', t('المستخدم غير موجود'));
         }
@@ -317,8 +485,8 @@ class AdminController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'username' => "nullable|string|max:50|alpha_dash|unique:users,username,{$id}",
-            'email' => "nullable|email|unique:users,email,{$id}",
+            'username' => "nullable|string|max:50|alpha_dash|unique:users,username,{$userId}",
+            'email' => "nullable|email|unique:users,email,{$userId}",
             'password' => 'nullable|string|min:4',
             'role_name_ar' => 'nullable|string',
             'modules' => 'nullable|array',

@@ -125,12 +125,9 @@
                                     {{ $tenantHasActiveUsers ? t('تجميد الشركة') : t('تفعيل الشركة') }}
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('erp.platform.tenants.reset_password', $tRow->id) }}" class="m-0" onsubmit="return confirm(@js(t('هل تريد إعادة تعيين كلمة مرور مدير الشركة؟')))">
-                                @csrf
-                                <button type="submit" class="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">
-                                    {{ t('إعادة تعيين كلمة المرور') }}
-                                </button>
-                            </form>
+                            <button type="button" onclick="openPlatformResetPw({{ $tRow->id }}, @js($tRow->name), 'tenant')" class="px-3 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">
+                                {{ t('إعادة تعيين كلمة المرور') }}
+                            </button>
                             <form method="POST" action="{{ route('erp.platform.tenants.delete', $tRow->id) }}" class="m-0" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذه الشركة وجميع مستخدميها وبياناتها نهائياً؟')))">
                                 @csrf
                                 @method('DELETE')
@@ -270,9 +267,11 @@
 </div>
 
 <script>
-function openPlatformResetPw(userId, userName) {
-    document.getElementById('resetPwUserName').textContent = userName;
-    document.getElementById('platformResetPwForm').action = '/platform/users/' + userId + '/reset-password';
+function openPlatformResetPw(targetId, targetName, scope) {
+    document.getElementById('resetPwUserName').textContent = targetName;
+    document.getElementById('platformResetPwForm').action = scope === 'tenant'
+        ? ('/platform/tenants/' + targetId + '/reset-password')
+        : ('/platform/users/' + targetId + '/reset-password');
     document.getElementById('platformResetPwModal').classList.remove('hidden');
 }
 </script>

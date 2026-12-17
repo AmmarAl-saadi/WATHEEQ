@@ -14,12 +14,12 @@
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('قائمة التدفقات النقدية (Cash Flow Statement)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('تُبنى من القيود التي حرّكت حسابات الصندوق والبنك فعلياً، ومصنّفة حسب المستند المُنشئ للقيد.') }}</p>
         </div>
-        <form method="GET" class="flex items-end gap-2">
-            <div>
+        <form method="GET" class="flex flex-wrap items-end gap-2 w-full md:w-auto">
+            <div class="min-w-0">
                 <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('من') }}</label>
                 <input type="date" name="from" value="{{ $from }}" class="text-xs p-2 border rounded-lg">
             </div>
-            <div>
+            <div class="min-w-0">
                 <label class="block text-[10px] font-bold text-gray-500 mb-1">{{ t('إلى') }}</label>
                 <input type="date" name="to" value="{{ $to }}" class="text-xs p-2 border rounded-lg">
             </div>
@@ -53,28 +53,30 @@
         ['key' => 'financing', 'title' => t('التدفقات النقدية من الأنشطة التمويلية'), 'tone' => 'bg-[#35573E]'],
     ] as $section)
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div class="{{ $section['tone'] }} text-white px-4 py-3 font-black text-sm flex justify-between">
+        <div class="{{ $section['tone'] }} text-white px-4 py-3 font-black text-sm flex flex-wrap justify-between gap-2">
             <span>{{ $section['title'] }}</span>
             <span>{{ number_format($statement['totals'][$section['key']] ?? 0, 3) }}</span>
         </div>
-        <table class="w-full text-right text-xs">
-            <tbody class="divide-y divide-gray-100">
-                @forelse($statement[$section['key']] as $row)
-                <tr class="hover:bg-gray-50">
-                    <td class="py-2.5 px-4 text-gray-500 w-28">{{ $row['date'] }}</td>
-                    <td class="py-2.5 px-4 font-mono text-gray-500 w-28">{{ $row['entry_no'] }}</td>
-                    <td class="py-2.5 px-4">{{ $row['narration'] }}</td>
-                    <td class="py-2.5 px-4 text-left font-bold {{ $row['amount'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($row['amount'], 3) }}</td>
-                </tr>
-                @empty
-                <tr><td colspan="4" class="py-6 text-center text-gray-400">{{ t('لا توجد حركة نقدية في هذه الفئة خلال الفترة.') }}</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-start text-xs">
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($statement[$section['key']] as $row)
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-2.5 px-4 text-gray-500 w-28">{{ $row['date'] }}</td>
+                        <td class="py-2.5 px-4 font-mono text-gray-500 w-28">{{ $row['entry_no'] }}</td>
+                        <td class="py-2.5 px-4">{{ $row['narration'] }}</td>
+                        <td class="py-2.5 px-4 text-end font-bold {{ $row['amount'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($row['amount'], 3) }}</td>
+                    </tr>
+                    @empty
+                    <tr><td colspan="4" class="py-6 text-center text-gray-400">{{ t('لا توجد حركة نقدية في هذه الفئة خلال الفترة.') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
     @endforeach
 
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex justify-between text-sm font-black text-[#1F2E4A]">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex flex-wrap justify-between gap-2 text-sm font-black text-[#1F2E4A]">
         <span>{{ t('صافي التغيّر في النقدية خلال الفترة') }}</span>
         <span>{{ number_format($statement['net'], 3) }}</span>
     </div>

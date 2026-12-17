@@ -40,7 +40,7 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-3 flex items-center gap-2">
                     <span class="w-24 font-bold text-gray-600 text-left">{{ t('رقم السند:') }}</span>
-                    <input type="text" name="entry_no" value="JV-{{ date('Y') }}-{{ sprintf('%04d', $nextEntryNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
+                    <input type="text" name="entry_no" value="{{ $nextEntryNoPreview ?? ('JV-' . date('Y') . '-' . sprintf('%06d', $nextEntryNo)) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2">
@@ -58,7 +58,7 @@
         <!-- Master Lines Table -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs" id="jvTable">
+                <table class="w-full text-start text-xs" id="jvTable">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2.5 px-2 text-center w-8">#</th>
@@ -182,6 +182,15 @@
     const accountsData = @json($accounts);
     const costCentersData = @json($costCenters);
 
+    function escJvHtml(v) {
+        return String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function addJvRow() {
         const tbody = document.getElementById('jvRows');
         const tr = document.createElement('tr');
@@ -190,12 +199,12 @@
 
         let accOptions = '';
         accountsData.forEach(a => {
-            accOptions += `<option value="${a.id}">[${a.code}] ${a.name}</option>`;
+            accOptions += `<option value="${Number(a.id) || 0}">[${escJvHtml(a.code)}] ${escJvHtml(a.name)}</option>`;
         });
 
-        let ccOptions = '<option value="">{{ t('بدون مركز تكلفة') }}</option>';
+        let ccOptions = `<option value="">${escJvHtml(@json(t('بدون مركز تكلفة')))}</option>`;
         costCentersData.forEach(c => {
-            ccOptions += `<option value="${c.id}">${c.name}</option>`;
+            ccOptions += `<option value="${Number(c.id) || 0}">${escJvHtml(c.name)}</option>`;
         });
 
         tr.innerHTML = `

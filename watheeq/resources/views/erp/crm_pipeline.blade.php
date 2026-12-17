@@ -3,20 +3,23 @@
 @section('title', t('مسار المبيعات والفرص | وثيق ERP'))
 
 @section('content')
-<div class="space-y-6">
+@php
+    $isEn = app()->getLocale() === 'en';
+@endphp
+<div class="space-y-6" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
             <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('مسار المبيعات والتنبؤ المرجّح') }}</h2>
             <p class="text-xs text-gray-500">{{ t('فرص بيعية بمراحل ذات احتمالية، وتنبؤ مرجّح بقيمة خط الأنابيب') }}</p>
         </div>
-        <form action="{{ route('erp.crm.pipelines.store') }}" method="POST" class="flex gap-2">
+        <form action="{{ route('erp.crm.pipelines.store') }}" method="POST" class="flex flex-wrap gap-2 w-full sm:w-auto">
             @csrf
-            <input type="text" name="name" required placeholder="{{ t('اسم المسار') }}" class="p-2 border rounded-lg bg-gray-50 text-xs">
+            <input type="text" name="name" required placeholder="{{ t('اسم المسار') }}" class="p-2 border rounded-lg bg-gray-50 text-xs flex-1 sm:flex-initial min-w-0">
             <button type="submit" class="px-4 py-2 bg-[#1F2E4A] text-white text-xs font-bold rounded-lg">{{ t('إنشاء مسار') }}</button>
         </form>
     </div>
 
-    <div class="grid grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <span class="text-xs text-gray-500">{{ t('قيمة خط الأنابيب') }}</span>
             <div class="text-2xl font-black text-[#1F2E4A] font-mono">{{ number_format($forecast['unweighted'], 3) }}</div>
@@ -31,14 +34,14 @@
         <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b bg-gray-50 font-bold text-sm text-[#1F2E4A]">{{ t('الفرص البيعية') }}</div>
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs">
+                <table class="w-full text-start text-xs">
                     <thead class="bg-[#1F2E4A] text-white">
                         <tr>
-                            <th class="py-2 px-3">{{ t('الفرصة') }}</th>
-                            <th class="py-2 px-3">{{ t('القيمة') }}</th>
-                            <th class="py-2 px-3">{{ t('المرحلة') }}</th>
-                            <th class="py-2 px-3">{{ t('الاحتمالية') }}</th>
-                            <th class="py-2 px-3">{{ t('نقل المرحلة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('الفرصة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('القيمة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('المرحلة') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('الاحتمالية') }}</th>
+                            <th class="py-2 px-3 text-start">{{ t('نقل المرحلة') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -46,14 +49,16 @@
                         <tr>
                             <td class="py-2 px-3 font-bold">{{ $opp->name }}</td>
                             <td class="py-2 px-3 font-mono">{{ number_format($opp->value, 3) }}</td>
-                            <td class="py-2 px-3">{{ $opp->stage_name_en ?? '—' }}</td>
+                            <td class="py-2 px-3">{{ ($isEn ? ($opp->stage_name_en ?: $opp->stage_name_ar) : ($opp->stage_name_ar ?: $opp->stage_name_en)) ?? '—' }}</td>
                             <td class="py-2 px-3 font-mono">{{ $opp->probability ?? 0 }}%</td>
                             <td class="py-2 px-3">
-                                <form action="{{ route('erp.crm.opportunities.stage', $opp->id) }}" method="POST" class="flex gap-1">
+                                <form action="{{ route('erp.crm.opportunities.stage', $opp->id) }}" method="POST" class="flex flex-wrap gap-1">
                                     @csrf
                                     <select name="stage_id" required class="p-1 border rounded text-[10px]">
                                         @foreach($stages as $stage)
-                                            <option value="{{ $stage->id }}">{{ $stage->name_en }}</option>
+                                            <option value="{{ $stage->id }}" {{ (int) $opp->stage_id === (int) $stage->id ? 'selected' : '' }}>
+                                                {{ $isEn ? ($stage->name_en ?: $stage->name_ar) : ($stage->name_ar ?: $stage->name_en) }}
+                                            </option>
                                         @endforeach
                                     </select>
                                     <input type="text" name="reason" placeholder="{{ t('السبب') }}" class="p-1 border rounded text-[10px] w-24">
@@ -77,7 +82,7 @@
                 <input type="number" step="0.001" name="value" required placeholder="{{ t('القيمة') }}" class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
                 <select name="stage_id" required class="w-full p-2 border rounded-lg bg-gray-50">
                     @foreach($stages as $stage)
-                        <option value="{{ $stage->id }}">{{ $stage->name_en }}</option>
+                        <option value="{{ $stage->id }}">{{ $isEn ? ($stage->name_en ?: $stage->name_ar) : ($stage->name_ar ?: $stage->name_en) }}</option>
                     @endforeach
                 </select>
                 <select name="customer_id" class="w-full p-2 border rounded-lg bg-gray-50">

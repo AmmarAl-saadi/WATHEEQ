@@ -262,7 +262,17 @@ trait HasPhase2CommercialActions
             'ttl_hours' => 'nullable|integer|min:1|max:720',
         ]);
 
-        $token = $service->issuePortalToken($this->phase2TenantId(), (int) $validated['customer_id'], (int) ($validated['ttl_hours'] ?? 48));
+        $tenantId = $this->phase2TenantId();
+        $customerId = (int) $validated['customer_id'];
+        $customerExists = DB::table('contacts')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $customerId)
+            ->exists();
+        if (! $customerExists) {
+            abort(404);
+        }
+
+        $token = $service->issuePortalToken($tenantId, $customerId, (int) ($validated['ttl_hours'] ?? 48));
 
         return redirect()->route('erp.customer_portal')
             ->with('success', t('تم إصدار رابط بوابة العميل لمرة واحدة (صالح لمرة واحدة فقط).'))
@@ -301,7 +311,13 @@ trait HasPhase2CommercialActions
             return response()->view('erp.portal', ['expired' => true]);
         }
 
-        $customer = DB::table('contacts')->where('id', $row->customer_id)->first();
+        $customer = DB::table('contacts')
+            ->where('tenant_id', $row->tenant_id)
+            ->where('id', $row->customer_id)
+            ->first();
+        if (! $customer) {
+            return response()->view('erp.portal', ['expired' => true]);
+        }
         $invoices = DB::table('invoices')
             ->where('tenant_id', $row->tenant_id)
             ->where('contact_id', $row->customer_id)

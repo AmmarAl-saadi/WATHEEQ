@@ -55,7 +55,8 @@ class PostingService
             PeriodGuard::assertOpen($date, $tenantId);
 
             $invoiceNo = $this->numbers->next($tenantId, 'invoice_' . $type, $date);
-            $invoiceId = DB::table('invoices')->insertGetId([
+            $dbPaymentMethod = $method === 'bank_transfer' ? 'card' : $method;
+            $invoicePayload = [
                 'tenant_id' => $tenantId,
                 'invoice_no' => $invoiceNo,
                 'type' => $type,
@@ -63,9 +64,9 @@ class PostingService
                 'contact_name' => $contact->name,
                 'date' => $date,
                 'due_date' => date('Y-m-d', strtotime($date . ' +30 days')),
-                'status' => in_array($method, ['cash', 'card'], true) ? 'paid' : 'unpaid',
+                'status' => in_array($method, ['cash', 'card', 'bank_transfer'], true) ? 'paid' : 'unpaid',
                 'document_status' => 'draft',
-                'payment_method' => $method,
+                'payment_method' => $dbPaymentMethod,
                 'subtotal' => $calc['net'],
                 'tax_total' => $calc['tax'],
                 'discount_total' => $calc['discount'],
@@ -74,7 +75,11 @@ class PostingService
                 'notes' => $v['notes'] ?? null,
                 'created_at' => now(),
                 'updated_at' => now(),
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'settlement_type')) {
+                $invoicePayload['settlement_type'] = $method;
+            }
+            $invoiceId = DB::table('invoices')->insertGetId($invoicePayload);
 
             $cogs = 0.0;
             $inventoryNet = 0.0;
@@ -146,11 +151,8 @@ class PostingService
             TaxSnapshotService::recordInvoice($tenantId, 'invoice_' . $type, $invoiceId, $calc['lines'], $date, $taxRule);
 
             if ($method === 'credit') {
-                if (in_array($type, ['return_sale', 'return_purchase'], true)) {
-                    DB::table('contacts')->where('id', $contact->id)->decrement('balance', $calc['grand']);
-                } else {
-                    DB::table('contacts')->where('id', $contact->id)->increment('balance', $calc['grand']);
-                }
+                $delta = $this->contactInvoiceDelta((string) ($contact->type ?? 'customer'), $type, $calc['grand']);
+                $this->applyContactBalanceDelta((int) $contact->id, $delta);
             }
 
             AuditService::log('invoice.created', 'invoice', $invoiceId, null,
@@ -160,14 +162,20 @@ class PostingService
         });
     }
 
-    public function reverseInvoice(int $invoiceId, string $reason): int
+    public function reverseInvoice(int $invoiceId, string $reason, int|string|null $actorOrTenantId = null, ?int $tenantId = null): int
     {
         if (trim($reason) === '') {
             throw new AccountingException(t('سبب العكس إلزامي.'));
         }
 
-        return DB::transaction(function () use ($invoiceId, $reason) {
-            $inv = DB::table('invoices')->where('id', $invoiceId)->lockForUpdate()->first();
+        $scopedTenantId = $tenantId ?? (is_int($actorOrTenantId) ? $actorOrTenantId : null);
+
+        return DB::transaction(function () use ($invoiceId, $reason, $scopedTenantId) {
+            $query = DB::table('invoices')->where('id', $invoiceId);
+            if ($scopedTenantId !== null) {
+                $query->where('tenant_id', $scopedTenantId);
+            }
+            $inv = $query->lockForUpdate()->first();
             if (!$inv) {
                 throw new AccountingException(t('الفاتورة غير موجودة.'));
             }
@@ -177,7 +185,10 @@ class PostingService
             if (!empty($inv->jofotara_uuid)) {
                 throw new AccountingException(t('هذه الفاتورة أُرسلت إلى منظومة الفوترة الوطنية (JoFotara) ولا يجوز إلغاؤها محلياً؛ أصدر إشعاراً دائناً بدلاً من ذلك.'));
             }
-            $entry = DB::table('journal_entries')->where('source_posting_key', "invoice:{$invoiceId}")->first();
+            $entry = DB::table('journal_entries')
+                ->where('tenant_id', (int) $inv->tenant_id)
+                ->where('source_posting_key', "invoice:{$invoiceId}")
+                ->first();
             if (!$entry) {
                 throw new AccountingException(t('هذه فاتورة قديمة بلا قيد محاسبي مرتبط، لا يمكن عكسها آلياً.'));
             }
@@ -194,8 +205,15 @@ class PostingService
                 }
             }
 
-            if ($inv->payment_method === 'credit') {
-                DB::table('contacts')->where('id', $inv->contact_id)->decrement('balance', (float) $inv->grand_total);
+            if ($inv->payment_method === 'credit' && !empty($inv->contact_id)) {
+                $contact = DB::table('contacts')
+                    ->where('tenant_id', (int) $inv->tenant_id)
+                    ->where('id', $inv->contact_id)
+                    ->first();
+                if ($contact) {
+                    $delta = -$this->contactInvoiceDelta((string) ($contact->type ?? 'customer'), (string) $inv->type, (float) $inv->grand_total);
+                    $this->applyContactBalanceDelta((int) $contact->id, $delta);
+                }
             }
 
             // §07-01: the very same serials go back on the shelf.
@@ -272,8 +290,8 @@ class PostingService
             DocumentLifecycleService::markPosted($tenantId, 'vouchers', $voucherId);
 
             if ($contact) {
-                DB::table('contacts')->where('tenant_id', $tenantId)->where('id', $contact->id)
-                    ->decrement('balance', $amount);
+                $delta = $this->contactVoucherDelta((string) ($contact->type ?? ($isReceipt ? 'customer' : 'supplier')), (string) $v['type'], $amount);
+                $this->applyContactBalanceDelta((int) $contact->id, $delta);
             }
 
             AuditService::log('voucher.created', 'voucher', $voucherId, null,
@@ -283,28 +301,40 @@ class PostingService
         });
     }
 
-    public function reverseVoucher(int $voucherId, string $reason): int
+    public function reverseVoucher(int $voucherId, string $reason, int|string|null $actorOrTenantId = null, ?int $tenantId = null): int
     {
         if (trim($reason) === '') {
             throw new AccountingException(t('سبب العكس إلزامي.'));
         }
 
-        return DB::transaction(function () use ($voucherId, $reason) {
-            $v = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
+        $scopedTenantId = $tenantId ?? (is_int($actorOrTenantId) ? $actorOrTenantId : null);
+
+        return DB::transaction(function () use ($voucherId, $reason, $scopedTenantId) {
+            $query = DB::table('vouchers')->where('id', $voucherId);
+            if ($scopedTenantId !== null) {
+                $query->where('tenant_id', $scopedTenantId);
+            }
+            $v = $query->lockForUpdate()->first();
             if (!$v) {
                 throw new AccountingException(t('السند غير موجود.'));
             }
             if ($v->reversed_at) {
                 throw new AccountingException(t('تم عكس هذا السند سابقاً.'));
             }
-            $entry = DB::table('journal_entries')->where('source_posting_key', "voucher:{$voucherId}")->first();
+            $entry = DB::table('journal_entries')
+                ->where('tenant_id', (int) $v->tenant_id)
+                ->where('source_posting_key', "voucher:{$voucherId}")
+                ->first();
             if (!$entry) {
                 throw new AccountingException(t('هذا سند قديم بلا قيد محاسبي مرتبط، لا يمكن عكسه آلياً.'));
             }
             $today = date('Y-m-d');
             $reversalId = $this->journals->reverse((int) $entry->id, $reason, $today, true);
-            DB::table('contacts')->where('tenant_id', $v->tenant_id)->where('name', $v->contact_name)
-                ->increment('balance', (float) $v->amount);
+            $contact = DB::table('contacts')->where('tenant_id', $v->tenant_id)->where('name', $v->contact_name)->first();
+            if ($contact) {
+                $delta = -$this->contactVoucherDelta((string) ($contact->type ?? ($v->type === 'payment' ? 'supplier' : 'customer')), (string) $v->type, (float) $v->amount);
+                $this->applyContactBalanceDelta((int) $contact->id, $delta);
+            }
             DocumentLifecycleService::update((int) $v->tenant_id, 'vouchers', $voucherId, [
                 'reversed_at' => now(), 'reversal_reason' => $reason,
             ], 'reversed');
@@ -491,7 +521,7 @@ class PostingService
 
     private function saleLines(string $method, array $calc, float $cogs): array
     {
-        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_in', 'credit' => 'receivable'][$method];
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'bank_transfer' => 'bank', 'cheque' => 'cheques_in', 'credit' => 'receivable'][$method];
         $lines = [['role' => $settle, 'debit' => $calc['grand'], 'description' => 'قيمة الفاتورة'],
                   ['role' => 'revenue', 'credit' => $calc['net'], 'description' => 'إيراد المبيعات']];
         if ($calc['tax'] > 0) {
@@ -507,7 +537,7 @@ class PostingService
 
     private function purchaseLines(string $method, array $calc, float $inventoryNet, float $serviceNet): array
     {
-        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_out', 'credit' => 'payable'][$method];
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'bank_transfer' => 'bank', 'cheque' => 'cheques_out', 'credit' => 'payable'][$method];
         $lines = [];
         if ($inventoryNet > 0) {
             $lines[] = ['role' => 'inventory', 'debit' => Money::round($inventoryNet), 'description' => 'مشتريات مخزون'];
@@ -525,7 +555,7 @@ class PostingService
 
     private function returnSaleLines(string $method, array $calc, float $cogs): array
     {
-        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_in', 'credit' => 'receivable'][$method];
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'bank_transfer' => 'bank', 'cheque' => 'cheques_in', 'credit' => 'receivable'][$method];
         $lines = [
             ['role' => 'revenue', 'debit' => $calc['net'], 'description' => 'مردودات مبيعات'],
             ['role' => $settle, 'credit' => $calc['grand'], 'description' => 'تسوية مردود المبيعات'],
@@ -543,7 +573,7 @@ class PostingService
 
     private function returnPurchaseLines(string $method, array $calc, float $inventoryNet, float $serviceNet): array
     {
-        $settle = ['cash' => 'cash', 'card' => 'bank', 'cheque' => 'cheques_out', 'credit' => 'payable'][$method];
+        $settle = ['cash' => 'cash', 'card' => 'bank', 'bank_transfer' => 'bank', 'cheque' => 'cheques_out', 'credit' => 'payable'][$method];
         $lines = [['role' => $settle, 'debit' => $calc['grand'], 'description' => 'تسوية مردود المشتريات']];
         if ($inventoryNet > 0) {
             $lines[] = ['role' => 'inventory', 'credit' => Money::round($inventoryNet), 'description' => 'مردود مشتريات مخزون'];
@@ -556,5 +586,46 @@ class PostingService
         }
 
         return $lines;
+    }
+
+    /**
+     * Customer/both balances track net Receivable (AR - AP); supplier balances track Payable (AP - AR).
+     */
+    private function contactInvoiceDelta(string $contactType, string $invoiceType, float $amount): float
+    {
+        $amt = Money::round($amount);
+        if ($contactType === 'supplier') {
+            return match ($invoiceType) {
+                'purchase', 'return_sale' => $amt,
+                'return_purchase', 'sale' => -$amt,
+                default => 0.0,
+            };
+        }
+
+        return match ($invoiceType) {
+            'sale', 'return_purchase' => $amt,
+            'return_sale', 'purchase' => -$amt,
+            default => 0.0,
+        };
+    }
+
+    private function contactVoucherDelta(string $contactType, string $voucherType, float $amount): float
+    {
+        $amt = Money::round($amount);
+        if ($contactType === 'supplier') {
+            return $voucherType === 'payment' ? -$amt : $amt;
+        }
+
+        return $voucherType === 'receipt' ? -$amt : $amt;
+    }
+
+    private function applyContactBalanceDelta(int $contactId, float $delta): void
+    {
+        $rounded = Money::round($delta);
+        if ($rounded > 0) {
+            DB::table('contacts')->where('id', $contactId)->increment('balance', $rounded);
+        } elseif ($rounded < 0) {
+            DB::table('contacts')->where('id', $contactId)->decrement('balance', abs($rounded));
+        }
     }
 }

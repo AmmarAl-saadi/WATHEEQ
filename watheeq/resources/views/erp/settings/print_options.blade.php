@@ -389,14 +389,19 @@ function previewPrint() {
     const accent = document.getElementById('headerColor')?.value || '#1F2E4A';
     const headerHtml = (document.getElementById('headerHtml').value || @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
         .replace(/\[COMPANY_NAME\]/g, @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
-        .replace(/\[TAX_NO\]/g, @json($tenant->tax_number ?? '1004829103'))
+        .replace(/\[TAX_NO\]/g, @json($tenant->tax_number ?? '—'))
         .replace(/\[COMMERCIAL_REG\]/g, @json($tenant->commercial_record ?? ''))
         .replace(/\[BRANCH_PHONE\]/g, @json($tenant->phone ?? ''));
     const notesHtml = document.getElementById('notesHtml').value || @json(t('البضاعة المباعة لا ترد ولا تستبدل بعد مرور 3 أيام من تاريخ الفاتورة.'));
 
     const hdr = document.getElementById('modalHeaderPreview');
     hdr.style.borderBottom = '2px solid ' + accent;
-    hdr.innerHTML = '<h5 class="fw-bold mb-1" style="color:' + accent + '">' + headerHtml + '</h5>';
+    hdr.textContent = '';
+    const hdrHeading = document.createElement('h5');
+    hdrHeading.className = 'fw-bold mb-1';
+    hdrHeading.style.color = accent;
+    hdrHeading.textContent = headerHtml;
+    hdr.appendChild(hdrHeading);
     document.getElementById('modalNotesPreview').innerText = notesHtml;
 
     const cols = [];

@@ -137,23 +137,38 @@ trait HasProcurementAndOperationsActions
     public function customerStatement($id)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
         $contact = DB::table("contacts")->where("tenant_id", $tenantId)->where("id", $id)->first();
         if (!$contact) {
             return redirect()->route("erp.contacts")->with("error", t("العميل غير موجود أو لا ينتمي لهذه المنشأة"));
         }
 
-        $invoices = DB::table("invoices")->where("tenant_id", $tenantId)->where("contact_id", $id)->orderBy("date")->get();
-        $vouchers = DB::table("vouchers")->where("tenant_id", $tenantId)->where("contact_name", $contact->name)->orderBy("date")->get();
+        $statement = \App\Services\Accounting\AgingAndCreditService::statementForContact($tenantId, $contact);
+        $invoices = DB::table("invoices")
+            ->where("tenant_id", $tenantId)
+            ->where("contact_id", $id)
+            ->whereNull("reversed_at")
+            ->where(function ($q) {
+                $q->whereNull("status")->orWhereNotIn("status", ["reversed", "cancelled", "void"]);
+            })
+            ->orderBy("date")
+            ->get();
+        $vouchers = DB::table("vouchers")
+            ->where("tenant_id", $tenantId)
+            ->where("contact_name", $contact->name)
+            ->whereNull("reversed_at")
+            ->orderBy("date")
+            ->get();
 
-        return view("erp.customer_statement", compact("tenant", "contact", "invoices", "vouchers"));
+        return view("erp.customer_statement", compact("tenant", "contact", "invoices", "vouchers", "statement"));
     }
 
     // Direct Full Invoice Print Page (طباعة فاتورة A4 / حراري)
 
     public function exportExcel()
     {
-        $accounts = DB::table("accounts")->get();
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+        $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->orderBy("code")->get();
         $headers = [
             "Content-type" => "text/csv; charset=UTF-8",
             "Content-Disposition" => "attachment; filename=Trial_Balance_" . date("Ymd") . ".csv",
@@ -162,13 +177,28 @@ trait HasProcurementAndOperationsActions
             "Expires" => "0"
         ];
 
-        $callback = function() use ($accounts) {
+        $typeLabels = [
+            'asset' => t('أصول'),
+            'liability' => t('التزامات'),
+            'equity' => t('حقوق ملكية'),
+            'revenue' => t('إيرادات'),
+            'expense' => t('مصروفات'),
+        ];
+
+        $callback = function() use ($accounts, $typeLabels) {
             $file = fopen("php://output", "w");
             // Add UTF-8 BOM for Excel Arabic support
             fputs($file, "\xEF\xBB\xBF");
             fputcsv($file, [t("كود الحساب"), t("اسم الحساب"), t("التبويب"), t("طبيعة الحساب"), t("الرصيد القائم")]);
             foreach ($accounts as $a) {
-                fputcsv($file, [$a->code, $a->name, $a->type, in_array($a->type, ["asset", "expense"]) ? t("مدين") : t("دائن"), $a->balance]);
+                $bal = \App\Services\Accounting\Money::round((float) $a->balance);
+                fputcsv($file, [
+                    $a->code,
+                    $a->name,
+                    $typeLabels[(string) $a->type] ?? (string) $a->type,
+                    in_array($a->type, ["asset", "expense"]) ? t("مدين") : t("دائن"),
+                    number_format($bal, 3, '.', ''),
+                ]);
             }
             fclose($file);
         };

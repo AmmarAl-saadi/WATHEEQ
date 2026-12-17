@@ -81,8 +81,8 @@
     </form>
 
     <!-- Real Live Stock Movements Ledger -->
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3 overflow-x-auto">
-        <table class="w-full border-collapse border border-gray-200 text-right text-xs">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3 overflow-x-auto w-full max-w-full">
+        <table class="w-full border-collapse border border-gray-200 text-start text-xs">
             <thead>
                 <tr class="bg-[#1F2E4A] text-white">
                     <th class="p-2 border">{{ t('التاريخ') }}</th>

@@ -1,8 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'إدارة العملاء والفرص البيعية (CRM) | وثيق ERP')
+@section('title', t('إدارة العملاء والفرص البيعية (CRM) | وثيق ERP'))
 
 @section('content')
+@php
+    $stageLabels = [
+        'new' => t('جديد (New)'),
+        'contacted' => t('تم التواصل (Contacted)'),
+        'qualified' => t('مؤهل (Qualified)'),
+        'proposal' => t('عرض سعر (Proposal)'),
+        'won' => t('تم الإغلاق (Won)'),
+        'lost' => t('خسارة (Lost)'),
+    ];
+@endphp
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -10,7 +20,7 @@
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('مسار المبيعات والفرص المحتملة (Pipeline)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('تتبع العملاء المحتملين، مراحل التفاوض، المتابعات، وتوقعات الإيرادات') }}</p>
         </div>
-        <div class="flex gap-3 text-xs">
+        <div class="flex flex-wrap gap-3 text-xs">
             <div class="bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl">
                 <span class="text-blue-700 font-bold block">{{ t('قيمة الفرص المفتوحة') }}</span>
                 <span class="font-mono font-black text-blue-900 text-sm">{{ number_format($totalPipeline, 3) }} {{ $tenant->currency ?? 'JOD' }}</span>
@@ -67,28 +77,28 @@
 
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
-                        <th class="p-3">{{ t('العميل') }}</th>
-                        <th class="p-3">{{ t('الشركة') }}</th>
-                        <th class="p-3">{{ t('الهاتف') }}</th>
-                        <th class="p-3">{{ t('المرحلة') }}</th>
-                        <th class="p-3 text-left">{{ t('القيمة المتوقعة') }}</th>
-                        <th class="p-3">{{ t('تاريخ المتابعة') }}</th>
+                        <th class="p-3 text-start">{{ t('العميل') }}</th>
+                        <th class="p-3 text-start">{{ t('الشركة') }}</th>
+                        <th class="p-3 text-start">{{ t('الهاتف') }}</th>
+                        <th class="p-3 text-start">{{ t('المرحلة') }}</th>
+                        <th class="p-3 text-end">{{ t('القيمة المتوقعة') }}</th>
+                        <th class="p-3 text-start">{{ t('تاريخ المتابعة') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($leads as $lead)
                         <tr class="hover:bg-gray-50">
                             <td class="p-3 font-bold text-gray-900">{{ $lead->name }}</td>
-                            <td class="p-3 text-gray-600">{{ $lead->company ?? '-' }}</td>
-                            <td class="p-3 font-mono text-gray-600">{{ $lead->phone ?? '-' }}</td>
+                            <td class="p-3 text-gray-600">{{ $lead->company ?? '—' }}</td>
+                            <td class="p-3 font-mono text-gray-600">{{ $lead->phone ?? '—' }}</td>
                             <td class="p-3">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ strtoupper($lead->stage) }}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A]">{{ $stageLabels[$lead->stage] ?? strtoupper($lead->stage) }}</span>
                             </td>
-                            <td class="p-3 font-mono font-bold text-left">{{ number_format($lead->expected_value, 3) }}</td>
-                            <td class="p-3 font-mono text-gray-500">{{ $lead->follow_up_date ?? '-' }}</td>
+                            <td class="p-3 font-mono font-bold text-end">{{ number_format($lead->expected_value, 3) }}</td>
+                            <td class="p-3 font-mono text-gray-500">{{ $lead->follow_up_date ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="p-6 text-center text-gray-400">{{ t('لا توجد فرص بيعية مسجلة حالياً.') }}</td></tr>

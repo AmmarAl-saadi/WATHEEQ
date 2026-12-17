@@ -65,7 +65,7 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs" id="voucherTable">
+            <table class="w-full text-start text-xs" id="voucherTable">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>
                         <th class="py-3 px-4">{{ t('رقم السند') }}</th>
@@ -80,12 +80,14 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 font-medium">
                     @foreach($vouchers as $v)
-                    <tr class="hover:bg-gray-50 transition voucher-row" data-type="{{ $v->type }}">
+                    @php
+                        $vReversed = !empty($v->reversed_at) || ($v->document_status ?? '') === 'reversed';
+                    @endphp
+                    <tr class="hover:bg-gray-50 transition voucher-row {{ $vReversed ? 'opacity-75 bg-rose-50/30' : '' }}" data-type="{{ $v->type }}">
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">
                             <div>{{ $v->voucher_no }}</div>
-                            @php $vStatus = $v->document_status ?? 'draft'; @endphp
-                            <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-sans font-bold {{ $vStatus === 'posted' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($vStatus === 'reversed' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200') }}">
-                                {{ $vStatus === 'posted' ? t('مرحّل') : ($vStatus === 'reversed' ? t('معكوس') : t('مسودة')) }}
+                            <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-sans font-bold {{ $vReversed ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                                {{ $vReversed ? t('معكوس') : t('مرحّل') }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4">
@@ -105,17 +107,22 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 font-mono font-black text-sm text-gray-900">
-                            {{ number_format($v->amount, 3) }} {{ $v->currency }}
+                            {{ number_format((float) $v->amount, 3) }} {{ $v->currency }}
                         </td>
                         <td class="py-3.5 px-4 text-gray-600 max-w-xs truncate">{{ $v->statement }}</td>
                         <td class="py-3.5 px-4 text-center no-print">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="openVoucherPrint({{ json_encode($v) }})" class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
+                                <button type="button" onclick='openVoucherPrint(@json($v))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
                                      {{ t('طباعة') }}
                                 </button>
                                 <button type="button" onclick="openJournalEntryModal('voucher', {{ $v->id }}, '{{ $v->voucher_no }}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white border border-emerald-200 rounded text-[11px] font-bold transition">
                                      {{ t('عرض القيد') }}
                                 </button>
+                                @if(!$vReversed)
+                                    <button type="button" onclick='openReverseVoucherModal({{ (int) $v->id }}, @json($v->voucher_no))' class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-700 hover:text-white border border-rose-200 rounded text-[11px] font-bold transition">
+                                        {{ t('عكس') }}
+                                    </button>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -203,7 +210,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('المبلغ المالي') }}</label>
-                    <input type="number" step="0.001" name="amount" required placeholder="0.00" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+                    <input type="number" step="0.001" name="amount" required placeholder="0.000" class="w-full p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('طريقة القبض / الصرف') }}</label>
@@ -249,46 +256,48 @@
 
 <!-- Modal: Printable Voucher Preview -->
 <div id="voucherPrintModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
-    <div id="printableVoucherArea" class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-8">
-        <div class="flex justify-between items-start pb-3 border-b-2 border-[#1F2E4A]">
-            <div>
-                <h3 class="text-base font-black text-[#1F2E4A]">{{ $tenant->name }}</h3>
-                <p class="text-[11px] text-gray-500">{{ $tenant->address }}</p>
-                <span id="vpTypeBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1"></span>
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-8">
+        <div id="printableVoucherArea" class="space-y-4">
+            <div class="flex justify-between items-start pb-3 border-b-2 border-[#1F2E4A]">
+                <div>
+                    <h3 class="text-base font-black text-[#1F2E4A]">{{ $tenant->name }}</h3>
+                    <p class="text-[11px] text-gray-500">{{ $tenant->address }}</p>
+                    <span id="vpTypeBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1"></span>
+                </div>
+                <div class="text-end font-mono">
+                    <p id="vpNo" class="text-sm font-black text-gray-800"></p>
+                    <p id="vpDate" class="text-xs text-gray-400"></p>
+                </div>
             </div>
-            <div class="text-left font-mono">
-                <p id="vpNo" class="text-sm font-black text-gray-800"></p>
-                <p id="vpDate" class="text-xs text-gray-400"></p>
-            </div>
-        </div>
 
-        <div class="space-y-2 text-xs">
-            <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                <span class="text-gray-500 font-semibold" id="vpLabelContact"></span>
-                <strong id="vpContact" class="text-gray-900"></strong>
+            <div class="space-y-2 text-xs">
+                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
+                    <span class="text-gray-500 font-semibold" id="vpLabelContact"></span>
+                    <strong id="vpContact" class="text-gray-900"></strong>
+                </div>
+                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
+                    <span class="text-gray-500 font-semibold">{{ t('المبلغ المالي:') }}</span>
+                    <span id="vpAmount" class="font-mono font-black text-sm text-[#1F2E4A]"></span>
+                </div>
+                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
+                    <span class="text-gray-500 font-semibold">{{ t('طريقة القبض / الصرف:') }}</span>
+                    <span id="vpMethod" class="font-bold"></span>
+                </div>
+                <div class="p-2.5 bg-gray-50 rounded">
+                    <span class="text-gray-500 font-semibold block mb-1">{{ t('وذلك لقاء / البيان:') }}</span>
+                    <p id="vpStatement" class="text-gray-800 leading-relaxed"></p>
+                </div>
             </div>
-            <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                <span class="text-gray-500 font-semibold">{{ t('المبلغ المالي:') }}</span>
-                <span id="vpAmount" class="font-mono font-black text-sm text-[#1F2E4A]"></span>
-            </div>
-            <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                <span class="text-gray-500 font-semibold">{{ t('طريقة القبض / الصرف:') }}</span>
-                <span id="vpMethod" class="font-bold"></span>
-            </div>
-            <div class="p-2.5 bg-gray-50 rounded">
-                <span class="text-gray-500 font-semibold block mb-1">{{ t('وذلك لقاء / البيان:') }}</span>
-                <p id="vpStatement" class="text-gray-800 leading-relaxed"></p>
-            </div>
-        </div>
 
-        <div class="flex justify-between items-center pt-6 border-t text-xs text-center text-gray-500 font-semibold">
-            <div>
-                <p class="mb-4">{{ t('توقيع أمين الصندوق / المحاسب') }}</p>
-                <p class="border-t border-dashed w-32 mx-auto"></p>
-            </div>
-            <div>
-                <p class="mb-4">{{ t('توقيع المستلم / العميل') }}</p>
-                <p class="border-t border-dashed w-32 mx-auto"></p>
+            <div class="flex justify-between items-center pt-6 border-t text-xs text-center text-gray-500 font-semibold">
+                <div>
+                    <p class="mb-4">{{ t('توقيع أمين الصندوق / المحاسب') }}</p>
+                    <p class="border-t border-dashed w-32 mx-auto"></p>
+                </div>
+                <div>
+                    <p class="mb-4">{{ t('توقيع المستلم / العميل') }}</p>
+                    <p class="border-t border-dashed w-32 mx-auto"></p>
+                </div>
             </div>
         </div>
 
@@ -296,6 +305,27 @@
             <button type="button" onclick="document.getElementById('voucherPrintModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إغلاق') }}</button>
             <button type="button" onclick="watheeqPrint('printableVoucherArea', 'a4')" class="px-5 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">{{ t('طباعة السند') }}</button>
         </div>
+    </div>
+</div>
+
+<!-- Modal: Reverse Voucher -->
+<div id="reverseVoucherModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex justify-between items-center pb-3 border-b">
+            <h3 class="text-base font-bold text-rose-700">{{ t('عكس السند المالي') }} <span id="revVoucherNo" class="font-mono"></span></h3>
+            <button type="button" onclick="document.getElementById('reverseVoucherModal').classList.add('hidden')" class="text-gray-400 text-xl font-bold">&times;</button>
+        </div>
+        <form id="reverseVoucherForm" method="POST" action="" class="space-y-3 text-xs">
+            @csrf
+            <div>
+                <label class="block font-bold text-gray-700 mb-1">{{ t('سبب العكس (إلزامي، 5 أحرف على الأقل):') }}</label>
+                <input type="text" name="reason" id="revVoucherReason" required minlength="5" maxlength="500" placeholder="{{ t('سبب عكس السند...') }}" class="w-full p-2.5 border rounded-lg bg-gray-50">
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t">
+                <button type="button" onclick="document.getElementById('reverseVoucherModal').classList.add('hidden')" class="px-4 py-2 font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إلغاء') }}</button>
+                <button type="submit" class="px-5 py-2 font-bold text-white bg-rose-700 hover:bg-rose-800 rounded-lg shadow">{{ t('تأكيد عكس السند') }}</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -327,6 +357,13 @@
                 r.style.display = 'none';
             }
         });
+    }
+
+    function openReverseVoucherModal(vId, vNo) {
+        document.getElementById('revVoucherNo').innerText = vNo || '';
+        document.getElementById('revVoucherReason').value = '';
+        document.getElementById('reverseVoucherForm').action = '/vouchers/' + encodeURIComponent(vId) + '/reverse';
+        document.getElementById('reverseVoucherModal').classList.remove('hidden');
     }
 
     function openVoucherPrint(v) {
