@@ -867,4 +867,12 @@ return [
     'سجل فواتير والمبيعات (POS)' => 'POS Sales & Invoice History',
     'الأصناف والباركود' => 'Products & Barcodes',
     'إعدادات POS' => 'POS Settings',
+    'بحث سريع في القائمة...' => 'Quick search...',
+    'توجد مسودة محفوظة تلقائياً من جلستك السابقة' => 'An auto-saved draft from your previous session is available',
+    'استعادة المسودة' => 'Restore Draft',
+    'تجاهل' => 'Discard',
+    'اختصارات لوحة المفاتيح' => 'Keyboard Shortcuts',
+    'حفظ / ترحيل النموذج' => 'Save / Post Form',
+    'إغلاق النوافذ المفتوحة' => 'Close Open Modals',
+    'إظهار / إخفاء الاختصارات' => 'Toggle Shortcuts Help',
 ];

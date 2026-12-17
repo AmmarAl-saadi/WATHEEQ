@@ -992,7 +992,132 @@
                 bodyEl.innerHTML = '<div class="p-4 text-center text-xs text-rose-700 bg-rose-50 rounded-xl">' + @json(t('تعذر تحميل القيد المحاسبي.')) + '</div>';
             }
         };
+
+        // 1. Global Searchable Select Filter (for selects with >= 8 options)
+        window.initWatheeqSelectSearch = function(root) {
+            (root || document).querySelectorAll('select:not([data-no-search]):not([data-search-bound])').forEach(function(sel) {
+                if (!sel.options || sel.options.length < 8) return;
+                sel.setAttribute('data-search-bound', '1');
+                var allOpts = Array.from(sel.options).map(function(o) {
+                    return { value: o.value, text: o.text, selected: o.selected, disabled: o.disabled };
+                });
+                var inp = document.createElement('input');
+                inp.type = 'search';
+                inp.placeholder = @json(t('بحث سريع في القائمة...'));
+                inp.className = 'w-full mb-1 px-2 py-1 text-[11px] bg-slate-50 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-[#1F2E4A] no-print';
+                sel.parentNode.insertBefore(inp, sel);
+                inp.addEventListener('input', function() {
+                    var q = (inp.value || '').trim().toLowerCase();
+                    var curVal = sel.value;
+                    sel.innerHTML = '';
+                    allOpts.forEach(function(o) {
+                        if (!q || o.text.toLowerCase().indexOf(q) !== -1 || o.value === curVal) {
+                            var opt = document.createElement('option');
+                            opt.value = o.value;
+                            opt.text = o.text;
+                            opt.disabled = o.disabled;
+                            if (o.value === curVal) opt.selected = true;
+                            sel.appendChild(opt);
+                        }
+                    });
+                });
+            });
+        };
+
+        // 2. Global Keyboard Shortcuts (Ctrl+S Save, Esc Close Modals, ? Help)
+        document.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                var forms = Array.from(document.querySelectorAll('main form[method="POST"], main form[method="post"]'))
+                    .filter(function(f) { return (f.getAttribute('action') || '').indexOf('logout') === -1 && f.offsetParent !== null; });
+                if (forms.length) {
+                    e.preventDefault();
+                    var btn = forms[0].querySelector('button[type="submit"]:not(:disabled)');
+                    if (btn) btn.click();
+                }
+            } else if (e.key === 'Escape') {
+                document.querySelectorAll('.fixed.inset-0:not(.hidden)').forEach(function(m) {
+                    m.classList.add('hidden');
+                });
+            } else if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) {
+                var tip = document.getElementById('watheeqShortcutHelp');
+                if (tip) tip.classList.toggle('hidden');
+            }
+        });
+
+        // 3. Draft Auto-Save (localStorage) for Accounting & Invoice Editors
+        document.addEventListener('DOMContentLoaded', function() {
+            window.initWatheeqSelectSearch(document);
+
+            var path = window.location.pathname;
+            if (!/\/(journals\/create-editor|invoices\/create-editor|vouchers\/)/.test(path)) return;
+            var form = document.querySelector('main form[method="POST"], main form[method="post"]');
+            if (!form) return;
+
+            var draftKey = 'watheeq_draft:' + path + ':{{ $currentUser->id ?? 0 }}';
+            var saveDraft = function() {
+                var data = {};
+                form.querySelectorAll('input[name], select[name], textarea[name]').forEach(function(el) {
+                    if (el.type === 'hidden' || el.name === '_token' || el.readOnly) return;
+                    if (el.type === 'checkbox' || el.type === 'radio') {
+                        if (el.checked) data[el.name] = el.value;
+                    } else if (el.value !== '' && el.value !== '0.000') {
+                        data[el.name] = el.value;
+                    }
+                });
+                if (Object.keys(data).length > 1) {
+                    try { localStorage.setItem(draftKey, JSON.stringify({ ts: Date.now(), data: data })); } catch (_) {}
+                }
+            };
+            form.addEventListener('input', saveDraft);
+            form.addEventListener('change', saveDraft);
+            form.addEventListener('submit', function() {
+                try { localStorage.removeItem(draftKey); } catch (_) {}
+            });
+
+            try {
+                var raw = localStorage.getItem(draftKey);
+                if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (parsed && parsed.data && Object.keys(parsed.data).length > 1) {
+                        var bar = document.createElement('div');
+                        bar.className = 'mb-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs no-print';
+                        bar.innerHTML = '<span class="font-bold text-amber-900">' + @json(t('توجد مسودة محفوظة تلقائياً من جلستك السابقة')) + '</span>'
+                            + '<div class="flex gap-2">'
+                            + '<button type="button" id="btnRestoreDraft" class="px-3 py-1 bg-[#1F2E4A] text-white rounded-lg font-bold">' + @json(t('استعادة المسودة')) + '</button>'
+                            + '<button type="button" id="btnDiscardDraft" class="px-3 py-1 bg-white border border-amber-300 text-amber-900 rounded-lg font-bold">' + @json(t('تجاهل')) + '</button>'
+                            + '</div>';
+                        form.parentNode.insertBefore(bar, form);
+                        document.getElementById('btnRestoreDraft').onclick = function() {
+                            Object.keys(parsed.data).forEach(function(name) {
+                                var el = form.querySelector('[name="' + name.replace(/"/g, '\\"') + '"]');
+                                if (el) {
+                                    el.value = parsed.data[name];
+                                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                            });
+                            bar.remove();
+                        };
+                        document.getElementById('btnDiscardDraft').onclick = function() {
+                            try { localStorage.removeItem(draftKey); } catch (_) {}
+                            bar.remove();
+                        };
+                    }
+                }
+            } catch (_) {}
+        });
     </script>
+
+    <!-- Keyboard Shortcuts Cheat Sheet (?) -->
+    <div id="watheeqShortcutHelp" class="hidden fixed bottom-4 end-4 z-50 bg-[#1F2E4A] text-white rounded-xl shadow-2xl p-4 text-xs space-y-1.5 border border-white/20 no-print">
+        <div class="font-black border-b border-white/20 pb-1 flex justify-between gap-4">
+            <span>{{ t('اختصارات لوحة المفاتيح') }}</span>
+            <button type="button" onclick="document.getElementById('watheeqShortcutHelp').classList.add('hidden')" class="text-white/70 hover:text-white">&times;</button>
+        </div>
+        <div><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-mono">Ctrl+S</kbd> {{ t('حفظ / ترحيل النموذج') }}</div>
+        <div><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-mono">Esc</kbd> {{ t('إغلاق النوافذ المفتوحة') }}</div>
+        <div><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-mono">?</kbd> {{ t('إظهار / إخفاء الاختصارات') }}</div>
+    </div>
 
     <!-- Global 1-Click Accounting Journal Entry Viewer Modal (Hesabate manage/3x.php parity) -->
     <div id="watheeqJournalEntryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
