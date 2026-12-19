@@ -189,6 +189,7 @@ class Gate2SecurityAndAuditRegressionTest extends TestCase
         $session = ['active_user_id' => 1, 'active_tenant_id' => 1, 'locale' => 'en'];
 
         // Ensure a fresh open shift
+        DB::table('invoices')->where('tenant_id', 1)->update(['created_at' => now()->subHours(2)]);
         DB::table('pos_shifts')->where('tenant_id', 1)->where('status', 'open')->update([
             'status' => 'closed',
             'closed_at' => now()->subMinutes(5),

@@ -613,5 +613,11 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now()
             ]);
         }
+
+        // 24. Seed Default Users & Baseline Tax Rules (required for initialized state in fresh DB / CI)
+        $this->call([
+            UserSeeder::class,
+            DemoBaselineSeeder::class,
+        ]);
     }
 }
