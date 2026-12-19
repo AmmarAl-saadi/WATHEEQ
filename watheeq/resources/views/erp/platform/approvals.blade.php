@@ -17,7 +17,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('erp.admin.backup_download', ['scope' => 'full']) }}" data-no-instant class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                {{ t('💾 نسخة احتياطية كاملة للخادم (All Tenants)') }}
+                {{ t(' نسخة احتياطية كاملة للخادم (All Tenants)') }}
             </a>
             <a href="{{ route('erp.admin') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold border transition">
                 {{ t('إدارة شركتي الحالية') }}
@@ -169,10 +169,10 @@
                                 <div class="font-bold text-gray-900">
                                     {{ $u->name }}
                                     @if(!empty($u->is_platform_admin))
-                                        <span class="ms-1 px-1.5 py-0.5 rounded text-[9px] bg-[#1F2E4A] text-white font-bold">👑 Platform Admin</span>
+                                        <span class="ms-1 px-1.5 py-0.5 rounded text-[9px] bg-[#1F2E4A] text-white font-bold"> Platform Admin</span>
                                     @endif
                                     @if(!empty($u->mfa_enabled))
-                                        <span class="ms-1 px-1.5 py-0.5 rounded text-[9px] bg-emerald-100 text-emerald-800 font-bold">🔐 2FA</span>
+                                        <span class="ms-1 px-1.5 py-0.5 rounded text-[9px] bg-emerald-100 text-emerald-800 font-bold"> 2FA</span>
                                     @endif
                                 </div>
                                 <div class="text-[11px] text-gray-500 font-mono">{{ $u->username ? $u->username . ' · ' : '' }}{{ $u->email }}{{ !empty($u->phone) ? ' · ' . $u->phone : '' }}</div>
@@ -238,7 +238,7 @@
             @csrf
             <input type="email" name="to_email" required placeholder="your-email@gmail.com" dir="ltr" class="px-3 py-2 border border-gray-300 rounded-xl bg-gray-50 font-mono w-72">
             <button type="submit" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow-sm transition">
-                {{ t('📧 إرسال رسالة اختبار SMTP') }}
+                {{ t(' إرسال رسالة اختبار SMTP') }}
             </button>
         </form>
     </div>

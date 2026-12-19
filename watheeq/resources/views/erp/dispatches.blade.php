@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', t('الإرساليات ومناقلات المخزون | وثيق ERP'))
 

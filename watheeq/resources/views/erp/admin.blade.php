@@ -18,17 +18,17 @@
         <div class="flex flex-wrap gap-2.5">
             @if(!empty($isPlatformAdmin))
                 <a href="{{ route('erp.platform.approvals') }}" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                    {{ t('👑 إدارة المنصة والموافقات') }}
+                    {{ t(' إدارة المنصة والموافقات') }}
                 </a>
             @endif
             <a href="{{ route('erp.admin.permissions') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('🛡️ مصفوفة الصلاحيات والأدوار') }}
+                {{ t(' مصفوفة الصلاحيات والأدوار') }}
             </a>
             <button onclick="document.getElementById('newUserModal').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('إضافة مستخدم جديد') }}
             </button>
             <a href="{{ route('erp.company.backup') }}" class="px-4 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('💾 نسختي الاحتياطية ونقل البيانات') }}
+                {{ t(' نسختي الاحتياطية ونقل البيانات') }}
             </a>
             @if(!empty($isPlatformAdmin))
                 <a href="{{ route('erp.admin.backup_download', ['scope' => 'full']) }}" data-no-instant class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition shadow-sm">
@@ -100,7 +100,7 @@
                                     {{ t($u->role_name_ar) }}
                                 </span>
                                 @if(!empty($u->mfa_enabled))
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">🔐 2FA</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800"> 2FA</span>
                                 @endif
                                 @if(!$u->is_active)
                                     <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700">{{ t('معطل') }}</span>

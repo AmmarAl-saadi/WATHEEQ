@@ -22,7 +22,7 @@
         <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-5 space-y-3 shadow-sm">
             <div class="flex flex-wrap justify-between items-center gap-2">
                 <div>
-                    <h2 class="text-sm font-black text-amber-900">{{ t('🔑 رموز الطوارئ الاستردادية (تظهر مرة واحدة فقط!)') }}</h2>
+                    <h2 class="text-sm font-black text-amber-900">{{ t(' رموز الطوارئ الاستردادية (تظهر مرة واحدة فقط!)') }}</h2>
                     <p class="text-xs text-amber-800 mt-0.5">{{ t('احفظ هذه الرموز في مكان آمن أو اطبعها. كل رمز يُستخدم لمرة واحدة فقط لتسجيل الدخول في حال فقدت هاتفك.') }}</p>
                 </div>
                 <button type="button" onclick="window.print()" class="px-3.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg text-xs font-bold no-print">{{ t('طباعة الرموز') }}</button>

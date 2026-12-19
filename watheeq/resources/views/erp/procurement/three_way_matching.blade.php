@@ -16,7 +16,7 @@
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">{{ t('التدقيق الآلي مفعل') }}</span>
             </div>
             <h1 class="text-lg sm:text-xl font-black text-[#1F2E4A]">{{ t('نظام المطابقة الثلاثية للمشتريات (Three-Way Matching)') }}</h1>
-            <p class="text-xs text-gray-500 mt-0.5">{{ t('التدقيق الرقابي الصارم بين: أمر الشراء (PO) ⬅️ سند الاستلام (GRN) ⬅️ فاتورة المورد (Supplier Invoice)') }}</p>
+            <p class="text-xs text-gray-500 mt-0.5">{{ t('التدقيق الرقابي الصارم بين: أمر الشراء (PO) ⬅ سند الاستلام (GRN) ⬅ فاتورة المورد (Supplier Invoice)') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <a href="{{ route('erp.procurement.chain') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition whitespace-nowrap">

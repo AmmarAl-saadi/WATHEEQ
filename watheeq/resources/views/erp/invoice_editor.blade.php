@@ -97,7 +97,7 @@
                         @endforeach
                     </select>
                     <button type="button" onclick="openQuickContactModal('invoice')" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0">+</button>
-                    <button type="button" onclick="openSelectedContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0">📄</button>
+                    <button type="button" onclick="openSelectedContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0"></button>
                     <input type="text" id="contactBalanceField" placeholder="{{ t('الرصيد القائم...') }}" readonly class="w-28 shrink-0 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
                 </div>
             </div>
@@ -227,7 +227,7 @@
                             <td class="py-1.5 px-2">
                                 <div class="relative flex items-center">
                                     <input type="text" name="items[0][code]" id="code_0" placeholder="{{ t('رقم المادة') }}" onchange="fillFromCode(this)" class="w-full bg-white border border-gray-300 rounded px-1.5 pe-7 py-1 font-mono text-[11px]">
-                                    <button type="button" onclick="openProductSelector(0)" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}">🔍</button>
+                                    <button type="button" onclick="openProductSelector(0)" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}"></button>
                                 </div>
                             </td>
                             <td class="py-1.5 px-2">
@@ -320,7 +320,7 @@
                         <option value="bank_transfer">{{ t('تحويل بنكي') }}</option>
                     </select>
                     <button type="button" onclick="openSettlementModal()" class="w-full py-2 px-4 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
-                        <span>💳</span>
+                        <span></span>
                         <span>{{ t('طرق التسديد') }}</span>
                     </button>
                     <div id="settlementStatusBadge" class="text-[11px] font-bold text-gray-500">
@@ -374,7 +374,7 @@
     <div class="bg-white rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <div class="flex items-center gap-2">
-                <span class="text-xl">💳</span>
+                <span class="text-xl"></span>
                 <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('طرق تسديد الفاتورة') }}</h4>
             </div>
             <button type="button" onclick="closeSettlementModal()" class="text-gray-400 hover:text-gray-700 font-bold text-sm">✕</button>
@@ -683,7 +683,7 @@
             <td class="py-1.5 px-2">
                 <div class="relative flex items-center">
                     <input type="text" name="items[${count}][code]" id="code_${count}" placeholder="{{ t('رقم المادة') }}" onchange="fillFromCode(this)" class="w-full bg-white border border-gray-300 rounded px-1.5 pe-7 py-1 font-mono text-[11px]">
-                    <button type="button" onclick="openProductSelector(${count})" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}">🔍</button>
+                    <button type="button" onclick="openProductSelector(${count})" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}"></button>
                 </div>
             </td>
             <td class="py-1.5 px-2">

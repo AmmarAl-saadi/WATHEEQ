@@ -116,7 +116,7 @@
 
                 <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
                     <button type="submit" formaction="{{ route('erp.jofotara.test_connection') }}" class="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold rounded-xl transition">
-                        {{ t('🔌 اختبار الاتصال مع JoFotara') }}
+                        {{ t(' اختبار الاتصال مع JoFotara') }}
                     </button>
                     <button type="submit" class="px-6 py-2.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow transition">
                         {{ t('حفظ بيانات الربط والتفعيل') }}

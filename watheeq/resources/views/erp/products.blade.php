@@ -15,7 +15,7 @@
                 <span>+</span> {{ t('تعريف صنف جديد') }}
             </button>
             <button type="button" onclick="document.getElementById('importProductsModal').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
-                <span>📥</span> {{ t('استيراد Excel / CSV') }}
+                <span></span> {{ t('استيراد Excel / CSV') }}
             </button>
             <button onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
                 <span></span> {{ t('كشف الجرد') }}

@@ -20,7 +20,7 @@
 <div class="container-fluid py-4 text-start" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div class="min-w-0">
-            <h4 class="fw-bold mb-1">{{ t('🛠️ الخدمة الميدانية والصيانة (Field Service)') }}</h4>
+            <h4 class="fw-bold mb-1">{{ t(' الخدمة الميدانية والصيانة (Field Service)') }}</h4>
             <p class="text-muted small mb-0">{{ t('إدارة أوامر العمل الميدانية وتعيين الفنيين') }}</p>
         </div>
     </div>

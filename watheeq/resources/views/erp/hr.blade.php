@@ -23,10 +23,10 @@
                 {{ t('+ سندات الموظفين المالية') }}
             </a>
             <a href="{{ route('erp.hr.leaves') }}" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('🏖️ إجازات الموظفين') }}
+                {{ t(' إجازات الموظفين') }}
             </a>
             <a href="{{ route('erp.hr.settings') }}" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('⚙️ خصائص الدوام والإجازات') }}
+                {{ t(' خصائص الدوام والإجازات') }}
             </a>
             <a href="{{ route('erp.hr.termination') }}" class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('إنهاء خدمة') }}
@@ -278,7 +278,7 @@
                             <td class="p-3 font-mono font-black text-emerald-700" title="{{ t('إجمالي') }} {{ number_format($gross, 3) }} - {{ t('ضمان') }} {{ number_format($deduction, 3) }}{{ $otherDed > 0 ? ' - ' . t('خصومات') . ' ' . number_format($otherDed, 3) : '' }}{{ $incomeTax > 0 ? ' - ' . t('ضريبة') . ' ' . number_format($incomeTax, 3) : '' }}">{{ number_format($net, 3) }}</td>
                             <td class="p-3 text-center">
                                 <div class="flex items-center justify-center gap-2 flex-wrap">
-                                    <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t('🧾 قسيمة راتب') }}</a>
+                                    <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t(' قسيمة راتب') }}</a>
                                     <a href="{{ route('erp.hr.employee_editor', $emp->id) }}" class="text-emerald-700 hover:underline font-bold text-[11px]">{{ t('تعديل البطاقة') }}</a>
                                     <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">{{ t('تعديل الراتب') }}</a>
                                 </div>

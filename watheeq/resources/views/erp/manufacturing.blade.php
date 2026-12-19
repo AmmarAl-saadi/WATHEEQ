@@ -79,7 +79,7 @@
             <!-- Section 1: Output Finished Good -->
             <div class="bg-emerald-50/60 p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
                 <span class="font-black text-xs text-emerald-950 flex items-center gap-1.5">
-                    <span>🏭</span> {{ t('المادة المصنعة الناتجة (التي سيتم إيداعها بالمخزن كمنتج تام):') }}
+                    <span></span> {{ t('المادة المصنعة الناتجة (التي سيتم إيداعها بالمخزن كمنتج تام):') }}
                 </span>
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                     <div class="md:col-span-4 flex items-center gap-2">
@@ -113,7 +113,7 @@
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden space-y-2 p-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                     <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                        <span>📦</span> {{ t('المواد الخام والمكونات المستهلكة (التي سيتم خصمها من المخازن):') }}
+                        <span></span> {{ t('المواد الخام والمكونات المستهلكة (التي سيتم خصمها من المخازن):') }}
                     </span>
                     <span class="text-[11px] text-gray-500 font-mono">{{ t('خصم مخزني فوري') }}</span>
                 </div>
@@ -178,7 +178,7 @@
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                     <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                        <span>⚡</span> {{ t('مصاريف التشغيل، الكهرباء، وأجور العمالة المحملة على الإنتاج:') }}
+                        <span></span> {{ t('مصاريف التشغيل، الكهرباء، وأجور العمالة المحملة على الإنتاج:') }}
                     </span>
                     <span class="text-[11px] text-gray-500">{{ t('حسابات التكاليف المباشرة') }}</span>
                 </div>

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t('تهيئة وتفعيل النظام لأول مرة | وثيق ERP') }}</title>
 
+    <link rel="stylesheet" href="/css/fonts.css">
     <script src="/js/tailwind.js"></script>
     <script>
         tailwind.config = {
@@ -18,7 +19,7 @@
                         borderColor: '#CED4DA'
                     },
                     fontFamily: {
-                        sans: ['Almarai', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'Cairo', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
                         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
                     }
                 }
@@ -31,12 +32,12 @@
             word-spacing: normal !important;
         }
         body {
-            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #F8F9FA 55%, #EDF2F7 100%);
             min-height: 100vh;
         }
         .font-num {
-            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             font-variant-numeric: tabular-nums;
         }
     </style>

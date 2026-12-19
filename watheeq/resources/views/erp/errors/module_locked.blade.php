@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-xl mx-auto my-12 bg-white rounded-3xl border border-gray-200 shadow-sm p-8 text-center space-y-4" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
-    <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl">🔒</div>
+    <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl"></div>
     <h1 class="text-xl font-black text-[#1F2E4A]">{{ t('هذا القسم غير مشمول في باقتك الحالية') }}</h1>
     <p class="text-xs text-gray-600 leading-relaxed">
         {{ t('قسم') }} <strong class="text-[#1F2E4A]">{{ t($moduleName ?? $moduleKey ?? '') }}</strong> {{ t('غير مفعّل حالياً لحساب شركة') }} <strong>{{ $tenant->name ?? '' }}</strong>.

@@ -75,7 +75,7 @@
                         @endforeach
                     </select>
                     <button type="button" onclick="openVoucherQuickContact()" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0">+</button>
-                    <button type="button" onclick="openVoucherContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0">📄</button>
+                    <button type="button" onclick="openVoucherContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0"></button>
                     <input type="text" id="voucherContactBalance" placeholder="{{ t('الرصيد...') }}" readonly class="w-28 shrink-0 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
                 </div>
             </div>
@@ -120,7 +120,7 @@
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2">
             <div class="flex items-center justify-between border-b pb-2">
                 <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                    <span>💵</span> {{ t('الدفع / القبض النقدي:') }}
+                    <span></span> {{ t('الدفع / القبض النقدي:') }}
                 </span>
                 <span class="text-[11px] text-gray-500">{{ t('حساب الصندوق المباشر') }}</span>
             </div>
@@ -147,7 +147,7 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden space-y-2 p-3">
             <div class="flex items-center justify-between border-b pb-2">
                 <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                    <span>📑</span> {{ t('الدفع / القبض بالشيكات (جدول الشيكات المتعددة):') }}
+                    <span></span> {{ t('الدفع / القبض بالشيكات (جدول الشيكات المتعددة):') }}
                 </span>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openInstallmentsModal()" class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded font-bold text-[11px] transition">

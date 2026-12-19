@@ -20,7 +20,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('locale.public', $loc === 'en' ? 'ar' : 'en') }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl text-xs font-bold border transition" rel="nofollow">
-                    <span>🌐</span>
+                    <span></span>
                     <span>{{ $loc === 'en' ? 'العربية' : 'English' }}</span>
                 </a>
                 <a href="{{ route('login') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold border transition">{{ t('تسجيل الدخول') }}</a>
@@ -30,7 +30,7 @@
         @if($errors->any())
             <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-bold space-y-1">
                 @foreach($errors->all() as $err)
-                    <div>⚠ {{ $err }}</div>
+                    <div> {{ $err }}</div>
                 @endforeach
             </div>
         @endif
@@ -115,7 +115,7 @@
             </div>
 
             <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-bold">
-                ℹ️ {{ t('ملاحظة: بعد إرسال الطلب سيقوم مدير المنصة بمراجعة الباقة وتفعيل حسابك مع قاعدة بيانات مستقلة تماماً لشركتك، وسيصلك إشعار عبر البريد الإلكتروني فور التفعيل.') }}
+                ℹ {{ t('ملاحظة: بعد إرسال الطلب سيقوم مدير المنصة بمراجعة الباقة وتفعيل حسابك مع قاعدة بيانات مستقلة تماماً لشركتك، وسيصلك إشعار عبر البريد الإلكتروني فور التفعيل.') }}
             </div>
 
             <button type="submit" class="w-full py-3 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-black text-sm rounded-xl shadow-md transition">

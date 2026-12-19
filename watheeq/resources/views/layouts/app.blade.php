@@ -28,11 +28,13 @@
     <link rel="stylesheet" href="{{ $watheeqLocale === 'ar' ? '/vendor/bootstrap/bootstrap.rtl.min.css' : '/vendor/bootstrap/bootstrap.min.css' }}">
     <link rel="stylesheet" href="/vendor/bootstrap/bootstrap-icons.min.css">
     <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <!-- Self-Hosted Executive Fonts: Plus Jakarta Sans (EN) + Cairo (AR) -->
+    <link rel="stylesheet" href="/css/fonts.css">
     <script>
         tailwind.config = {
             theme: {
                 fontFamily: {
-                    sans: ['Almarai', '"Segoe UI"', 'Tahoma', 'Arial', 'sans-serif'],
+                    sans: ['"Plus Jakarta Sans"', 'Cairo', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
                     mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
                 },
                 extend: {
@@ -48,7 +50,7 @@
         }
     </script>
     <style>
-        /* ── Universal Executive Typography: Local Almarai / System Fallback Stack (Zero External CDN) ── */
+        /* ── Universal Executive Typography: Local Plus Jakarta Sans (EN) + Cairo (AR) ── */
         *, *::before, *::after,
         html, body,
         h1, h2, h3, h4, h5, h6,
@@ -56,21 +58,20 @@
         button, input, select, textarea, optgroup, option,
         table, th, td, tr, thead, tbody, aside, header, nav, main, footer,
         .font-sans {
-            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
             letter-spacing: normal !important;
             word-spacing: normal !important;
         }
 
-        /* Guarantee that all bold/medium elements render with crisp bold weight */
-        .font-medium, .font-semibold, .font-bold, .font-extrabold, .font-black,
-        b, strong, h1, h2, h3, h4, h5, h6, th,
-        nav a, button, .btn {
-            font-weight: 700 !important;
+        /* No text highlight */
+        mark {
+            background: transparent !important;
+            color: inherit !important;
         }
 
         /* ── Tabular Numbers ── */
         .font-mono, td.font-mono, span.font-mono {
-            font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
             font-feature-settings: "tnum" 1;
             font-variant-numeric: tabular-nums;
         }
@@ -102,7 +103,7 @@
                 background: #ffffff !important;
                 background-color: #ffffff !important;
                 color: #000000 !important;
-                font-family: 'Almarai', 'Segoe UI', Tahoma, sans-serif !important;
+                font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
                 font-size: 10pt !important;
                 line-height: 1.4 !important;
                 margin: 0 !important;
@@ -287,7 +288,7 @@
 
                 <!-- Mobile Navigation Drawer Toggle (< md) -->
                 <button type="button" id="mobileNavToggleBtn" onclick="window.watheeqToggleMobileNav()" aria-expanded="false" aria-controls="watheeqMobileNavDrawer" class="md:hidden flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition cursor-pointer">
-                    <span>☰</span>
+                    <span></span>
                     <span>{{ t('القائمة') }}</span>
                 </button>
 
@@ -330,15 +331,15 @@
                         <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1.5">
                             @if(!empty($isPlatformAdmin))
                                 <a href="{{ route('erp.platform.approvals') }}" class="block w-full py-1.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold rounded-lg text-xs transition text-center border border-amber-300">
-                                    {{ t('👑 إدارة المنصة والموافقات') }}
+                                    {{ t(' إدارة المنصة والموافقات') }}
                                 </a>
                             @endif
                             <a href="{{ route('erp.security.2fa') }}" class="block w-full py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg text-xs transition text-center border border-emerald-200">
-                                {{ t('🔐 التحقق الثنائي (2FA / MFA)') }}
+                                {{ t(' التحقق الثنائي (2FA / MFA)') }}
                             </a>
                             @if(($currentUser->role ?? '') === 'admin')
                                 <a href="{{ route('erp.company.backup') }}" class="block w-full py-1.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold rounded-lg text-xs transition text-center border border-sky-200">
-                                    {{ t('💾 نسختي الاحتياطية ونقل البيانات') }}
+                                    {{ t(' نسختي الاحتياطية ونقل البيانات') }}
                                 </a>
                                 <a href="{{ route('erp.admin') }}" class="block w-full py-1.5 px-3 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-lg text-xs transition text-center shadow-sm">
                                     {{ t('لوحة الإدارة وتخصيص الحسابات') }}
@@ -358,7 +359,7 @@
                 @if(($erpAlerts['total'] ?? 0) >= 0 && $currentUser)
                 <div class="relative" data-header-dropdown>
                     <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('التنبيهات التشغيلية المباشرة') }}">
-                        <span>🔔</span>
+                        <span></span>
                         @if(($erpAlerts['total'] ?? 0) > 0)
                             <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black animate-pulse">{{ $erpAlerts['total'] }}</span>
                         @endif
@@ -404,7 +405,7 @@
 
                 <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
                 <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
-                    <span class="text-xs">🌐</span>
+                    <span class="text-xs"></span>
                     <span id="langLabel">{{ app()->getLocale() === 'en' ? t('العربية') : 'English' }}</span>
                 </a>
 
@@ -606,7 +607,7 @@
                         <div class="hidden group-hover:block absolute start-0 top-full pt-1 w-56 z-50">
                             <div class="bg-white border border-gray-200 rounded-lg shadow-lg py-1">
                                 @if($hasMod('hotels') && $can('hotels.view'))
-                                    <a href="{{ route('erp.hotels') }}" class="block px-4 py-2 text-[#1F2E4A] font-bold hover:bg-blue-50">{{ t('🏨 إدارة الفنادق والغرف') }}</a>
+                                    <a href="{{ route('erp.hotels') }}" class="block px-4 py-2 text-[#1F2E4A] font-bold hover:bg-blue-50">{{ t(' إدارة الفنادق والغرف') }}</a>
                                 @endif
                                 @if($hasMod('projects') && $can('projects.view'))
                                     <a href="{{ route('erp.projects') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('المشاريع') }}</a>
@@ -661,11 +662,11 @@
                                     <a href="{{ route('erp.import') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('استيراد البيانات') }}</a>
                                 @endif
                                 @if(!empty($isPlatformAdmin))
-                                    <a href="{{ route('erp.platform.approvals') }}" class="block px-4 py-2 text-amber-900 font-bold hover:bg-amber-50 border-t border-gray-100">{{ t('👑 إدارة المنصة والموافقات') }}</a>
+                                    <a href="{{ route('erp.platform.approvals') }}" class="block px-4 py-2 text-amber-900 font-bold hover:bg-amber-50 border-t border-gray-100">{{ t(' إدارة المنصة والموافقات') }}</a>
                                     <a href="{{ route('erp.platform') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">{{ t('منصة التكامل والأدلة') }}</a>
                                 @endif
                                 @if($isAdmin)
-                                    <a href="{{ route('erp.company.backup') }}" class="block px-4 py-2 text-sky-900 font-bold hover:bg-sky-50">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                                    <a href="{{ route('erp.company.backup') }}" class="block px-4 py-2 text-sky-900 font-bold hover:bg-sky-50">{{ t(' نسختي الاحتياطية ونقل البيانات') }}</a>
                                 @endif
                                 @if(!empty($isPlatformAdmin))
                                     <a href="{{ route('erp.admin.backup_download', ['scope' => 'full']) }}" data-no-instant class="block px-4 py-2 text-emerald-800 font-bold hover:bg-emerald-50">{{ t('تنزيل نسخة احتياطية كاملة (SQL)') }}</a>
@@ -814,7 +815,7 @@
                 <summary class="font-bold text-[#1F2E4A] cursor-pointer">{{ t('المشاريع والعمليات') }}</summary>
                 <div class="mt-2 grid grid-cols-1 gap-1 ps-2">
                     @if($hasMod('hotels') && $can('hotels.view'))
-                        <a href="{{ route('erp.hotels') }}" class="py-1 text-[#1F2E4A] font-bold">{{ t('🏨 إدارة الفنادق والغرف') }}</a>
+                        <a href="{{ route('erp.hotels') }}" class="py-1 text-[#1F2E4A] font-bold">{{ t(' إدارة الفنادق والغرف') }}</a>
                     @endif
                     @if($hasMod('projects') && $can('projects.view'))
                         <a href="{{ route('erp.projects') }}" class="py-1 text-gray-700">{{ t('المشاريع') }}</a>
@@ -866,10 +867,10 @@
                         <a href="{{ route('erp.ai.assistant') }}" class="py-1 text-indigo-800 font-bold">{{ t('المساعد الذكي (AI)') }}</a>
                     @endif
                     @if($isAdmin)
-                        <a href="{{ route('erp.company.backup') }}" class="py-1 text-sky-900 font-bold">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                        <a href="{{ route('erp.company.backup') }}" class="py-1 text-sky-900 font-bold">{{ t(' نسختي الاحتياطية ونقل البيانات') }}</a>
                     @endif
                     @if(!empty($isPlatformAdmin))
-                        <a href="{{ route('erp.platform.approvals') }}" class="py-1 text-amber-900 font-bold">{{ t('👑 إدارة المنصة والموافقات') }}</a>
+                        <a href="{{ route('erp.platform.approvals') }}" class="py-1 text-amber-900 font-bold">{{ t(' إدارة المنصة والموافقات') }}</a>
                     @endif
                 </div>
             </details>
@@ -882,7 +883,7 @@
         <main class="flex-1 min-w-0">
             @if(!empty($impersonatorAdmin))
                 <div class="mb-4 px-4 py-2.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold no-print shadow-sm flex flex-wrap justify-between items-center gap-2">
-                    <span>👁 {{ t('وضع معاينة الصلاحيات — تتصفح النظام الآن بصفتك:') }} <strong class="underline">{{ $currentUser->name }}</strong> ({{ t($currentUser->role_name_ar) }})</span>
+                    <span> {{ t('وضع معاينة الصلاحيات — تتصفح النظام الآن بصفتك:') }} <strong class="underline">{{ $currentUser->name }}</strong> ({{ t($currentUser->role_name_ar) }})</span>
                     <a href="{{ route('erp.users.switch_back') }}" data-no-instant class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-xs font-bold transition">
                         {{ t('العودة إلى المدير العام (Super Admin)') }}
                     </a>
@@ -906,7 +907,7 @@
             @if(isset($errors) && $errors->any())
                 <div class="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-bold no-print shadow-sm">
                     @foreach($errors->all() as $err)
-                        <div>⚠ {{ $err }}</div>
+                        <div> {{ $err }}</div>
                     @endforeach
                 </div>
             @endif
@@ -973,7 +974,7 @@
                     @if(($hasMod('hotels') && $can('hotels.view')) || ($hasMod('inventory') && $can('purchasing.view')) || ($hasMod('accounting') && ($can('assets.view') || $can('accounting.view'))))
                         <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('العمليات المتخصصة') }}</div>
                         @if($hasMod('hotels') && $can('hotels.view'))
-                            <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-blue-50/70 hover:bg-blue-100 transition">{{ t('🏨 إدارة الفنادق') }}</a>
+                            <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-blue-50/70 hover:bg-blue-100 transition">{{ t(' إدارة الفنادق') }}</a>
                         @endif
                         @if($hasMod('inventory') && $can('purchasing.view'))
                             <a href="{{ route('erp.procurement.matching') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('المطابقة الثلاثية') }}</a>
@@ -1000,7 +1001,7 @@
                             <a href="{{ route('erp.ai.assistant') }}" class="block p-1.5 rounded hover:bg-indigo-50 text-indigo-800 transition font-bold">{{ t('المساعد الذكي (AI)') }}</a>
                         @endif
                         @if($isAdmin)
-                            <a href="{{ route('erp.company.backup') }}" class="block p-1.5 rounded hover:bg-sky-50 text-sky-900 transition font-bold">{{ t('💾 نسختي الاحتياطية ونقل البيانات') }}</a>
+                            <a href="{{ route('erp.company.backup') }}" class="block p-1.5 rounded hover:bg-sky-50 text-sky-900 transition font-bold">{{ t(' نسختي الاحتياطية ونقل البيانات') }}</a>
                             <a href="{{ route('erp.admin') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition font-bold text-[#1F2E4A]">{{ t('تخصيص الواجهة') }}</a>
                         @endif
                     @endif
