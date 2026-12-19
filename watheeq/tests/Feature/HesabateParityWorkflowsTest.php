@@ -47,6 +47,19 @@ class HesabateParityWorkflowsTest extends TestCase
 
         // 1. 1-Click View Accounting Entry for a posted invoice
         $invId = (int) DB::table('journal_entries')->where('source_type', 'invoice')->value('source_id');
+        if ($invId <= 0) {
+            $product = DB::table('products')->where('tenant_id', 1)->first();
+            $invId = app(\App\Services\Accounting\PostingService::class)->createInvoice(
+                DB::table('tenants')->where('id', 1)->first(),
+                [
+                    'contact_id' => 1,
+                    'type' => 'sale',
+                    'payment_method' => 'credit',
+                    'date' => date('Y-m-d'),
+                    'items' => [['product_id' => $product->id, 'name' => $product->name, 'qty' => 1, 'price' => 25.000]],
+                ]
+            );
+        }
         $this->assertGreaterThan(0, $invId);
         $jeRes = $this->getJson("/accounting/source-entry/invoice/{$invId}");
         $jeRes->assertOk()->assertJson(['found' => true]);

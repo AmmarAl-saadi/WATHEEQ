@@ -42,5 +42,18 @@ class DemoBaselineSeeder extends Seeder
                 ]);
             }
         }
+        if (Schema::hasTable('system_preferences')) {
+            foreach (['ssc_employee_rate' => '7.5', 'ssc_employer_rate' => '14.25'] as $k => $v) {
+                if (!DB::table('system_preferences')->where('tenant_id', 1)->where('key', $k)->exists()) {
+                    DB::table('system_preferences')->insert([
+                        'tenant_id' => 1,
+                        'key' => $k,
+                        'value' => $v,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        }
     }
 }

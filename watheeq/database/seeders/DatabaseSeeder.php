@@ -56,8 +56,8 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // 3. Fiscal Year
-        DB::table('fiscal_years')->insert([
+        // 3. Fiscal Year & 12 Open Monthly Fiscal Periods
+        $fyId = DB::table('fiscal_years')->insertGetId([
             'tenant_id' => $tenantId,
             'title' => 'السنة المالية 2026',
             'start_date' => '2026-01-01',
@@ -66,6 +66,22 @@ class DatabaseSeeder extends Seeder
             'created_at' => now(),
             'updated_at' => now()
         ]);
+        if (\Illuminate\Support\Facades\Schema::hasTable('fiscal_periods')) {
+            for ($m = 1; $m <= 12; $m++) {
+                $start = sprintf('2026-%02d-01', $m);
+                $end = date('Y-m-t', strtotime($start));
+                DB::table('fiscal_periods')->insert([
+                    'tenant_id' => $tenantId,
+                    'fiscal_year_id' => $fyId,
+                    'name' => sprintf('2026-%02d', $m),
+                    'start_date' => $start,
+                    'end_date' => $end,
+                    'status' => 'open',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
 
         // 4. Fixed Assets (5 أصول ثابتة متنوعة)
         $fixedAssets = [
@@ -619,5 +635,20 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             DemoBaselineSeeder::class,
         ]);
+
+        // 25. Reconcile cached account balances with posted journal lines so fresh DB starts with 0.000 cache drift
+        if (\Illuminate\Support\Facades\Schema::hasTable('journal_entry_lines')) {
+            $accounts = DB::table('accounts')->where('tenant_id', $tenantId)->get();
+            foreach ($accounts as $acc) {
+                $net = (float) DB::table('journal_entry_lines')
+                    ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+                    ->where('journal_entries.tenant_id', $tenantId)
+                    ->where('journal_entry_lines.account_id', $acc->id)
+                    ->selectRaw('COALESCE(SUM(debit - credit), 0) as net')
+                    ->value('net');
+                $bal = in_array($acc->type, ['liability', 'equity', 'revenue'], true) ? -$net : $net;
+                DB::table('accounts')->where('id', $acc->id)->update(['balance' => round($bal, 3)]);
+            }
+        }
     }
 }

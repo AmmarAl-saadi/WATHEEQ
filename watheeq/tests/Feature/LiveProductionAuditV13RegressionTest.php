@@ -149,6 +149,7 @@ class LiveProductionAuditV13RegressionTest extends TestCase
         DB::table('print_templates')->updateOrInsert(
             ['document_type' => 'sales_invoice'],
             [
+                'document_name_ar' => 'فاتورة مبيعات',
                 'header_html' => 'شركة الوثيق لأنظمة المحاسبة - الترويسة المعتمدة',
                 'header_color' => '#1F2E4A',
                 'header_fields' => json_encode(['company_logo' => 1]),

@@ -15,7 +15,7 @@ class UserSeeder extends Seeder
             'system_name' => 'وثيق',
             'system_tagline' => 'منظومة وثيق لإدارة الأعمال | Watheeq ERP',
             'enabled_modules' => json_encode([
-                'dashboard', 'definitions', 'invoicing', 'hr', 'hotels', 'pos', 'reports', 'customizer'
+                'accounting', 'inventory', 'pos', 'hr', 'hotels', 'projects'
             ]),
             'enabled_tools' => json_encode([
                 'jofotara', 'sales_invoice', 'purchase_invoice', 'receipt_voucher',
@@ -28,8 +28,8 @@ class UserSeeder extends Seeder
             DB::table('users')->insert([
                 [
                     'name' => 'المدير العام',
-                    'email' => 'admin@dctechjo.com',
-                    'password' => Hash::make('Omar1992$$'),
+                    'email' => 'admin@watheeq.local',
+                    'password' => Hash::make('Admin@123456'),
                     'role' => 'admin',
                     'role_name_ar' => 'مدير النظام (Super Admin)',
                     'enabled_modules' => json_encode([
@@ -115,6 +115,59 @@ class UserSeeder extends Seeder
                     'updated_at' => now()
                 ]
             ]);
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'approval_status')) {
+                DB::table('users')->update(['approval_status' => 'approved']);
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'is_platform_admin')) {
+                DB::table('users')->where('email', 'admin@watheeq.local')->update(['is_platform_admin' => 1]);
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('user_roles')) {
+                $rolesByName = DB::table('roles')->where('tenant_id', 1)->pluck('id', 'name');
+                if ($rolesByName->isEmpty()) {
+                    $roleDefs = [
+                        'admin' => ['label' => 'مدير النظام', 'modules' => null],
+                        'accountant' => ['label' => 'محاسب مالي', 'modules' => ['dashboard', 'accounting', 'invoicing', 'taxes', 'cheques', 'expenses', 'banking', 'assets', 'reports', 'contacts']],
+                        'cashier' => ['label' => 'كاشير نقاط بيع', 'modules' => ['dashboard', 'pos', 'invoicing']],
+                        'hr' => ['label' => 'الموارد البشرية', 'modules' => ['dashboard', 'hr']],
+                        'hotel' => ['label' => 'إدارة الفنادق', 'modules' => ['dashboard', 'hotels']],
+                    ];
+                    $permsByModule = \Illuminate\Support\Facades\Schema::hasTable('permissions')
+                        ? DB::table('permissions')->get()->groupBy('module')
+                        : collect();
+                    foreach ($roleDefs as $rName => $rMeta) {
+                        $rId = DB::table('roles')->insertGetId([
+                            'tenant_id' => 1,
+                            'name' => $rName,
+                            'label' => $rMeta['label'],
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $rolesByName[$rName] = $rId;
+                        if (\Illuminate\Support\Facades\Schema::hasTable('role_permissions') && $rMeta['modules'] !== null) {
+                            foreach ($rMeta['modules'] as $mod) {
+                                foreach ($permsByModule->get($mod, collect()) as $perm) {
+                                    DB::table('role_permissions')->insertOrIgnore([
+                                        'role_id' => $rId,
+                                        'permission_id' => $perm->id,
+                                    ]);
+                                }
+                            }
+                        }
+                    }
+                }
+                foreach (DB::table('users')->get() as $u) {
+                    $roleId = $rolesByName[$u->role] ?? null;
+                    if ($roleId) {
+                        DB::table('user_roles')->insertOrIgnore([
+                            'user_id' => $u->id,
+                            'role_id' => $roleId,
+                            'tenant_id' => 1,
+                        ]);
+                    }
+                }
+            }
         }
     }
 }
