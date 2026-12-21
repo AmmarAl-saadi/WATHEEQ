@@ -181,17 +181,42 @@ trait HasInventoryAndManufacturingActions
             return redirect()->route('erp.products')->with('error', t('الصنف غير موجود.'));
         }
 
-        DB::table('products')->where('tenant_id', $tenantId)->where('id', $id)->update([
-            'name' => $validated['name'],
-            'barcode' => $validated['barcode'] ?? $product->barcode,
-            'category' => $validated['category'] ?? $product->category,
-            'unit' => $validated['unit'] ?? $product->unit,
-            'cost_price' => $validated['cost_price'],
-            'sale_price' => $validated['sale_price'],
-            'quantity' => $validated['quantity'],
-            'min_quantity' => $validated['min_quantity'] ?? $product->min_quantity,
-            'updated_at' => now(),
-        ]);
+        $oldQty = round((float) ($product->quantity ?? 0), 3);
+        $newQty = round((float) $validated['quantity'], 3);
+        $cost = \App\Services\Accounting\Money::round((float) $validated['cost_price']);
+
+        DB::transaction(function () use ($tenantId, $id, $product, $validated, $oldQty, $newQty, $cost): void {
+            DB::table('products')->where('tenant_id', $tenantId)->where('id', $id)->update([
+                'name' => $validated['name'],
+                'barcode' => $validated['barcode'] ?? $product->barcode,
+                'category' => $validated['category'] ?? $product->category,
+                'unit' => $validated['unit'] ?? $product->unit,
+                'cost_price' => $cost,
+                'sale_price' => \App\Services\Accounting\Money::round((float) $validated['sale_price']),
+                'quantity' => $newQty,
+                'min_quantity' => $validated['min_quantity'] ?? $product->min_quantity,
+                'updated_at' => now(),
+            ]);
+
+            $delta = round($newQty - $oldQty, 3);
+            if (abs($delta) >= 0.001 && Schema::hasTable('stock_movements')) {
+                DB::table('stock_movements')->insert([
+                    'tenant_id' => $tenantId,
+                    'product_id' => $id,
+                    'movement_type' => $delta > 0 ? 'adjustment_in' : 'adjustment_out',
+                    'quantity' => $delta,
+                    'unit_cost' => $cost,
+                    'total_cost' => \App\Services\Accounting\Money::round(abs($delta) * $cost),
+                    'balance_after' => $newQty,
+                    'warehouse' => $product->warehouse ?? 'المستودع الرئيسي',
+                    'source_type' => 'product_edit',
+                    'source_id' => $id,
+                    'movement_date' => date('Y-m-d'),
+                    'notes' => t('تسوية كمية من بطاقة الصنف: ') . $validated['name'],
+                    'created_at' => now(),
+                ]);
+            }
+        });
 
         return redirect()->route('erp.products')->with('success', t('تم تحديث بيانات الصنف بنجاح!'));
     }
@@ -199,17 +224,48 @@ trait HasInventoryAndManufacturingActions
     public function deleteProduct(int $id)
     {
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $deleted = DB::table('products')->where('tenant_id', $tenantId)->where('id', $id)->delete();
-
-        if (!$deleted) {
+        $product = DB::table('products')->where('tenant_id', $tenantId)->where('id', $id)->first();
+        if (!$product) {
             return redirect()->route('erp.products')->with('error', t('الصنف غير موجود.'));
         }
+
+        $hasInvoiceItems = Schema::hasTable('invoice_items')
+            && DB::table('invoice_items')->where('product_id', $id)->exists();
+        $hasMovements = Schema::hasTable('stock_movements')
+            && DB::table('stock_movements')
+                ->where('tenant_id', $tenantId)
+                ->where('product_id', $id)
+                ->whereNotIn('movement_type', ['opening_stock'])
+                ->exists();
+
+        if ($hasInvoiceItems || $hasMovements) {
+            return redirect()->route('erp.products')->with('error', t('لا يمكن حذف صنف مرتبط بفواتير أو حركات مخزنية.'));
+        }
+
+        DB::table('products')->where('tenant_id', $tenantId)->where('id', $id)->delete();
 
         return redirect()->route('erp.products')->with('success', t('تم حذف الصنف بنجاح!'));
     }
 
     public function storeProduct(Request $request)
     {
+        // Support alternate field names from the Item Master Card editor
+        if (!$request->has('quantity') && $request->has('stock_qty')) {
+            $request->merge(['quantity' => $request->input('stock_qty')]);
+        }
+        if (!$request->has('min_quantity') && $request->has('min_alert_qty')) {
+            $request->merge(['min_quantity' => $request->input('min_alert_qty')]);
+        }
+        if (!$request->filled('category')) {
+            $request->merge(['category' => 'عام']);
+        }
+        if (!$request->filled('unit')) {
+            $request->merge(['unit' => 'قطعة']);
+        }
+        if (!$request->filled('warehouse')) {
+            $request->merge(['warehouse' => 'المستودع الرئيسي']);
+        }
+
         $validated = $request->validate([
             'code' => 'nullable|string|max:50',
             'name' => 'required|string|max:150',

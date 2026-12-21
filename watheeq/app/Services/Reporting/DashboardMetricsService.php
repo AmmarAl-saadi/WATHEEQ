@@ -23,7 +23,7 @@ class DashboardMetricsService
             ->where('tenant_id', $tenantId)
             ->where('type', 'sale')
             ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
-            ->sum('grand_total');
+            ->sum('subtotal');
         $cash = (float) DB::table('accounts')->where('tenant_id', $tenantId)->whereIn('code', ['101', '102'])->sum('balance');
         $receivables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->sum('balance');
         $payables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['supplier', 'both'])->sum('balance');

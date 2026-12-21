@@ -124,9 +124,20 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 text-center no-print">
-                            <button type="button" onclick='openJournalEntryModal("journal", {{ (int) $jv->id }}, @json($jv->entry_no))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
-                                 {{ t('تفاصيل القيد') }}
-                            </button>
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick='openJournalEntryModal("journal", {{ (int) $jv->id }}, @json($jv->entry_no))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
+                                     {{ t('تفاصيل القيد') }}
+                                </button>
+                                @if(empty($jv->reversed_at) && ($jv->status ?? '') !== 'reversed' && empty($jv->source_type))
+                                    <form method="POST" action="{{ route('erp.journals.reverse', $jv->id) }}" class="inline m-0" onsubmit="const r = prompt(@js(t('أدخل سبب عكس القيد المحاسبي (5 أحرف على الأقل):'))); if (!r || r.trim().length < 5) return false; this.querySelector('input[name=reason]').value = r.trim(); return true;">
+                                        @csrf
+                                        <input type="hidden" name="reason" value="">
+                                        <button type="submit" class="px-2 py-1 bg-rose-50 hover:bg-rose-700 text-rose-700 hover:text-white border border-rose-200 rounded text-[11px] font-bold transition">
+                                            {{ t('عكس') }}
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     @empty

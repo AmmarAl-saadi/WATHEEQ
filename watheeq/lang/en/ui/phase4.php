@@ -1288,4 +1288,9 @@ return [
     'رموز الطوارئ الاستردادية (تظهر مرة واحدة فقط!)' => 'Emergency Recovery Codes (Shown Once Only!)',
     'التحقق الثنائي (2FA / MFA)' => 'Two-Factor Authentication (2FA / MFA)',
     'إدارة الفنادق والغرف' => 'Hotels & Rooms Management',
+    'أدخل سبب عكس القيد المحاسبي (5 أحرف على الأقل):' => 'Enter journal entry reversal reason (min 5 characters):',
+    'فاتورة ملغاة / معكوسة (VOID / REVERSED)' => 'Cancelled / Reversed Invoice (VOID / REVERSED)',
+    'السبب:' => 'Reason:',
+    'تسوية كمية من بطاقة الصنف: ' => 'Quantity adjustment from item card: ',
+    'لا يمكن حذف صنف مرتبط بفواتير أو حركات مخزنية.' => 'Cannot delete a product linked to invoices or stock movements.',
 ];

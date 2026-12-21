@@ -78,6 +78,17 @@
     </div>
 
     <!-- Official Printable Invoice Document (A4 or 80mm Thermal, Driven 100% by Print Options) -->
+    @php
+        $isVoidedPrint = !empty($invoice->reversed_at) || in_array($invoice->status ?? '', ['reversed', 'cancelled', 'void'], true);
+    @endphp
+    @if($isVoidedPrint)
+        <div class="max-w-4xl mx-auto p-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 text-center font-black text-sm">
+            {{ t('فاتورة ملغاة / معكوسة (VOID / REVERSED)') }}
+            @if(!empty($invoice->reversal_reason))
+                <span class="block text-xs font-bold mt-0.5">{{ t('السبب:') }} {{ $invoice->reversal_reason }}</span>
+            @endif
+        </div>
+    @endif
     @if($isThermal)
     <div id="printableA4Area" class="bg-white text-gray-900 border border-gray-300 shadow-sm p-4 max-w-[310px] mx-auto font-sans text-[11px] leading-snug space-y-2.5">
         <div class="text-center border-b border-dashed border-gray-400 pb-2.5 space-y-0.5">

@@ -8,6 +8,14 @@
     <form method="POST" action="{{ route('erp.products.store') }}" id="watheeqProductForm">
         @csrf
 
+        @if($errors->any())
+            <div class="mb-3 p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-bold space-y-1 no-print">
+                @foreach($errors->all() as $err)
+                    <div>{{ $err }}</div>
+                @endforeach
+            </div>
+        @endif
+
         <!-- Top Tool Command Ribbon (مطابق لحساباتي Frame 3_9_4i) -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -53,12 +61,12 @@
 
                 <div class="md:col-span-6 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('اسم الصنف:') }}</span>
-                    <input type="text" name="name" required placeholder="{{ t('مثال: شاشة سامسونج LED 27 بوصة') }}" class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-800">
+                    <input type="text" name="name" value="{{ old('name') }}" required placeholder="{{ t('مثال: شاشة سامسونج LED 27 بوصة') }}" class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-800">
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2">
                     <span class="w-16 font-bold text-gray-600 text-left">{{ t('عمولة البيع:') }}</span>
-                    <input type="number" step="0.1" value="0.0" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
+                    <input type="number" step="0.1" name="commission_rate" value="{{ old('commission_rate', '0.0') }}" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
                 </div>
             </div>
 
@@ -77,20 +85,31 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-4 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('الباركود:') }}</span>
-                    <input type="text" name="barcode" placeholder="6251009849201" class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-[#1F2E4A]">
+                    <input type="text" name="barcode" value="{{ old('barcode') }}" placeholder="6251009849201" class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-[#1F2E4A]">
                 </div>
 
                 <div class="md:col-span-4 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('الضريبة (%):') }}</span>
-                    <input type="number" step="0.5" value="16.0" class="w-20 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-center">
+                    <input type="number" step="0.5" name="tax_rate" value="{{ old('tax_rate', '16.0') }}" class="w-20 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-center">
                     <label class="flex items-center gap-1 text-gray-600 cursor-pointer mr-2">
-                        <input type="checkbox"> <span>{{ t('معفاه من الضريبة') }}</span>
+                        <input type="checkbox" name="is_tax_exempt" value="1" @checked(old('is_tax_exempt'))> <span>{{ t('معفاه من الضريبة') }}</span>
                     </label>
                 </div>
 
                 <div class="md:col-span-4 flex items-center gap-2">
                     <span class="w-20 font-bold text-gray-600 text-left">{{ t('آخر تعديل:') }}</span>
                     <input type="text" value="{{ date('Y-m-d H:i') }}" readonly class="flex-1 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-500 text-center">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                <div class="md:col-span-6 flex items-center gap-2">
+                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('التصنيف:') }}</span>
+                    <input type="text" name="category" value="{{ old('category', t('عام')) }}" required class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-800">
+                </div>
+                <div class="md:col-span-6 flex items-center gap-2">
+                    <span class="w-20 font-bold text-gray-600 text-left">{{ t('الوحدة:') }}</span>
+                    <input type="text" name="unit" value="{{ old('unit', t('قطعة')) }}" required class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-bold text-gray-800">
                 </div>
             </div>
         </div>
@@ -171,11 +190,11 @@
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-32 font-bold text-gray-600">{{ t('رصيد أول المدة (كمية):') }}</span>
-                                <input type="number" step="1" name="stock_qty" value="0" class="flex-1 bg-white border rounded px-2 py-1 font-mono font-black text-center">
+                                <input type="number" step="1" name="quantity" value="{{ old('quantity', '0') }}" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-black text-center">
                                 <span class="w-24 font-bold text-gray-600 text-center">{{ t('المستودع:') }}</span>
                                 <select name="warehouse" class="flex-1 bg-white border rounded px-2 py-1">
-                                    <option>{{ t('المستودع الرئيسي') }}</option>
-                                    <option>{{ t('مستودع المعرض') }}</option>
+                                    <option value="المستودع الرئيسي" @selected(old('warehouse', 'المستودع الرئيسي') === 'المستودع الرئيسي')>{{ t('المستودع الرئيسي') }}</option>
+                                    <option value="مستودع المعرض" @selected(old('warehouse') === 'مستودع المعرض')>{{ t('مستودع المعرض') }}</option>
                                 </select>
                             </div>
                         </div>
@@ -186,15 +205,15 @@
                 <div class="p-3 bg-blue-50/50 rounded-xl border border-blue-200/60 grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-blue-950">{{ t('أقل كمية للتذكير (حد الطلب):') }}</span>
-                        <input type="number" step="1" name="min_alert_qty" value="5" class="w-20 bg-white border rounded px-2 py-1 font-mono font-bold text-center">
+                        <input type="number" step="1" name="min_quantity" value="{{ old('min_quantity', '5') }}" required class="w-20 bg-white border rounded px-2 py-1 font-mono font-bold text-center">
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-blue-950">{{ t('الحد الأقصى للمخزون:') }}</span>
-                        <input type="number" step="1" value="500" class="w-20 bg-white border rounded px-2 py-1 font-mono text-center">
+                        <input type="number" step="1" name="max_quantity" value="{{ old('max_quantity', '500') }}" class="w-20 bg-white border rounded px-2 py-1 font-mono text-center">
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-blue-950">{{ t('معامل الربح الخاص (%):') }}</span>
-                        <input type="number" step="0.5" value="20.0" class="w-20 bg-white border rounded px-2 py-1 font-mono text-center">
+                        <input type="number" step="0.5" name="profit_factor" value="{{ old('profit_factor', '20.0') }}" class="w-20 bg-white border rounded px-2 py-1 font-mono text-center">
                     </div>
                 </div>
             </div>

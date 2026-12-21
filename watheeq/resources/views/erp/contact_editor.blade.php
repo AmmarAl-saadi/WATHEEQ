@@ -7,7 +7,15 @@
 
     <form method="POST" action="{{ route('erp.contacts.store') }}" id="watheeqContactForm">
         @csrf
-        <input type="hidden" name="type" value="{{ $type }}">
+        <input type="hidden" name="type" value="{{ old('type', $type) }}">
+
+        @if($errors->any())
+            <div class="mb-3 p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-bold space-y-1 no-print">
+                @foreach($errors->all() as $err)
+                    <div>{{ $err }}</div>
+                @endforeach
+            </div>
+        @endif
 
         <!-- Top Tool Command Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -50,8 +58,8 @@
                     </div>
 
                     <div class="md:col-span-6">
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('الاسم التجاري / اسم العميل الكامل:') }}</label>
-                        <input type="text" name="name" required placeholder="{{ t('مثال: شركة النماء للاستيراد والتصدير') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-bold text-gray-800">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('الاسم التجاري / اسم العميل الكامل:') }} <span class="text-rose-600">*</span></label>
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="{{ t('مثال: شركة النماء للاستيراد والتصدير') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-bold text-gray-800">
                     </div>
 
                     <div class="md:col-span-3">
@@ -67,18 +75,18 @@
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الهاتف الأرضي / المباشر:') }}</label>
-                        <input type="text" name="phone" placeholder="+962 6 ..." class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الهاتف الأرضي / المباشر:') }} <span class="text-rose-600">*</span></label>
+                        <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="+962 6 ..." class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
                     </div>
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('البريد الإلكتروني الرسمي:') }}</label>
-                        <input type="email" name="email" placeholder="finance@company.com" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="finance@company.com" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
                     </div>
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('المدينة والمنطقة:') }}</label>
-                        <input type="text" name="address" placeholder="{{ t('عمان - شارع مكة - مجمع 42') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5">
+                        <input type="text" name="address" value="{{ old('address') }}" placeholder="{{ t('عمان - شارع مكة - مجمع 42') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5">
                     </div>
                 </div>
             </div>
