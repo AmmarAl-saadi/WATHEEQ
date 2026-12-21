@@ -44,14 +44,17 @@ class WatheeqAuthMiddleware
             return redirect()->route('login');
         }
 
-        // 3. Allow public unauthenticated routes (login page, login submission, SaaS registration, public locale toggle, single-use token customer portal)
-        if ($request->is('login*') || $request->is('register*') || $request->is('locale/*') || $request->is('portal/*')) {
+        // 3. Allow public unauthenticated routes (login page, login submission, SaaS registration, public locale toggle, single-use token customer portal, API health/spec)
+        if ($request->is('login*') || $request->is('register*') || $request->is('locale/*') || $request->is('portal/*') || $request->is('api/v1/health') || $request->is('api/v1/openapi.json')) {
             return $next($request);
         }
 
         // 4. Verify Active User Session
         $activeUserId = session('active_user_id');
         if (!$activeUserId) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['error' => 'unauthenticated'], 401);
+            }
             return redirect()->route('login')->with('error', t('يرجى تسجيل الدخول للوصول إلى منظومة وثيق.'));
         }
 

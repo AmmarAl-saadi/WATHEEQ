@@ -200,13 +200,14 @@ trait HasInventoryAndManufacturingActions
 
             $delta = round($newQty - $oldQty, 3);
             if (abs($delta) >= 0.001 && Schema::hasTable('stock_movements')) {
+                $totalVal = \App\Services\Accounting\Money::round(abs($delta) * $cost);
                 DB::table('stock_movements')->insert([
                     'tenant_id' => $tenantId,
                     'product_id' => $id,
                     'movement_type' => $delta > 0 ? 'adjustment_in' : 'adjustment_out',
                     'quantity' => $delta,
                     'unit_cost' => $cost,
-                    'total_cost' => \App\Services\Accounting\Money::round(abs($delta) * $cost),
+                    'total_cost' => $totalVal,
                     'balance_after' => $newQty,
                     'warehouse' => $product->warehouse ?? 'المستودع الرئيسي',
                     'source_type' => 'product_edit',
@@ -215,6 +216,29 @@ trait HasInventoryAndManufacturingActions
                     'notes' => t('تسوية كمية من بطاقة الصنف: ') . $validated['name'],
                     'created_at' => now(),
                 ]);
+
+                if ($totalVal >= 0.001) {
+                    $lines = $delta > 0
+                        ? [
+                            ['role' => 'inventory', 'debit' => $totalVal, 'description' => 'زيادة كمية من بطاقة الصنف: ' . $validated['name']],
+                            ['role' => 'retained_earnings', 'credit' => $totalVal, 'description' => 'مقابل تسوية كمية من بطاقة الصنف'],
+                        ]
+                        : [
+                            ['role' => 'retained_earnings', 'debit' => $totalVal, 'description' => 'مقابل نقص كمية من بطاقة الصنف'],
+                            ['role' => 'inventory', 'credit' => $totalVal, 'description' => 'نقص كمية من بطاقة الصنف: ' . $validated['name']],
+                        ];
+                    app(\App\Services\Accounting\JournalService::class)->post(
+                        $tenantId,
+                        date('Y-m-d'),
+                        'تسوية مخزون من بطاقة الصنف: ' . $validated['name'] . ' (' . ($product->code ?? $id) . ')',
+                        $lines,
+                        [
+                            'source_type' => 'product_edit',
+                            'source_id' => $id,
+                            'posting_key' => 'product_edit:' . $id . ':' . uniqid('', true),
+                        ]
+                    );
+                }
             }
         });
 

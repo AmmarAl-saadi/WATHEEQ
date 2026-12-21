@@ -128,7 +128,7 @@
                                 <button type="button" onclick='openJournalEntryModal("journal", {{ (int) $jv->id }}, @json($jv->entry_no))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
                                      {{ t('تفاصيل القيد') }}
                                 </button>
-                                @if(empty($jv->reversed_at) && ($jv->status ?? '') !== 'reversed' && empty($jv->source_type))
+                                @if(empty($jv->reversed_at) && ($jv->status ?? '') !== 'reversed' && in_array($jv->source_type ?? '', ['', 'manual'], true))
                                     <form method="POST" action="{{ route('erp.journals.reverse', $jv->id) }}" class="inline m-0" onsubmit="const r = prompt(@js(t('أدخل سبب عكس القيد المحاسبي (5 أحرف على الأقل):'))); if (!r || r.trim().length < 5) return false; this.querySelector('input[name=reason]').value = r.trim(); return true;">
                                         @csrf
                                         <input type="hidden" name="reason" value="">

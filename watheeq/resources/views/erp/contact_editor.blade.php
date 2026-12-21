@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', ($type === 'customer' ? 'بطاقة عميل جديدة' : 'بطاقة مورد جديد') . ' | وثيق ERP')
 

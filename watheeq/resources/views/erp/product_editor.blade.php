@@ -155,19 +155,19 @@
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('سعر المفرق:') }}</span>
-                                <input type="number" step="0.001" name="sale_price" value="0.000" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-emerald-800 text-left">
+                                <input type="number" step="0.001" name="sale_price" value="{{ old('sale_price', '0.000') }}" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-emerald-800 text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('سعر الجملة:') }}</span>
-                                <input type="number" step="0.001" name="wholesale_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
+                                <input type="number" step="0.001" name="wholesale_price" value="{{ old('wholesale_price', '0.000') }}" class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-24 font-bold text-gray-600">{{ t('الحد الأدنى للبيع:') }}</span>
-                                <input type="number" step="0.001" name="min_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
+                                <input type="number" step="0.001" name="min_price" value="{{ old('min_price', '0.000') }}" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
                                 <span class="w-20 font-bold text-gray-600 text-center">{{ t('الحد الأعلى:') }}</span>
-                                <input type="number" step="0.001" name="max_price" value="0.000" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
+                                <input type="number" step="0.001" name="max_price" value="{{ old('max_price', '0.000') }}" class="flex-1 bg-white border rounded px-2 py-1 font-mono text-left">
                             </div>
                         </div>
                     </div>
@@ -178,7 +178,7 @@
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="w-32 font-bold text-gray-600">{{ t('سعر التكلفة الابتدائي:') }}</span>
-                                <input type="number" step="0.001" name="cost_price" value="0.000" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
+                                <input type="number" step="0.001" name="cost_price" value="{{ old('cost_price', '0.000') }}" required class="flex-1 bg-white border rounded px-2 py-1 font-mono font-bold text-left">
                                 <select class="bg-white border rounded px-1.5 py-1 text-[11px] font-mono"><option>JOD</option><option>USD</option></select>
                             </div>
                             <div class="flex items-center justify-between gap-2">
