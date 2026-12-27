@@ -19,11 +19,31 @@ class DashboardMetricsService
     public static function forTenant(int $tenantId): array
     {
         $hasReversed = Schema::hasColumn('invoices', 'reversed_at');
-        $totalSales = (float) DB::table('invoices')
+        $amountCol = Schema::hasColumn('invoices', 'subtotal') ? 'subtotal' : 'grand_total';
+
+        $grossSales = (float) DB::table('invoices')
             ->where('tenant_id', $tenantId)
             ->where('type', 'sale')
             ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
-            ->sum('subtotal');
+            ->sum($amountCol);
+        $salesReturns = (float) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'return_sale')
+            ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+            ->sum($amountCol);
+        $totalSales = round($grossSales - $salesReturns, 3);
+
+        $grossPurchases = (float) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'purchase')
+            ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+            ->sum($amountCol);
+        $purchaseReturns = (float) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'return_purchase')
+            ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+            ->sum($amountCol);
+        $totalPurchases = round($grossPurchases - $purchaseReturns, 3);
         $cash = (float) DB::table('accounts')->where('tenant_id', $tenantId)->whereIn('code', ['101', '102'])->sum('balance');
         $receivables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->sum('balance');
         $payables = (float) DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['supplier', 'both'])->sum('balance');
@@ -63,20 +83,28 @@ class DashboardMetricsService
         for ($i = 5; $i >= 0; $i--) {
             $start = now()->startOfMonth()->subMonths($i);
             $end = (clone $start)->endOfMonth();
+            $mSales = (float) DB::table('invoices')
+                ->where('tenant_id', $tenantId)
+                ->where('type', 'sale')
+                ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->sum($amountCol);
+            $mReturns = (float) DB::table('invoices')
+                ->where('tenant_id', $tenantId)
+                ->where('type', 'return_sale')
+                ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->sum($amountCol);
             $monthlySales[] = [
                 'label' => $monthLabels[(int) $start->format('n')],
                 'short' => $start->format('M'),
-                'value' => (float) DB::table('invoices')
-                    ->where('tenant_id', $tenantId)
-                    ->where('type', 'sale')
-                    ->when($hasReversed, fn ($q) => $q->whereNull('reversed_at'))
-                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-                    ->sum('grand_total'),
+                'value' => round($mSales - $mReturns, 3),
             ];
         }
 
         return [
             'total_sales' => $totalSales,
+            'total_purchases' => $totalPurchases,
             'cash' => $cash,
             'receivables' => $receivables,
             'payables' => $payables,
@@ -88,7 +116,7 @@ class DashboardMetricsService
             'net_profit' => $revenue - $ledgerExpense,
             'inventory_value' => $inventoryValue,
             'monthly_sales' => $monthlySales,
-            'monthly_peak' => max(1.0, ...array_column($monthlySales, 'value')),
+            'monthly_peak' => max(1.0, ...array_map(fn ($v) => max(0.0, (float) $v), array_column($monthlySales, 'value'))),
             'project' => self::projectCard($tenantId),
         ];
     }

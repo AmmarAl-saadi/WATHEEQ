@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'سندات المصاريف والصرف المالي | وثيق ERP')
 
@@ -48,6 +48,7 @@
 
     <!-- Expenses Table / Printable A4 Area -->
     <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        @include('erp.partials.print_report_header', ['title' => t('كشف سندات الصرف والمصاريف العمومية')])
         <div class="p-4 border-b border-gray-200 bg-gray-50/70 flex justify-between items-center">
             <h2 class="text-sm font-black text-gray-800">{{ t('سجل سندات الصرف والمصاريف العمومية') }}</h2>
             <span class="text-xs text-gray-500 font-mono">{{ t('العدد:') }} {{ count($expenses) }}</span>
@@ -105,30 +106,25 @@
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('بند المصروف / التصنيف') }}</label>
                     <select name="category" class="w-full border rounded-lg p-2 font-bold">
-                        <option value="إيجار المقرات والفروع">{{ t('إيجار المقرات والفروع') }}</option>
-                        <option value="كهرباء ومياه وإنارة">{{ t('كهرباء ومياه وإنارة') }}</option>
-                        <option value="ضيافة وبوفيه ونظافة">{{ t('ضيافة وبوفيه ونظافة') }}</option>
-                        <option value="محروقات ونقل وتوصيل">{{ t('محروقات ونقل وتوصيل') }}</option>
-                        <option value="صيانة ومعدات">{{ t('صيانة ومعدات') }}</option>
-                        <option value="اتصالات وإنترنت">{{ t('اتصالات وإنترنت') }}</option>
-                        <option value="قرطاسية ومطبوعات">{{ t('قرطاسية ومطبوعات') }}</option>
-                        <option value="مصاريف حكومية ورسوم">{{ t('مصاريف حكومية ورسوم') }}</option>
+                        @foreach(['إيجار المقرات والفروع','كهرباء ومياه وإنارة','ضيافة وبوفيه ونظافة','محروقات ونقل وتوصيل','صيانة ومعدات','اتصالات وإنترنت','قرطاسية ومطبوعات','مصاريف حكومية ورسوم'] as $cat)
+                            <option value="{{ $cat }}" @selected(old('category') === $cat)>{{ t($cat) }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المبلغ المصروف') }}</label>
-                    <input type="number" step="0.001" name="amount" required placeholder="0.00" class="w-full border rounded-lg p-2 font-mono font-bold">
+                    <input type="number" step="0.001" min="0.001" name="amount" value="{{ old('amount') }}" required placeholder="0.000" class="w-full border rounded-lg p-2 font-mono font-bold">
                 </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ السند') }}</label>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="w-full border rounded-lg p-2 font-mono">
+                    <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="w-full border rounded-lg p-2 font-mono">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('المدفوع له (المستفيد)') }}</label>
-                    <input type="text" name="paid_to" required placeholder="{{ t('اسم الشخص أو المؤسسة') }}" class="w-full border rounded-lg p-2">
+                    <input type="text" name="paid_to" value="{{ old('paid_to') }}" required placeholder="{{ t('اسم الشخص أو المؤسسة') }}" class="w-full border rounded-lg p-2">
                 </div>
             </div>
 
@@ -136,10 +132,9 @@
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('طريقة الصرف') }}</label>
                     <select name="payment_method" class="w-full border rounded-lg p-2 font-bold">
-                        <option value="نقد من الصندوق الرئيسي">{{ t('نقد من الصندوق الرئيسي') }}</option>
-                        <option value="شيك بنكي مسحوب على البنك العربي">{{ t('شيك بنكي مسحوب على البنك العربي') }}</option>
-                        <option value="تحويل عبر إي فواتيركم eFAWATEERcom">{{ t('تحويل عبر إي فواتيركم eFAWATEERcom') }}</option>
-                        <option value="بطاقة بنكية مدى/فيزا">{{ t('بطاقة بنكية مدى/فيزا') }}</option>
+                        @foreach(['نقد من الصندوق الرئيسي','شيك بنكي مسحوب على البنك العربي','تحويل عبر إي فواتيركم eFAWATEERcom','بطاقة بنكية مدى/فيزا'] as $pm)
+                            <option value="{{ $pm }}" @selected(old('payment_method') === $pm)>{{ t($pm) }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -147,7 +142,7 @@
                     <select name="cost_center_id" class="w-full border rounded-lg p-2 font-bold">
                         <option value="">{{ t('بدون مركز تكلفة محدد') }}</option>
                         @foreach($costCenters as $cc)
-                            <option value="{{ $cc->id }}">{{ $cc->name }} ({{ $cc->code }})</option>
+                            <option value="{{ $cc->id }}" @selected((string) old('cost_center_id') === (string) $cc->id)>{{ $cc->name }} ({{ $cc->code }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -155,7 +150,7 @@
 
             <div>
                 <label class="block font-bold text-gray-700 mb-1">{{ t('البيان والشرح التفصيلي') }}</label>
-                <textarea name="description" rows="2" required placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2"></textarea>
+                <textarea name="description" rows="2" required placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded-lg p-2">{{ old('description') }}</textarea>
             </div>
 
             <div class="pt-3 border-t flex justify-end gap-2">

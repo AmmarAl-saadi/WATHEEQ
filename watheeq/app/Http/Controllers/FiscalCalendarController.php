@@ -43,6 +43,100 @@ class FiscalCalendarController extends Controller
         return view('erp.settings.fiscal_calendar', compact('tenant', 'years', 'periods', 'summary'));
     }
 
+    /** QA-092: Create a fiscal year and optionally auto-generate 12 open monthly periods inside DB::transaction(). */
+    public function storeYear(Request $request)
+    {
+        $tenant = $this->getTenant();
+        $tenantId = $tenant ? (int) $tenant->id : 1;
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:60',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after:start_date',
+            'auto_generate_periods' => 'nullable|boolean',
+        ]);
+
+        $overlap = DB::table('fiscal_years')
+            ->where('tenant_id', $tenantId)
+            ->where('start_date', '<=', $validated['end_date'])
+            ->where('end_date', '>=', $validated['start_date'])
+            ->exists();
+
+        if ($overlap) {
+            return back()->withInput()->with('error', t('تتداخل السنة المالية الجديدة مع سنة مالية قائمة لهذه المنشأة.'));
+        }
+
+        $autoGenerate = $request->has('auto_generate_periods')
+            ? $request->boolean('auto_generate_periods')
+            : true;
+
+        $monthNames = [
+            1 => t('كانون الثاني'), 2 => t('شباط'), 3 => t('آذار'), 4 => t('نيسان'),
+            5 => t('أيار'), 6 => t('حزيران'), 7 => t('تموز'), 8 => t('آب'),
+            9 => t('أيلول'), 10 => t('تشرين الأول'), 11 => t('تشرين الثاني'), 12 => t('كانون الأول'),
+        ];
+
+        $periodsCreated = 0;
+
+        DB::transaction(function () use ($tenantId, $validated, $autoGenerate, $monthNames, &$periodsCreated): void {
+            $yearId = DB::table('fiscal_years')->insertGetId([
+                'tenant_id' => $tenantId,
+                'title' => trim((string) $validated['title']),
+                'start_date' => $validated['start_date'],
+                'end_date' => $validated['end_date'],
+                'status' => 'open',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($autoGenerate && Schema::hasTable('fiscal_periods')) {
+                $cursor = \Illuminate\Support\Carbon::parse($validated['start_date'])->startOfDay();
+                $endLimit = \Illuminate\Support\Carbon::parse($validated['end_date'])->startOfDay();
+                $guard = 0;
+
+                while ($cursor->lte($endLimit) && $guard < 24) {
+                    $guard++;
+                    $pStart = $cursor->copy();
+                    $pEnd = $cursor->copy()->endOfMonth()->startOfDay();
+                    if ($pEnd->gt($endLimit)) {
+                        $pEnd = $endLimit->copy();
+                    }
+
+                    $exists = DB::table('fiscal_periods')
+                        ->where('tenant_id', $tenantId)
+                        ->where('start_date', '<=', $pEnd->toDateString())
+                        ->where('end_date', '>=', $pStart->toDateString())
+                        ->exists();
+
+                    if (!$exists) {
+                        $mNum = (int) $pStart->format('n');
+                        $pName = ($monthNames[$mNum] ?? $pStart->format('F')) . ' ' . $pStart->format('Y');
+                        DB::table('fiscal_periods')->insert([
+                            'tenant_id' => $tenantId,
+                            'fiscal_year_id' => $yearId,
+                            'name' => $pName,
+                            'start_date' => $pStart->toDateString(),
+                            'end_date' => $pEnd->toDateString(),
+                            'status' => 'open',
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $periodsCreated++;
+                    }
+
+                    $cursor = $pEnd->copy()->addDay();
+                }
+            }
+        });
+
+        return redirect()->route('erp.fiscal.index')->with(
+            'success',
+            $periodsCreated > 0
+                ? t('تم إنشاء السنة المالية وتوليد :count فترة شهرية مفتوحة بنجاح.', ['count' => $periodsCreated])
+                : t('تم إنشاء السنة المالية بنجاح.')
+        );
+    }
+
     public function storePeriod(Request $request)
     {
         $tenant = $this->getTenant();
@@ -120,9 +214,14 @@ class FiscalCalendarController extends Controller
             return back()->with('error', ErrorSanitizer::message($e, 'fiscal.year.close'));
         }
 
+        $currency = $tenant->currency ?? 'JOD';
+
         return redirect()->route('erp.fiscal.index')->with(
             'success',
-            t('تم إقفال السنة المالية. صافي الربح المرحّل: :net د.أ', ['net' => number_format($net, 3)])
+            t('تم إقفال السنة المالية. صافي الربح المرحّل: :net :currency', [
+                'net' => number_format($net, 3),
+                'currency' => $currency,
+            ])
         );
     }
 

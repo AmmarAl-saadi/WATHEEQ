@@ -1,9 +1,37 @@
 @extends('layouts.app')
 
-@section('title', 'سند صرف ودفع | وثيق ERP')
+@section('title', t('سند صرف ودفع') . ' | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<style>
+@media print {
+    #paymentVoucherForm input,
+    #paymentVoucherForm select,
+    #paymentVoucherForm textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 1px 2px !important;
+    }
+}
+</style>
+<div class="space-y-3 font-sans text-xs min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+
+    <!-- Print Letterhead (QA-031) -->
+    <div class="hidden print:block border-b-2 border-[#1F2E4A] pb-3 mb-3">
+        <div class="flex justify-between items-start">
+            <div>
+                <div class="text-base font-black text-[#1F2E4A]">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                <div class="text-[11px] text-gray-600">{{ t('الرقم الضريبي:') }} <span dir="ltr" class="inline-block font-mono">{{ $tenant->tax_number ?? '—' }}</span></div>
+            </div>
+            <div class="text-end">
+                <div class="text-sm font-black text-[#1F2E4A]">{{ t('سند صرف ودفع مالي') }}</div>
+                <div class="text-[11px] text-gray-500 font-mono" dir="ltr">{{ date('Y-m-d H:i') }}</div>
+            </div>
+        </div>
+    </div>
 
     <form method="POST" action="{{ route('erp.vouchers.payment_editor.store') }}" id="paymentVoucherForm">
         @csrf
@@ -46,12 +74,12 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-3 flex items-center gap-2 min-w-0">
                     <span class="w-20 shrink-0 font-bold text-gray-600 text-end">{{ t('رقم السند:') }}</span>
-                    <input type="text" name="voucher_no" value="VCH-PAY-{{ sprintf('%04d', $nextVoucherNo) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
+                    <input type="text" name="voucher_no" value="{{ old('voucher_no', $nextVoucherNoPreview ?? ('PV-' . date('Y') . '-' . sprintf('%06d', $nextVoucherNo))) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-gray-800 text-center">
                 </div>
 
                 <div class="md:col-span-3 flex items-center gap-2 min-w-0">
                     <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('تاريخه:') }}</span>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
+                    <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800 text-center">
                 </div>
 
                 <div class="md:col-span-6 flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
@@ -63,15 +91,17 @@
                             if ($payAccounts->isEmpty()) {
                                 $payAccounts = ($accounts ?? collect())->sortBy('code');
                             }
+                            $firstPayAcc = $payAccounts->first();
+                            $defaultAccLabel = $firstPayAcc ? ('[' . $firstPayAcc->code . '] ' . $firstPayAcc->name) : t('مصروفات عمومية وإدارية');
                         @endphp
-                        <select name="expense_account" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
-                            @forelse($payAccounts as $pa)
-                                <option value="[{{ $pa->code }}] {{ $pa->name }}">[{{ $pa->code }}] {{ $pa->name }}</option>
-                            @empty
-                                <option value="مصروفات عمومية وإدارية">{{ t('مصروفات عمومية وإدارية') }}</option>
-                            @endforelse
+                        {{-- QA-016: Submit real debit_account_id so PostingService debits the selected GL account instead of 201 AP --}}
+                        <select name="debit_account_id" id="debitAccountSelect" onchange="syncDebitAccountLabel()" required class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
+                            @foreach($payAccounts as $pa)
+                                <option value="{{ $pa->id }}" data-label="[{{ $pa->code }}] {{ $pa->name }}" @selected((string) old('debit_account_id') === (string) $pa->id)>[{{ $pa->code }}] {{ $pa->name }}</option>
+                            @endforeach
                         </select>
-                        <a href="{{ route('erp.accounts') }}" target="_blank" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 border rounded font-bold text-gray-700 shrink-0">{{ t('الدليل') }}</a>
+                        <input type="hidden" name="expense_account" id="expenseAccountLabel" value="{{ old('expense_account', $defaultAccLabel) }}">
+                        <a href="{{ route('erp.accounts') }}" target="_blank" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 border rounded font-bold text-gray-700 shrink-0 no-print">{{ t('الدليل') }}</a>
                     </div>
                 </div>
             </div>
@@ -109,28 +139,37 @@
             </div>
         </div>
 
-        <!-- Section 2: بطاقات الائتمان (Credit Cards) -->
+        <!-- Section 2: بطاقات الائتمان (Credit Cards - QA-041 wired end-to-end) -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="bg-gray-700 text-white px-3 py-1.5 font-bold flex justify-between items-center text-xs">
                 <span>{{ t('2. بطاقات الائتمان (Credit Cards)') }}</span>
                 <span class="text-[10px] text-gray-300">Visa / MasterCard</span>
             </div>
-            <div class="p-3 grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div class="p-3 grid grid-cols-1 md:grid-cols-5 gap-3">
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('نوع البطاقة:') }}</label>
-                    <input type="text" placeholder="Visa / MasterCard" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                    <input type="text" name="card_type" value="{{ old('card_type') }}" placeholder="Visa / MasterCard" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('رقم العملية / المرجع:') }}</label>
-                    <input type="text" placeholder="Ref-00000" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono">
+                    <input type="text" name="card_ref" value="{{ old('card_ref') }}" placeholder="Ref-00000" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-600 mb-1">{{ t('الحساب البنكي:') }}</label>
+                    <select name="card_bank_account_id" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                        <option value="">{{ t('البنك الافتراضي (102)') }}</option>
+                        @foreach(($bankAccounts ?? collect()) as $ba)
+                            <option value="{{ $ba->id }}" @selected((string) old('card_bank_account_id') === (string) $ba->id)>[{{ $ba->code }}] {{ $ba->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('المبلغ:') }}</label>
-                    <input type="number" step="0.001" value="0.000" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
+                    <input type="number" step="0.001" min="0" name="card_amount" id="cardAmountInput" value="{{ old('card_amount', '0.000') }}" oninput="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-center">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1">{{ t('تاريخ العملية:') }}</label>
-                    <input type="date" value="{{ date('Y-m-d') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
+                    <input type="date" name="card_date" value="{{ old('card_date', date('Y-m-d')) }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-mono text-center">
                 </div>
             </div>
         </div>
@@ -175,7 +214,7 @@
             </div>
         </div>
 
-        <!-- Section 4: تجيير الشيكات (Endorsed Cheques) -->
+        <!-- Section 4: تجيير الشيكات (Endorsed Cheques - QA-041 wired end-to-end) -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="bg-gray-700 text-white px-3 py-1.5 font-bold flex justify-between items-center text-xs">
                 <span>{{ t('4. تجيير الشيكات الواردة (Endorsed Cheques Portfolio)') }}</span>
@@ -185,23 +224,32 @@
                 <table class="w-full text-start border-collapse">
                     <thead class="bg-gray-100 text-gray-700 border-b border-gray-300 text-[11px]">
                         <tr>
-                            <th class="p-2 border-l w-8 text-center">#</th>
+                            <th class="p-2 border-l w-10 text-center">{{ t('تجيير') }}</th>
                             <th class="p-2 border-l">{{ t('رقم الشيك') }}</th>
+                            <th class="p-2 border-l">{{ t('الساحب') }}</th>
                             <th class="p-2 border-l">{{ t('البنك') }}</th>
-                            <th class="p-2 border-l">{{ t('المبلغ') }}</th>
-                            <th class="p-2 border-l">{{ t('تاريخ الاستحقاق') }}</th>
-                            <th class="p-2 text-center w-16">{{ t('إفراغ الحقول') }}</th>
+                            <th class="p-2 border-l text-center">{{ t('المبلغ') }} ({{ $baseCurr }})</th>
+                            <th class="p-2 text-center">{{ t('تاريخ الاستحقاق') }}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="border-b hover:bg-gray-50">
-                            <td class="p-1.5 border-l text-center font-bold">1</td>
-                            <td class="p-1.5 border-l"><input type="text" placeholder="{{ t('اختر من الشيكات الواردة...') }}" class="w-full border rounded px-1.5 py-0.5 font-mono"></td>
-                            <td class="p-1.5 border-l"><input type="text" readonly class="w-full bg-gray-50 border rounded px-1.5 py-0.5"></td>
-                            <td class="p-1.5 border-l"><input type="text" readonly value="0.000" class="w-full bg-gray-50 border rounded px-1.5 py-0.5 font-mono text-center"></td>
-                            <td class="p-1.5 border-l"><input type="text" readonly class="w-full bg-gray-50 border rounded px-1.5 py-0.5 font-mono text-center"></td>
-                            <td class="p-1.5 text-center"><button type="button" class="text-xs text-gray-500 hover:text-red-600">{{ t('مسح') }}</button></td>
-                        </tr>
+                        @php $oldEndorsed = array_map('intval', (array) old('endorsed_cheque_ids', [])); @endphp
+                        @forelse(($cheques ?? collect()) as $ec)
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="p-1.5 border-l text-center">
+                                    <input type="checkbox" name="endorsed_cheque_ids[]" value="{{ $ec->id }}" data-amount="{{ (float) $ec->amount }}" onchange="calculateTotals()" @checked(in_array((int) $ec->id, $oldEndorsed, true)) class="endorsed-cheque-chk w-4 h-4 rounded text-[#1F2E4A]">
+                                </td>
+                                <td class="p-1.5 border-l font-mono font-bold text-[#1F2E4A]">{{ $ec->cheque_no }}</td>
+                                <td class="p-1.5 border-l text-gray-700">{{ $ec->drawer_name ?? '—' }}</td>
+                                <td class="p-1.5 border-l text-gray-700">{{ $ec->bank_name ?? '—' }}</td>
+                                <td class="p-1.5 border-l font-mono font-bold text-center" dir="ltr">{{ number_format((float) $ec->amount, 3) }}</td>
+                                <td class="p-1.5 font-mono text-center" dir="ltr">{{ $ec->due_date }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="p-3 text-center text-gray-400">{{ t('لا توجد شيكات واردة متاحة للتجيير في المحفظة حالياً.') }}</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -232,6 +280,19 @@
 <script>
     const BASE_PAY_CURRENCY = @json($baseCurr);
 
+    document.addEventListener('DOMContentLoaded', function () {
+        syncDebitAccountLabel();
+        calculateTotals();
+    });
+
+    function syncDebitAccountLabel() {
+        const sel = document.getElementById('debitAccountSelect');
+        const hidden = document.getElementById('expenseAccountLabel');
+        if (sel && hidden && sel.selectedIndex >= 0) {
+            hidden.value = sel.options[sel.selectedIndex].getAttribute('data-label') || sel.options[sel.selectedIndex].textContent;
+        }
+    }
+
     function syncPayCurrency() {
         const sel = document.getElementById('payCurrencySelect');
         const opt = sel?.options[sel.selectedIndex];
@@ -245,8 +306,9 @@
 
     function calculateTotals() {
         const curr = document.getElementById('payCurrencySelect')?.value || BASE_PAY_CURRENCY;
-        const cash = parseFloat(document.getElementById('cashAmountInput').value) || 0;
-        const rate = parseFloat(document.getElementById('exchangeRateInput').value) || 1;
+        const cash = parseFloat(document.getElementById('cashAmountInput')?.value || '0') || 0;
+        const card = parseFloat(document.getElementById('cardAmountInput')?.value || '0') || 0;
+        const rate = parseFloat(document.getElementById('exchangeRateInput')?.value || '1') || 1;
         const baseCash = cash * rate;
         document.getElementById('baseCashAmount').value = baseCash.toFixed(3);
 
@@ -255,8 +317,13 @@
             chequeSum += parseFloat(el.value) || 0;
         });
 
-        const totalCurr = cash + chequeSum;
-        const totalBase = totalCurr * rate;
+        let endorsedBase = 0;
+        document.querySelectorAll('.endorsed-cheque-chk:checked').forEach(chk => {
+            endorsedBase += parseFloat(chk.getAttribute('data-amount') || '0') || 0;
+        });
+
+        const totalCurr = cash + card + chequeSum;
+        const totalBase = (totalCurr * rate) + endorsedBase;
 
         document.getElementById('grandTotalCurr').innerText = totalCurr.toFixed(3) + ' ' + curr;
         document.getElementById('grandTotalBase').innerText = totalBase.toFixed(3) + ' ' + BASE_PAY_CURRENCY;

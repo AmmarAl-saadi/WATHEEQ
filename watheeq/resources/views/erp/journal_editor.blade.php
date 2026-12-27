@@ -1,9 +1,37 @@
 @extends('layouts.app')
 
-@section('title', 'سند قيد محاسبي مزدوج | وثيق ERP')
+@section('title', t('سند قيد محاسبي مزدوج') . ' | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<style>
+@media print {
+    #watheeqJournalForm input,
+    #watheeqJournalForm select,
+    #watheeqJournalForm textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 1px 2px !important;
+    }
+}
+</style>
+<div class="space-y-3 font-sans text-xs min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+
+    <!-- Clean Print Letterhead (QA-031) -->
+    <div class="hidden print:block border-b-2 border-[#1F2E4A] pb-3 mb-3">
+        <div class="flex justify-between items-start">
+            <div>
+                <div class="text-base font-black text-[#1F2E4A]">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                <div class="text-[11px] text-gray-600">{{ t('الرقم الضريبي:') }} <span dir="ltr" class="inline-block font-mono">{{ $tenant->tax_number ?? '—' }}</span></div>
+            </div>
+            <div class="text-end">
+                <div class="text-sm font-black text-[#1F2E4A]">{{ t('سند قيد محاسبي مزدوج (Journal Entry)') }}</div>
+                <div class="text-[11px] text-gray-500 font-mono" dir="ltr">{{ date('Y-m-d H:i') }}</div>
+            </div>
+        </div>
+    </div>
 
     <form method="POST" action="{{ route('erp.journals.store') }}" id="watheeqJournalForm">
         @csrf
@@ -67,7 +95,7 @@
                             <th class="py-2.5 px-3 w-44">{{ t('مركز التكلفة (المشروع)') }}</th>
                             <th class="py-2.5 px-3 w-32 text-left font-mono">{{ t('مدين (Debit)') }}</th>
                             <th class="py-2.5 px-3 w-32 text-left font-mono">{{ t('دائن (Credit)') }}</th>
-                            <th class="py-2.5 px-2 text-center w-10">{{ t('حذف') }}</th>
+                            <th class="py-2.5 px-2 text-center w-10 no-print">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium" id="jvRows">
@@ -239,6 +267,12 @@
     }
 
     function removeJvRow(idx) {
+        const rows = document.querySelectorAll('#jvRows tr');
+        // QA-124: Never allow deleting below 2 rows (double-entry requires at least debit + credit)
+        if (rows.length <= 2) {
+            alert(@json(t('يجب الإبقاء على سطرين على الأقل (مدين ودائن) في سند القيد المزدوج.')));
+            return;
+        }
         const row = document.getElementById(`row_${idx}`);
         if (row) {
             row.remove();

@@ -39,8 +39,20 @@ class PostingService
         $taxRule = TaxEngineService::resolveRule($tenantId, 'VAT', $date);
         $effectiveRate = $taxRule ? (float) $taxRule->rate : (float) $tenant->tax_rate;
 
-        $calc = $this->calculate($tenantId, $v['items'], $effectiveRate,
-            !empty($v['is_tax_inclusive']), (float) ($v['discount_total'] ?? 0));
+        $calc = $this->calculate(
+            $tenantId,
+            $v['items'],
+            $effectiveRate,
+            !empty($v['is_tax_inclusive']),
+            (float) ($v['discount_total'] ?? 0),
+            $type
+        );
+
+        // QA-050: Enforce PO / GRN 3-way matching variance guard on PO/GRN-linked purchase bills
+        $threeWayContext = null;
+        if ($type === 'purchase' && (!empty($v['purchase_order_id']) || !empty($v['grn_id']))) {
+            $threeWayContext = $this->validateThreeWayMatching($tenantId, $v, $calc);
+        }
 
         if ($type === 'sale' && $method === 'credit' && (float) $contact->credit_limit > 0
             && ((float) $contact->balance + $calc['grand']) > (float) $contact->credit_limit + 0.0005) {
@@ -51,7 +63,7 @@ class PostingService
             ]));
         }
 
-        return DB::transaction(function () use ($tenantId, $type, $method, $date, $contact, $calc, $v, $taxRule) {
+        return DB::transaction(function () use ($tenantId, $type, $method, $date, $contact, $calc, $v, $taxRule, $threeWayContext) {
             PeriodGuard::assertOpen($date, $tenantId);
 
             $invoiceNo = $this->numbers->next($tenantId, 'invoice_' . $type, $date);
@@ -63,7 +75,7 @@ class PostingService
                 'contact_id' => $contact->id,
                 'contact_name' => $contact->name,
                 'date' => $date,
-                'due_date' => date('Y-m-d', strtotime($date . ' +30 days')),
+                'due_date' => !empty($v['due_date']) ? $v['due_date'] : date('Y-m-d', strtotime($date . ' +30 days')),
                 'status' => in_array($method, ['cash', 'card', 'bank_transfer'], true) ? 'paid' : 'unpaid',
                 'document_status' => 'draft',
                 'payment_method' => $dbPaymentMethod,
@@ -79,13 +91,24 @@ class PostingService
             if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'settlement_type')) {
                 $invoicePayload['settlement_type'] = $method;
             }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'currency_code') && !empty($v['currency_code'])) {
+                $invoicePayload['currency_code'] = $v['currency_code'];
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'exchange_rate') && !empty($v['exchange_rate'])) {
+                $invoicePayload['exchange_rate'] = (float) $v['exchange_rate'];
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'custom_data') && !empty($v['custom_data'])) {
+                $invoicePayload['custom_data'] = is_string($v['custom_data'])
+                    ? $v['custom_data']
+                    : json_encode($v['custom_data'], JSON_UNESCAPED_UNICODE);
+            }
             $invoiceId = DB::table('invoices')->insertGetId($invoicePayload);
 
             $cogs = 0.0;
             $inventoryNet = 0.0;
             $serviceNet = 0.0;
             foreach ($calc['lines'] as $ln) {
-                DB::table('invoice_items')->insert([
+                $itemRow = [
                     'invoice_id' => $invoiceId,
                     'product_id' => $ln['product']->id ?? null,
                     'item_name' => $ln['name'],
@@ -100,7 +123,11 @@ class PostingService
                     'expiry_date' => $ln['expiry_date'],
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('invoice_items', 'tax_classification') && !empty($ln['tax_classification'])) {
+                    $itemRow['tax_classification'] = $ln['tax_classification'];
+                }
+                DB::table('invoice_items')->insert($itemRow);
 
                 if (!$ln['product']) {
                     $serviceNet += $ln['net'];
@@ -153,6 +180,61 @@ class PostingService
             if ($method === 'credit') {
                 $delta = $this->contactInvoiceDelta((string) ($contact->type ?? 'customer'), $type, $calc['grand']);
                 $this->applyContactBalanceDelta((int) $contact->id, $delta);
+            }
+
+            // QA-089: If invoice settled by cheque with settlement cheque details, insert real cheque row
+            if ($method === 'cheque' && !empty($v['settlement_cheque']) && is_array($v['settlement_cheque']) && \Illuminate\Support\Facades\Schema::hasTable('cheques')) {
+                $sc = $v['settlement_cheque'];
+                $scNo = trim((string) ($sc['cheque_no'] ?? ''));
+                $scAmount = Money::round((float) ($sc['amount'] ?? $calc['grand']));
+                if ($scNo !== '' && $scAmount > 0) {
+                    $isReceivedCheque = in_array($type, ['sale', 'return_purchase'], true);
+                    DB::table('cheques')->insert([
+                        'tenant_id' => $tenantId,
+                        'cheque_no' => $scNo,
+                        'type' => $isReceivedCheque ? 'received' : 'issued',
+                        'bank_name' => trim((string) ($sc['bank_name'] ?? '')) ?: t('بنك غير محدد'),
+                        'branch' => null,
+                        'drawer_name' => $isReceivedCheque ? $contact->name : ($v['tenant_name'] ?? t('المنشأة')),
+                        'beneficiary' => $isReceivedCheque ? ($v['tenant_name'] ?? t('المنشأة')) : $contact->name,
+                        'amount' => $scAmount,
+                        'due_date' => !empty($sc['due_date']) ? $sc['due_date'] : $date,
+                        'status' => 'under_collection',
+                        'notes' => t('شيك مرتبط بالفاتورة :no', ['no' => $invoiceNo]),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            // QA-050: Record 3-way matching override or matched status on GRN
+            if ($threeWayContext !== null) {
+                if (!empty($threeWayContext['grn_id'])) {
+                    DB::table('goods_receipt_notes')
+                        ->where('tenant_id', $tenantId)
+                        ->where('id', (int) $threeWayContext['grn_id'])
+                        ->update([
+                            'matching_status' => $threeWayContext['override'] ? 'approved_with_exception' : 'matched',
+                            'updated_at' => now(),
+                        ]);
+                }
+                if ($threeWayContext['override']) {
+                    AuditService::log(
+                        'invoice.three_way_override',
+                        'invoice',
+                        $invoiceId,
+                        null,
+                        [
+                            'invoice_no' => $invoiceNo,
+                            'po_id' => $threeWayContext['po_id'],
+                            'grn_id' => $threeWayContext['grn_id'],
+                            'variance' => $threeWayContext['variance'],
+                            'approved_by' => session('active_user_id'),
+                        ],
+                        $threeWayContext['override_reason'],
+                        $tenantId
+                    );
+                }
             }
 
             AuditService::log('invoice.created', 'invoice', $invoiceId, null,
@@ -237,25 +319,150 @@ class PostingService
     {
         $tenantId = (int) $tenant->id;
         $date = $v['date'] ?? date('Y-m-d');
-        $amount = Money::round($v['amount']);
-        if ($amount <= 0) {
-            throw new AccountingException(t('مبلغ السند يجب أن يكون أكبر من صفر.'));
+        $isReceipt = $v['type'] === 'receipt';
+        $baseCurrency = $tenant->currency ?? 'JOD';
+        $currency = strtoupper(trim((string) ($v['currency'] ?? $baseCurrency))) ?: $baseCurrency;
+        $exchangeRate = max(0.0001, (float) ($v['exchange_rate'] ?? 1.0));
+        $costCenterId = !empty($v['cost_center_id']) ? (int) $v['cost_center_id'] : null;
+
+        // Detect multi-leg / split payment mode (QA-016, QA-017, QA-041)
+        $hasMultiLeg = array_key_exists('cash_amount', $v)
+            || array_key_exists('cheques', $v)
+            || array_key_exists('card_amount', $v)
+            || array_key_exists('endorsed_cheque_ids', $v);
+
+        $rawCheques = is_array($v['cheques'] ?? null) ? $v['cheques'] : [];
+        $normalizedCheques = [];
+        $chequesTotalBase = 0.0;
+        foreach ($rawCheques as $chq) {
+            if (!is_array($chq)) {
+                continue;
+            }
+            $chqAmt = (float) ($chq['amount'] ?? 0);
+            if ($chqAmt <= 0) {
+                continue;
+            }
+            $chqCurr = strtoupper(trim((string) ($chq['currency'] ?? $currency))) ?: $currency;
+            $chqRate = isset($chq['exchange_rate']) && is_numeric($chq['exchange_rate']) && (float) $chq['exchange_rate'] > 0
+                ? (float) $chq['exchange_rate']
+                : ($chqCurr === $baseCurrency ? 1.0 : $exchangeRate);
+            $chqBase = Money::round($chqAmt * $chqRate);
+            if ($chqBase <= 0) {
+                continue;
+            }
+            $normalizedCheques[] = [
+                'cheque_no' => trim((string) ($chq['no'] ?? $chq['cheque_no'] ?? '')),
+                'bank_name' => trim((string) ($chq['bank'] ?? $chq['bank_name'] ?? '')) ?: t('بنك غير محدد'),
+                'account_no' => trim((string) ($chq['account'] ?? $chq['acc'] ?? $chq['account_no'] ?? '')),
+                'due_date' => !empty($chq['due_date'] ?? $chq['due'] ?? null) ? (string) ($chq['due_date'] ?? $chq['due']) : $date,
+                'currency' => $chqCurr,
+                'exchange_rate' => $chqRate,
+                'amount' => Money::round($chqAmt),
+                'amount_base' => $chqBase,
+                'statement' => trim((string) ($chq['statement'] ?? $chq['notes'] ?? '')),
+                'branch' => trim((string) ($chq['branch'] ?? '')) ?: null,
+            ];
+            $chequesTotalBase = Money::round($chequesTotalBase + $chqBase);
         }
 
-        return DB::transaction(function () use ($tenant, $tenantId, $v, $date, $amount) {
+        $cashBase = 0.0;
+        $cardBase = 0.0;
+        if ($hasMultiLeg) {
+            $cashRaw = max(0.0, (float) ($v['cash_amount'] ?? 0));
+            $cardRaw = max(0.0, (float) ($v['card_amount'] ?? 0));
+            $cashBase = Money::round($cashRaw * $exchangeRate);
+            $cardBase = Money::round($cardRaw * $exchangeRate);
+        } else {
+            $legacyAmount = Money::round((float) ($v['amount'] ?? 0) * $exchangeRate);
+            if ($legacyAmount <= 0) {
+                throw new AccountingException(t('مبلغ السند يجب أن يكون أكبر من صفر.'));
+            }
+        }
+
+        return DB::transaction(function () use (
+            $tenant,
+            $tenantId,
+            $v,
+            $date,
+            $isReceipt,
+            $baseCurrency,
+            $currency,
+            $exchangeRate,
+            $costCenterId,
+            $hasMultiLeg,
+            $normalizedCheques,
+            $chequesTotalBase,
+            $cashBase,
+            $cardBase
+        ) {
             PeriodGuard::assertOpen($date, $tenantId);
+
             $contact = null;
-            if (! empty($v['contact_id'])) {
+            if (!empty($v['contact_id'])) {
                 $contact = DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $v['contact_id'])->first();
-                if (! $contact) {
+                if (!$contact) {
                     throw new AccountingException(t('جهة الاتصال غير موجودة في هذه الشركة.'));
                 }
                 $v['contact_name'] = $contact->name;
-            } elseif (! empty($v['contact_name'])) {
+            } elseif (!empty($v['contact_name'])) {
                 $contact = DB::table('contacts')->where('tenant_id', $tenantId)->where('name', $v['contact_name'])->first();
             }
 
-            $isReceipt = $v['type'] === 'receipt';
+            // QA-016: Resolve explicit debit_account_id for payment vouchers (strict tenant ownership!)
+            $debitAccount = null;
+            if (!$isReceipt && !empty($v['debit_account_id'])) {
+                $debitAccount = DB::table('accounts')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', (int) $v['debit_account_id'])
+                    ->first();
+                if (!$debitAccount) {
+                    throw new AccountingException(t('حساب الصرف المحدد غير موجود في دليل حسابات المنشأة.'));
+                }
+                if (empty($v['contact_name'])) {
+                    $v['contact_name'] = '[' . $debitAccount->code . '] ' . $debitAccount->name;
+                }
+            }
+
+            // QA-041: Resolve optional card_bank_account_id (strict tenant ownership)
+            $cardBankAccount = null;
+            if ($cardBase > 0 && !empty($v['card_bank_account_id'])) {
+                $cardBankAccount = DB::table('accounts')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', (int) $v['card_bank_account_id'])
+                    ->first();
+                if (!$cardBankAccount) {
+                    throw new AccountingException(t('حساب البنك المحدد لبطاقة الائتمان غير موجود في هذه المنشأة.'));
+                }
+            }
+
+            // QA-041: Resolve endorsed received cheques on payment vouchers (strict tenant ownership)
+            $endorsedCheques = collect();
+            $endorsedTotalBase = 0.0;
+            $endorsedIds = array_values(array_unique(array_filter(array_map('intval', (array) ($v['endorsed_cheque_ids'] ?? [])))));
+            if (!$isReceipt && !empty($endorsedIds)) {
+                $endorsedCheques = DB::table('cheques')
+                    ->where('tenant_id', $tenantId)
+                    ->where('type', 'received')
+                    ->whereIn('id', $endorsedIds)
+                    ->whereIn('status', ['under_collection', 'deposited', 'received', 'in_safe'])
+                    ->lockForUpdate()
+                    ->get();
+                if ($endorsedCheques->count() !== count($endorsedIds)) {
+                    throw new AccountingException(t('أحد الشيكات المختارة للتجيير غير صالح أو تم تحصيله/تجييره مسبقاً.'));
+                }
+                foreach ($endorsedCheques as $ec) {
+                    $endorsedTotalBase = Money::round($endorsedTotalBase + (float) $ec->amount);
+                }
+            }
+
+            $amount = $hasMultiLeg
+                ? Money::round($cashBase + $cardBase + $chequesTotalBase + $endorsedTotalBase)
+                : Money::round((float) ($v['amount'] ?? 0) * $exchangeRate);
+
+            if ($amount <= 0) {
+                throw new AccountingException(t('مبلغ السند يجب أن يكون أكبر من صفر.'));
+            }
+
             $requestedNo = isset($v['voucher_no']) ? trim((string) $v['voucher_no']) : '';
             if ($requestedNo !== '' && !DB::table('vouchers')->where('tenant_id', $tenantId)->where('voucher_no', $requestedNo)->exists()) {
                 $voucherNo = $requestedNo;
@@ -263,39 +470,275 @@ class PostingService
                 $voucherNo = $this->numbers->next($tenantId, $isReceipt ? 'receipt' : 'payment', $date);
             }
 
+            // Determine effective payment_type stored on vouchers row
+            $firstCheque = $normalizedCheques[0] ?? null;
+            if ($hasMultiLeg) {
+                $hasAnyCheque = $chequesTotalBase > 0 || $endorsedTotalBase > 0;
+                if ($hasAnyCheque) {
+                    $effectivePaymentType = 'cheque';
+                } elseif ($cardBase > 0 && $cashBase <= 0) {
+                    $effectivePaymentType = 'bank_transfer';
+                } else {
+                    $effectivePaymentType = ($v['payment_type'] ?? 'cash') === 'bank_transfer' ? 'bank_transfer' : 'cash';
+                }
+            } else {
+                $effectivePaymentType = (string) ($v['payment_type'] ?? 'cash');
+            }
+
             $voucherId = DB::table('vouchers')->insertGetId([
-                'tenant_id' => $tenantId, 'voucher_no' => $voucherNo, 'type' => $v['type'], 'date' => $date,
-                'contact_name' => $v['contact_name'], 'amount' => $amount, 'currency' => $tenant->currency,
-                'payment_type' => $v['payment_type'], 'bank_name' => $v['bank_name'] ?? null,
-                'cheque_no' => $v['cheque_no'] ?? null, 'cheque_due_date' => $v['cheque_due_date'] ?? null,
-                'cheque_status' => $v['payment_type'] === 'cheque' ? 'under_collection' : null,
-                'statement' => $v['statement'], 'document_status' => 'draft', 'created_at' => now(), 'updated_at' => now(),
+                'tenant_id' => $tenantId,
+                'voucher_no' => $voucherNo,
+                'type' => $v['type'],
+                'date' => $date,
+                'contact_name' => $v['contact_name'],
+                'amount' => $amount,
+                'currency' => $baseCurrency,
+                'payment_type' => $effectivePaymentType,
+                'bank_name' => $firstCheque['bank_name'] ?? ($v['bank_name'] ?? null),
+                'cheque_no' => $firstCheque['cheque_no'] ?? ($v['cheque_no'] ?? null),
+                'cheque_due_date' => $firstCheque['due_date'] ?? ($v['cheque_due_date'] ?? null),
+                'cheque_status' => $effectivePaymentType === 'cheque' ? 'under_collection' : null,
+                'statement' => $v['statement'],
+                'document_status' => 'draft',
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
-            $settle = match ($v['payment_type']) {
-                'cash' => 'cash',
-                'bank_transfer' => 'bank',
-                default => $isReceipt ? 'cheques_in' : 'cheques_out',
-            };
-            $lines = $isReceipt
-                ? [['role' => $settle, 'debit' => $amount, 'description' => $v['statement']],
-                   ['role' => 'receivable', 'credit' => $amount, 'description' => $v['contact_name']]]
-                : [['role' => 'payable', 'debit' => $amount, 'description' => $v['contact_name']],
-                   ['role' => $settle, 'credit' => $amount, 'description' => $v['statement']]];
+            // Build balanced double-entry GL lines
+            $lines = [];
+            if ($hasMultiLeg) {
+                $cashRole = (($v['payment_type'] ?? 'cash') === 'bank_transfer') ? 'bank' : 'cash';
+                if ($isReceipt) {
+                    if ($cashBase > 0) {
+                        $lines[] = [
+                            'role' => $cashRole,
+                            'debit' => $cashBase,
+                            'description' => $v['statement'],
+                            'cost_center_id' => $costCenterId,
+                        ];
+                    }
+                    if ($cardBase > 0) {
+                        $cardLine = [
+                            'debit' => $cardBase,
+                            'description' => trim(t('بطاقة ائتمان') . ' ' . ($v['card_ref'] ?? '')),
+                            'cost_center_id' => $costCenterId,
+                        ];
+                        if ($cardBankAccount) {
+                            $cardLine['account_id'] = (int) $cardBankAccount->id;
+                        } else {
+                            $cardLine['role'] = 'bank';
+                        }
+                        $lines[] = $cardLine;
+                    }
+                    if ($chequesTotalBase > 0) {
+                        $lines[] = [
+                            'role' => 'cheques_in',
+                            'debit' => $chequesTotalBase,
+                            'description' => t('شيكات برسم التحصيل') . ' — ' . $voucherNo,
+                            'cost_center_id' => $costCenterId,
+                        ];
+                    }
+                    $lines[] = [
+                        'role' => 'receivable',
+                        'credit' => $amount,
+                        'description' => $v['contact_name'],
+                        'cost_center_id' => $costCenterId,
+                    ];
+                } else {
+                    // Payment voucher: debit selected GL account (QA-016) or payable fallback
+                    $debitLine = [
+                        'debit' => $amount,
+                        'description' => $v['contact_name'],
+                        'cost_center_id' => $costCenterId,
+                    ];
+                    if ($debitAccount) {
+                        $debitLine['account_id'] = (int) $debitAccount->id;
+                    } else {
+                        $debitLine['role'] = 'payable';
+                    }
+                    $lines[] = $debitLine;
 
-            $this->journals->post($tenantId, $date, ($isReceipt ? 'سند قبض ' : 'سند صرف ') . "{$voucherNo} - {$v['contact_name']}", $lines, [
+                    if ($cashBase > 0) {
+                        $lines[] = [
+                            'role' => $cashRole,
+                            'credit' => $cashBase,
+                            'description' => $v['statement'],
+                            'cost_center_id' => $costCenterId,
+                        ];
+                    }
+                    if ($cardBase > 0) {
+                        $cardDesc = trim(t('دفع ببطاقة') . ' ' . ($v['card_type'] ?? '') . ' ' . ($v['card_ref'] ?? ''));
+                        $cardLine = [
+                            'credit' => $cardBase,
+                            'description' => $cardDesc ?: $v['statement'],
+                            'cost_center_id' => $costCenterId,
+                        ];
+                        if ($cardBankAccount) {
+                            $cardLine['account_id'] = (int) $cardBankAccount->id;
+                        } else {
+                            $cardLine['role'] = 'bank';
+                        }
+                        $lines[] = $cardLine;
+                    }
+                    if ($chequesTotalBase > 0) {
+                        $lines[] = [
+                            'role' => 'cheques_out',
+                            'credit' => $chequesTotalBase,
+                            'description' => t('شيكات صادرة') . ' — ' . $voucherNo,
+                            'cost_center_id' => $costCenterId,
+                        ];
+                    }
+                    if ($endorsedTotalBase > 0) {
+                        $lines[] = [
+                            'role' => 'cheques_in',
+                            'credit' => $endorsedTotalBase,
+                            'description' => t('تجيير شيكات واردة') . ' — ' . $voucherNo,
+                            'cost_center_id' => $costCenterId,
+                        ];
+                    }
+                }
+            } else {
+                $settle = match ($effectivePaymentType) {
+                    'cash' => 'cash',
+                    'bank_transfer', 'card' => 'bank',
+                    default => $isReceipt ? 'cheques_in' : 'cheques_out',
+                };
+                if ($isReceipt) {
+                    $lines = [
+                        ['role' => $settle, 'debit' => $amount, 'description' => $v['statement'], 'cost_center_id' => $costCenterId],
+                        ['role' => 'receivable', 'credit' => $amount, 'description' => $v['contact_name'], 'cost_center_id' => $costCenterId],
+                    ];
+                } else {
+                    $debitLine = $debitAccount
+                        ? ['account_id' => (int) $debitAccount->id, 'debit' => $amount, 'description' => $v['contact_name'], 'cost_center_id' => $costCenterId]
+                        : ['role' => 'payable', 'debit' => $amount, 'description' => $v['contact_name'], 'cost_center_id' => $costCenterId];
+                    $lines = [
+                        $debitLine,
+                        ['role' => $settle, 'credit' => $amount, 'description' => $v['statement'], 'cost_center_id' => $costCenterId],
+                    ];
+                }
+            }
+
+            $entryId = $this->journals->post($tenantId, $date, ($isReceipt ? 'سند قبض ' : 'سند صرف ') . "{$voucherNo} - {$v['contact_name']}", $lines, [
                 'source_type' => 'voucher', 'source_id' => $voucherId, 'posting_key' => "voucher:{$voucherId}",
             ]);
 
             DocumentLifecycleService::markPosted($tenantId, 'vouchers', $voucherId);
 
-            if ($contact) {
+            // QA-016 & QA-017: Persist real `cheques` + `voucher_cheques` + `cheque_movements` rows!
+            $hasChequesTable = \Illuminate\Support\Facades\Schema::hasTable('cheques');
+            $hasVoucherChequesTable = \Illuminate\Support\Facades\Schema::hasTable('voucher_cheques');
+            $hasChequeMovementsTable = \Illuminate\Support\Facades\Schema::hasTable('cheque_movements');
+
+            // Legacy single cheque submitted via payment_type=cheque without cheques[] array
+            if (empty($normalizedCheques) && $effectivePaymentType === 'cheque' && !empty($v['cheque_no'])) {
+                $normalizedCheques[] = [
+                    'cheque_no' => trim((string) $v['cheque_no']),
+                    'bank_name' => trim((string) ($v['bank_name'] ?? '')) ?: t('بنك غير محدد'),
+                    'account_no' => '',
+                    'due_date' => !empty($v['cheque_due_date']) ? (string) $v['cheque_due_date'] : $date,
+                    'currency' => $baseCurrency,
+                    'exchange_rate' => 1.0,
+                    'amount' => $amount,
+                    'amount_base' => $amount,
+                    'statement' => (string) ($v['statement'] ?? ''),
+                    'branch' => null,
+                ];
+            }
+
+            foreach ($normalizedCheques as $idx => $chq) {
+                $chqNo = $chq['cheque_no'] !== '' ? $chq['cheque_no'] : ($voucherNo . '-CHQ-' . ($idx + 1));
+                $chqType = $isReceipt ? 'received' : 'issued';
+                $drawer = $isReceipt ? $v['contact_name'] : ($tenant->name ?? t('المنشأة'));
+                $beneficiary = $isReceipt ? ($tenant->name ?? t('المنشأة')) : $v['contact_name'];
+                $chqNotes = trim($voucherNo . ($chq['statement'] !== '' ? ' - ' . $chq['statement'] : ''));
+
+                if ($hasChequesTable) {
+                    $chequeId = DB::table('cheques')->insertGetId([
+                        'tenant_id' => $tenantId,
+                        'cheque_no' => $chqNo,
+                        'type' => $chqType,
+                        'bank_name' => $chq['bank_name'],
+                        'branch' => $chq['branch'],
+                        'drawer_name' => $drawer,
+                        'beneficiary' => $beneficiary,
+                        'amount' => $chq['amount_base'],
+                        'due_date' => $chq['due_date'],
+                        'status' => 'under_collection',
+                        'notes' => $chqNotes,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    if ($hasChequeMovementsTable) {
+                        DB::table('cheque_movements')->insert([
+                            'tenant_id' => $tenantId,
+                            'cheque_id' => $chequeId,
+                            'event' => 'issued',
+                            'from_status' => null,
+                            'to_status' => 'under_collection',
+                            'amount' => $chq['amount_base'],
+                            'action_date' => $date,
+                            'journal_entry_id' => $entryId,
+                            'notes' => $chqNotes,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+
+                if ($hasVoucherChequesTable) {
+                    DB::table('voucher_cheques')->insert([
+                        'voucher_id' => $voucherId,
+                        'cheque_no' => $chqNo,
+                        'bank_name' => $chq['bank_name'],
+                        'account_no' => $chq['account_no'] ?: null,
+                        'due_date' => $chq['due_date'],
+                        'currency' => $chq['currency'],
+                        'exchange_rate' => $chq['exchange_rate'],
+                        'amount' => $chq['amount'],
+                        'amount_base' => $chq['amount_base'],
+                        'status' => 'under_collection',
+                        'statement' => $chq['statement'] ?: $v['statement'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            // QA-041: Mark endorsed received cheques as endorsed with audit movement
+            foreach ($endorsedCheques as $ec) {
+                $fromStatus = (string) $ec->status;
+                $endorseNote = trim(($ec->notes ? $ec->notes . ' | ' : '') . t('مجيّر بموجب سند الصرف :no إلى :payee', ['no' => $voucherNo, 'payee' => $v['contact_name']]));
+                DB::table('cheques')->where('tenant_id', $tenantId)->where('id', $ec->id)->update([
+                    'status' => 'endorsed',
+                    'notes' => $endorseNote,
+                    'updated_at' => now(),
+                ]);
+                if ($hasChequeMovementsTable) {
+                    DB::table('cheque_movements')->insert([
+                        'tenant_id' => $tenantId,
+                        'cheque_id' => $ec->id,
+                        'event' => 'endorsed',
+                        'from_status' => $fromStatus,
+                        'to_status' => 'endorsed',
+                        'amount' => (float) $ec->amount,
+                        'action_date' => $date,
+                        'journal_entry_id' => $entryId,
+                        'notes' => $endorseNote,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            if ($contact && (!$debitAccount || $debitAccount->type === 'liability')) {
                 $delta = $this->contactVoucherDelta((string) ($contact->type ?? ($isReceipt ? 'customer' : 'supplier')), (string) $v['type'], $amount);
                 $this->applyContactBalanceDelta((int) $contact->id, $delta);
             }
 
             AuditService::log('voucher.created', 'voucher', $voucherId, null,
-                ['voucher_no' => $voucherNo, 'type' => $v['type'], 'amount' => $amount], null, $tenantId);
+                ['voucher_no' => $voucherNo, 'type' => $v['type'], 'amount' => $amount, 'cheques_count' => count($normalizedCheques), 'endorsed_count' => $endorsedCheques->count()], null, $tenantId);
 
             return $voucherId;
         });
@@ -434,10 +877,14 @@ class PostingService
     // ------------------------------------------------------------------ internals
 
     /** Server-side tax/discount maths in integer fils (client totals are never trusted). */
-    private function calculate(int $tenantId, array $items, float $ratePct, bool $inclusive, float $docDiscount): array
+    private function calculate(int $tenantId, array $items, float $ratePct, bool $inclusive, float $docDiscount, string $type = 'sale'): array
     {
         $rows = [];
         $grossTotal = 0;
+        $hasLineDiscountInput = false;
+        $sumLineDiscFils = 0;
+        $postLineGrossTotal = 0;
+
         foreach ($items as $i => $it) {
             $qty = (float) ($it['qty'] ?? 0);
             $price = (float) ($it['price'] ?? 0);
@@ -450,6 +897,20 @@ class PostingService
             $gross = Money::toFils($qty * $price);
             $grossTotal += $gross;
 
+            // QA-018: Per-line discount_pct applied BEFORE per-line VAT
+            $lineDiscFils = 0;
+            if (isset($it['discount_pct']) && $it['discount_pct'] !== '' && is_numeric($it['discount_pct'])) {
+                $hasLineDiscountInput = true;
+                $pct = max(0.0, min(100.0, (float) $it['discount_pct']));
+                $lineDiscFils = (int) round($gross * ($pct / 100));
+            } elseif (isset($it['discount_amount']) && $it['discount_amount'] !== '' && is_numeric($it['discount_amount'])) {
+                $hasLineDiscountInput = true;
+                $lineDiscFils = min($gross, max(0, Money::toFils((float) $it['discount_amount'])));
+            }
+            $sumLineDiscFils += $lineDiscFils;
+            $postLineGross = $gross - $lineDiscFils;
+            $postLineGrossTotal += $postLineGross;
+
             $product = $this->inventory->findProduct($tenantId, $it);
             // A typed code that matches no item is a typo, not a service line: refuse it
             // instead of posting a sale that never relieves stock.
@@ -457,26 +918,53 @@ class PostingService
                 throw new AccountingException(t('الصنف ذو الرمز :code غير موجود في هذا المستودع.', ['code' => trim((string) $it['code'])]));
             }
 
-            $rows[] = ['it' => $it, 'qty' => $qty, 'price' => $price, 'gross' => $gross,
-                'product' => $product];
+            $rows[] = [
+                'it' => $it,
+                'qty' => $qty,
+                'price' => $price,
+                'gross' => $gross,
+                'line_disc' => $lineDiscFils,
+                'post_line_gross' => $postLineGross,
+                'product' => $product,
+            ];
         }
         if ($grossTotal <= 0) {
             throw new AccountingException(t('إجمالي الفاتورة يجب أن يكون أكبر من صفر.'));
         }
 
-        $discFils = min(max(Money::toFils($docDiscount), 0), $grossTotal);
-        $allocated = 0;
+        // Only allocate document-level discount pro-rata if no per-line discounts were supplied,
+        // or if an extra header discount beyond the sum of line discounts was explicitly supplied.
+        $rawDocDiscFils = min(max(Money::toFils($docDiscount), 0), $grossTotal);
+        if ($hasLineDiscountInput) {
+            $extraDocDiscFils = ($rawDocDiscFils > $sumLineDiscFils + 2)
+                ? min($postLineGrossTotal, $rawDocDiscFils - $sumLineDiscFils)
+                : 0;
+        } else {
+            $extraDocDiscFils = $rawDocDiscFils;
+        }
+
+        $allocatedExtra = 0;
+        $totalDiscFils = 0;
         $n = count($rows);
         $netTotal = $taxTotal = $grandTotal = 0;
         $lines = [];
         foreach ($rows as $idx => $r) {
-            $disc = $idx === $n - 1 ? $discFils - $allocated : (int) floor($discFils * $r['gross'] / $grossTotal);
-            $allocated += $disc;
+            if ($extraDocDiscFils > 0 && $postLineGrossTotal > 0) {
+                $extraLineDisc = $idx === $n - 1
+                    ? $extraDocDiscFils - $allocatedExtra
+                    : (int) floor($extraDocDiscFils * $r['post_line_gross'] / $postLineGrossTotal);
+                $allocatedExtra += $extraLineDisc;
+            } else {
+                $extraLineDisc = 0;
+            }
+
+            $disc = min($r['gross'], $r['line_disc'] + $extraLineDisc);
+            $totalDiscFils += $disc;
             $base = $r['gross'] - $disc;
 
             // Support line-item specific tax rate if provided (e.g. 0% exempt, 4%, 8%, 16%)
             // Otherwise fallback to tenant default tax rate
-            $itemTaxRate = isset($r['it']['tax_rate']) && is_numeric($r['it']['tax_rate'])
+            $itemTaxRate = isset($r['it']['tax_rate']) && $r['it']['tax_rate'] !== '' && is_numeric($r['it']['tax_rate'])
                 ? (float) $r['it']['tax_rate']
                 : $ratePct;
 
@@ -493,8 +981,10 @@ class PostingService
             $taxTotal += $tax;
             $grandTotal += $total;
 
-            if ($r['product'] && InventoryService::pref('sell_below_cost_action', 'warning', $tenantId) === 'prevent'
-                && ($r['it']['__type'] ?? 'sale') === 'sale'
+            // QA-049: Enforce sell_below_cost_action=prevent ONLY on sales (never block purchase bills!)
+            if ($r['product']
+                && $type === 'sale'
+                && InventoryService::pref('sell_below_cost_action', 'warning', $tenantId) === 'prevent'
                 && ($net / 1000) / $r['qty'] < (float) $r['product']->cost_price - 0.0005) {
                 throw new AccountingException(t('لا يسمح بالبيع بأقل من التكلفة للصنف (:product) حسب إعدادات النظام.', ['product' => $r['product']->name]));
             }
@@ -505,6 +995,7 @@ class PostingService
                 'unit' => $r['it']['unit'] ?? 'قطعة',
                 'qty' => $r['qty'], 'price' => Money::round($r['price']),
                 'tax_rate' => $itemTaxRate,
+                'tax_classification' => $r['it']['tax_classification'] ?? null,
                 'discount' => Money::fromFils($disc), 'net' => Money::fromFils($net),
                 'tax' => Money::fromFils($tax), 'total' => Money::fromFils($total),
                 'batch_no' => $r['it']['batch_no'] ?? null,
@@ -514,8 +1005,91 @@ class PostingService
         }
 
         return [
-            'lines' => $lines, 'discount' => Money::fromFils($discFils),
+            'lines' => $lines, 'discount' => Money::fromFils($totalDiscFils),
             'net' => Money::fromFils($netTotal), 'tax' => Money::fromFils($taxTotal), 'grand' => Money::fromFils($grandTotal),
+        ];
+    }
+
+    /**
+     * QA-050: Validate PO/GRN 3-way matching on PO/GRN-linked purchase bills.
+     * Returns metadata for post-insert GRN update & audited override logging.
+     *
+     * @return array{po_id:?int,grn_id:?int,variance:float,override:bool,override_reason:?string}|null
+     */
+    private function validateThreeWayMatching(int $tenantId, array $v, array $calc): ?array
+    {
+        $poId = !empty($v['purchase_order_id']) ? (int) $v['purchase_order_id'] : null;
+        $grnId = !empty($v['grn_id']) ? (int) $v['grn_id'] : null;
+
+        $po = null;
+        $grn = null;
+
+        if ($grnId !== null) {
+            $grn = DB::table('goods_receipt_notes')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $grnId)
+                ->first();
+            if (!$grn) {
+                throw new AccountingException(t('سند الاستلام (GRN) المحدد غير موجود في هذه المنشأة.'));
+            }
+            if ($poId === null && !empty($grn->purchase_order_id)) {
+                $poId = (int) $grn->purchase_order_id;
+            }
+        }
+
+        if ($poId !== null) {
+            $po = DB::table('purchase_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $poId)
+                ->first();
+            if (!$po) {
+                throw new AccountingException(t('أمر الشراء (PO) المحدد غير موجود في هذه المنشأة.'));
+            }
+            if ($grn === null) {
+                $grn = DB::table('goods_receipt_notes')
+                    ->where('tenant_id', $tenantId)
+                    ->where('purchase_order_id', $poId)
+                    ->orderByDesc('id')
+                    ->first();
+                if ($grn) {
+                    $grnId = (int) $grn->id;
+                }
+            }
+        }
+
+        $invGrand = Money::round((float) $calc['grand']);
+        $variance = 0.0;
+        if ($grn !== null) {
+            $grnVar = Money::round($invGrand - (float) $grn->total_received_value);
+            if (abs($grnVar) > abs($variance)) {
+                $variance = $grnVar;
+            }
+        }
+        if ($po !== null) {
+            $poVar = Money::round($invGrand - (float) $po->total_amount);
+            if (abs($poVar) > abs($variance)) {
+                $variance = $poVar;
+            }
+        }
+
+        $hasVariance = abs($variance) >= 0.005;
+        $overrideFlag = !empty($v['three_way_matching_override']);
+        $overrideReason = trim((string) ($v['three_way_override_reason'] ?? $v['override_reason'] ?? ''));
+
+        if ($hasVariance) {
+            if (!$overrideFlag || mb_strlen($overrideReason) < 5) {
+                throw new AccountingException(t('فشل التدقيق الثلاثي (3-Way Matching): يوجد فارق بقيمة :variance مقارنة بأمر الشراء/سند الاستلام. يتطلب الترحيل موافقة استثنائية مع سبب موثق.', [
+                    'variance' => number_format($variance, 3),
+                ]));
+            }
+        }
+
+        return [
+            'po_id' => $poId,
+            'grn_id' => $grnId,
+            'variance' => $variance,
+            'override' => $hasVariance && $overrideFlag,
+            'override_reason' => $hasVariance && $overrideFlag ? $overrideReason : null,
         ];
     }
 

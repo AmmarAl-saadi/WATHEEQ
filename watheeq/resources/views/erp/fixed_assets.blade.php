@@ -47,7 +47,8 @@
     </div>
 
     <!-- Assets Grid Table -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    <div id="printableA4Area" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        @include('erp.partials.print_report_header', ['title' => t('سجل الأصول الثابتة والإهلاك السنوي')])
         <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F8F9FA]">
             <h3 class="font-bold text-gray-900 text-sm">{{ t('قائمة الأصول الثابتة') }}</h3>
             <span class="text-xs text-gray-500 font-mono">{{ count($assets ?? []) }} {{ t('أصل مسجل') }}</span>
@@ -87,18 +88,8 @@
                             </td>
                         </tr>
                     @empty
-                        <tr class="hover:bg-gray-50 transition">
-                            <td class="p-3 font-mono font-bold text-gray-400">1</td>
-                            <td class="p-3 font-mono font-bold text-[#1F2E4A]">AST-001</td>
-                            <td class="p-3 font-bold text-gray-900">{{ t('سيرفرات وأجهزة الشبكة المركزية') }}</td>
-                            <td class="p-3 font-mono text-gray-600">2025-01-10</td>
-                            <td class="p-3 text-gray-700">{{ t('قسم تكنولوجيا المعلومات') }}</td>
-                            <td class="p-3 font-mono font-bold text-gray-900">12,500.00</td>
-                            <td class="p-3 font-mono text-gray-600">20%</td>
-                            <td class="p-3 font-mono font-black text-emerald-700">10,000.00</td>
-                            <td class="p-3 text-center">
-                                <button type="button" class="text-blue-600 hover:underline font-bold text-[11px]">{{ t('كشف الإهلاك') }}</button>
-                            </td>
+                        <tr>
+                            <td colspan="9" class="p-8 text-center text-gray-400">{{ t('لا توجد أصول ثابتة مسجلة حالياً.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -111,7 +102,7 @@
         <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة أصل ثابت جديد') }}</h3>
-                <button type="button" onclick="document.getElementById('newAssetModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+                <button type="button" onclick="document.getElementById('newAssetModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
             </div>
             <form method="POST" action="{{ route('erp.fixed_assets.store') }}" class="space-y-3">
                 @csrf
@@ -137,12 +128,12 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('تكلفة الشراء (JOD):') }}</label>
-                        <input type="number" step="0.001" name="cost" required placeholder="5000.00" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('تكلفة الشراء') }} ({{ $tenant->currency ?? 'JOD' }}):</label>
+                        <input type="number" step="0.001" min="0.001" name="cost" required placeholder="5000.000" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('نسبة الإهلاك السنوي (%):') }}</label>
-                        <input type="number" step="0.1" name="depreciation_rate" value="15.0" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <input type="number" step="0.1" min="0" max="100" name="depreciation_rate" value="15.0" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t">

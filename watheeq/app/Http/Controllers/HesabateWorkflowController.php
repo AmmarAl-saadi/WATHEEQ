@@ -267,7 +267,11 @@ class HesabateWorkflowController extends Controller
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
         $prefix = $validated['type'] === 'supplier' ? 'SUPP' : 'CUST';
-        $code = $prefix . '-' . str_pad((string) (DB::table('contacts')->where('tenant_id', $tenantId)->count() + 101), 3, '0', STR_PAD_LEFT);
+        $seq = DB::table('contacts')->where('tenant_id', $tenantId)->where('type', $validated['type'])->count() + 1;
+        do {
+            $code = sprintf('%s-%04d', $prefix, $seq);
+            $seq++;
+        } while (DB::table('contacts')->where('tenant_id', $tenantId)->where('code', $code)->exists());
 
         $row = [
             'tenant_id' => $tenantId,
@@ -364,9 +368,17 @@ class HesabateWorkflowController extends Controller
         }
 
         // UTF-8 BOM ensures Microsoft Excel opens Arabic headers & names without mojibake
+        // QA-110: Neutralize CSV formula injection (=, +, -, @, \t, \r) while preserving signed numeric columns
+        $sanitizeCell = static function ($v): string {
+            $s = (string) $v;
+            if ($s !== '' && !preg_match('/^-?\d+(?:\.\d+)?$/', $s) && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                $s = "'" . $s;
+            }
+            return '"' . str_replace('"', '""', $s) . '"';
+        };
         $csv = "\xEF\xBB\xBF";
         foreach ($rows as $row) {
-            $escaped = array_map(fn ($v) => '"' . str_replace('"', '""', (string) $v) . '"', $row);
+            $escaped = array_map($sanitizeCell, $row);
             $csv .= implode(',', $escaped) . "\r\n";
         }
 
