@@ -260,22 +260,39 @@ class ProcurementService
             ->select('r.*', 'u.name as requested_by_name')
             ->orderByDesc('r.id')->limit(50)->get();
 
-        $rfqs = DB::table('rfqs')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(50)->get();
+        $reqIds = $requisitions->pluck('id')->all();
+        $reqLines = $reqIds !== []
+            ? DB::table('purchase_requisition_lines')
+                ->where('tenant_id', $tenantId)
+                ->whereIn('requisition_id', $reqIds)
+                ->get()
+                ->groupBy('requisition_id')
+            : collect();
+
+        $rfqs = DB::table('rfqs as rfq')
+            ->where('rfq.tenant_id', $tenantId)
+            ->leftJoin('purchase_requisitions as pr', 'pr.id', '=', 'rfq.requisition_id')
+            ->select('rfq.*', 'pr.req_no as req_no', 'pr.title as req_title')
+            ->orderByDesc('rfq.id')->limit(50)->get();
 
         $quotes = DB::table('supplier_quotes as q')
             ->where('q.tenant_id', $tenantId)
             ->leftJoin('contacts as c', 'c.id', '=', 'q.supplier_id')
-            ->select('q.*', 'c.name as supplier_name', 'c.phone as supplier_phone')
+            ->leftJoin('rfqs as rfq', 'rfq.id', '=', 'q.rfq_id')
+            ->leftJoin('purchase_orders as po', 'po.id', '=', 'q.purchase_order_id')
+            ->select('q.*', 'c.name as supplier_name', 'c.phone as supplier_phone', 'rfq.rfq_no as rfq_no', 'po.po_no as po_no')
             ->orderByDesc('q.id')->limit(100)->get();
 
         $orders = DB::table('purchase_orders as po')
             ->where('po.tenant_id', $tenantId)
             ->leftJoin('contacts as c', 'c.id', '=', 'po.supplier_id')
-            ->select('po.*', 'c.name as supplier_name')
+            ->leftJoin('purchase_requisitions as pr', 'pr.id', '=', 'po.requisition_id')
+            ->select('po.*', 'c.name as supplier_name', 'pr.req_no as req_no')
             ->orderByDesc('po.id')->limit(50)->get();
 
         return [
             'requisitions' => $requisitions,
+            'reqLines' => $reqLines,
             'rfqs' => $rfqs,
             'quotes' => $quotes,
             'orders' => $orders,

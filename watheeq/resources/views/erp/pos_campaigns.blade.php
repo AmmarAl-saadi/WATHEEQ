@@ -65,6 +65,7 @@
                         <th class="py-3 px-4 font-mono">{{ t('تاريخ الانتهاء') }}</th>
                         <th class="py-3 px-4">{{ t('شروط وملاحظات') }}</th>
                         <th class="py-3 px-4 text-center">{{ t('الحالة') }}</th>
+                        <th class="py-3 px-4 text-center no-print">{{ t('إجراءات') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -107,10 +108,27 @@
                                     <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-gray-100 text-gray-800">{{ t('منتهية') }}</span>
                                 @endif
                             </td>
+                            <td class="py-3 px-4 text-center no-print">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <form method="POST" action="{{ route('erp.pos.campaigns.toggle', $camp->id) }}" class="inline m-0">
+                                        @csrf
+                                        <button type="submit" class="px-2.5 py-1 rounded text-[10px] font-bold transition {{ $isCampActive ? 'bg-amber-100 hover:bg-amber-200 text-amber-900' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900' }}">
+                                            {{ $isCampActive ? t('إيقاف') : t('تفعيل') }}
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ route('erp.pos.campaigns.delete', $camp->id) }}" class="inline m-0" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذه الحملة الترويجية؟')))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold transition">
+                                            {{ t('حذف') }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-gray-400">{{ t('لا توجد حملات ترويجية مسجلة حالياً.') }}</td>
+                            <td colspan="9" class="py-8 text-center text-gray-400">{{ t('لا توجد حملات ترويجية مسجلة حالياً.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

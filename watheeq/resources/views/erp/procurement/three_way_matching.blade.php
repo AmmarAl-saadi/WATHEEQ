@@ -16,7 +16,14 @@
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">{{ t('التدقيق الآلي مفعل') }}</span>
             </div>
             <h1 class="text-lg sm:text-xl font-black text-[#1F2E4A]">{{ t('نظام المطابقة الثلاثية للمشتريات (Three-Way Matching)') }}</h1>
-            <p class="text-xs text-gray-500 mt-0.5">{{ t('التدقيق الرقابي الصارم بين: أمر الشراء (PO) ⬅ سند الاستلام (GRN) ⬅ فاتورة المورد (Supplier Invoice)') }}</p>
+            <p class="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span>{{ t('التدقيق الرقابي بين:') }}</span>
+                <span class="font-bold text-[#1F2E4A]">{{ t('أمر الشراء (PO)') }}</span>
+                <i class="bi {{ $isEn ? 'bi-arrow-right' : 'bi-arrow-left' }} text-gray-400"></i>
+                <span class="font-bold text-[#1F2E4A]">{{ t('سند الاستلام (GRN)') }}</span>
+                <i class="bi {{ $isEn ? 'bi-arrow-right' : 'bi-arrow-left' }} text-gray-400"></i>
+                <span class="font-bold text-[#1F2E4A]">{{ t('فاتورة المورد (Supplier Invoice)') }}</span>
+            </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <a href="{{ route('erp.procurement.chain') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition whitespace-nowrap">
@@ -51,16 +58,16 @@
         </div>
     </div>
 
-    <!-- Audit Rules Summary Card -->
+    <!-- Audit Rules Summary Card (Aligned honestly with automated variance monitoring — QA-050) -->
     <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div class="min-w-0">
-            <div class="text-xs font-black text-[#1F2E4A]">{{ t('معايير التدقيق الحكومي والرقابة المالية:') }}</div>
+            <div class="text-xs font-black text-[#1F2E4A]">{{ t('لوحة التدقيق الرقابي والمطابقة الثلاثية:') }}</div>
             <p class="text-[11px] text-gray-600 mt-1 leading-relaxed">
-                {{ t('يمنع النظام صرف أي مبالغ أو ترحيل فاتورة مورد للأستاذ العام إذا تجاوزت الفروقات السعرية أو الكمية نسبة 0.00% إلا بموافقة تدقيق استثنائية مشروحة مع تسجيل هوية المعتمد في سجل الـ Audit Trail.') }}
+                {{ t('يقوم النظام تلقائياً بمقارنة قيم وكميات أمر الشراء (PO) مع سند الاستلام الفعلي (GRN) وفاتورة المورد، وإبراز أي فروقات سعرية أو كمية فوراً قبل اعتماد الصرف مع تقرير مطابقة قابل للطباعة والتوثيق.') }}
             </p>
         </div>
         <span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-bold shrink-0">
-            {{ t('حماية ضد الفواتير المكررة والمصروفات غير المعتمدة') }}
+            {{ t('مراقبة آلية للفروقات وتكرار الفواتير') }}
         </span>
     </div>
 
