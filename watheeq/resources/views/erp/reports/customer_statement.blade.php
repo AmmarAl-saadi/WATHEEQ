@@ -4,6 +4,12 @@
 
 @section('content')
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('كشف حساب العميل والذمم المدينة'),
+        'subtitle' => $selectedContact ? ($selectedContact->name . (!empty($selectedContact->code) ? (' (' . $selectedContact->code . ')') : '')) : null,
+        'dateFrom' => $from ?? date('Y-01-01'),
+        'dateTo' => $to ?? date('Y-m-d'),
+    ])
 
     <!-- Top Ribbon -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -26,7 +32,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div class="min-w-0">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('العميل / الحساب:') }}</label>
-                <select name="contact_id" class="w-full border rounded px-2 py-1 font-bold bg-yellow-50">
+                <select name="contact_id" class="w-full border rounded px-2 py-1 font-bold bg-slate-50">
                     <option value="">{{ t('-- اختر عميل أو حساب --') }}</option>
                     @foreach($contacts as $c)
                         <option value="{{ $c->id }}" {{ ($selectedContact && (int) $selectedContact->id === (int) $c->id) ? 'selected' : '' }}>
@@ -88,11 +94,11 @@
                         — {{ $selectedContact->name }} ({{ $selectedContact->code }})
                     @endif
                 </h3>
-                <span class="text-gray-500">{{ t('الفترة من') }} {{ $from ?? date('Y-01-01') }} {{ t('إلى') }} {{ $to ?? date('Y-m-d') }}</span>
+                <span class="text-slate-600">{{ t('الفترة من') }} <span class="font-mono bidi-ltr">{{ $from ?? date('Y-01-01') }}</span> {{ t('إلى') }} <span class="font-mono bidi-ltr">{{ $to ?? date('Y-m-d') }}</span></span>
             </div>
             <div class="text-end font-mono">
-                <span class="text-xs text-gray-500 block">{{ t('الرصيد القائم:') }}</span>
-                <span class="text-base font-black {{ ($statement['closing_balance'] ?? 0) > 0 ? 'text-rose-700' : 'text-[#1F2E4A]' }}">
+                <span class="text-xs text-slate-600 block">{{ t('الرصيد القائم:') }}</span>
+                <span class="text-base font-black bidi-ltr {{ ($statement['closing_balance'] ?? 0) > 0 ? 'text-rose-700' : 'text-[#1F2E4A]' }}">
                     {{ number_format((float) ($statement['closing_balance'] ?? 0), 3) }} {{ $tenant->currency ?? 'JOD' }}
                 </span>
             </div>
@@ -120,15 +126,15 @@
                     </tr>
                     @forelse($statement['rows'] ?? [] as $row)
                         <tr class="hover:bg-gray-50/80 transition">
-                            <td class="p-2 border font-sans">{{ $row->date }}</td>
+                            <td class="p-2 border font-mono"><span class="bidi-ltr">{{ $row->date }}</span></td>
                             <td class="p-2 border font-sans font-bold">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $row->badge }}">{{ $row->label }}</span>
                             </td>
-                            <td class="p-2 border font-bold text-[#1F2E4A]">{{ $row->ref }}</td>
+                            <td class="p-2 border font-bold text-[#1F2E4A]"><span class="bidi-ltr">{{ $row->ref }}</span></td>
                             <td class="p-2 border font-sans">{{ $row->description }}</td>
-                            <td class="p-2 border text-end {{ $row->debit > 0 ? 'text-rose-700 font-bold' : 'text-gray-400' }}">{{ number_format((float) $row->debit, 3) }}</td>
-                            <td class="p-2 border text-end {{ $row->credit > 0 ? 'text-emerald-700 font-bold' : 'text-gray-400' }}">{{ number_format((float) $row->credit, 3) }}</td>
-                            <td class="p-2 border text-end font-bold text-[#1F2E4A]">{{ number_format((float) $row->running_balance, 3) }}</td>
+                            <td class="p-2 border text-end {{ $row->debit > 0 ? 'text-rose-700 font-bold' : 'text-slate-400' }}"><span class="bidi-ltr">{{ number_format((float) $row->debit, 3) }}</span></td>
+                            <td class="p-2 border text-end {{ $row->credit > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400' }}"><span class="bidi-ltr">{{ number_format((float) $row->credit, 3) }}</span></td>
+                            <td class="p-2 border text-end font-bold text-[#1F2E4A]"><span class="bidi-ltr">{{ number_format((float) $row->running_balance, 3) }}</span></td>
                         </tr>
                     @empty
                         <tr>

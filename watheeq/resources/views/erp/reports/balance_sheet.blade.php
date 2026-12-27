@@ -4,6 +4,10 @@
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('الميزانية العمومية (قائمة المركز المالي)'),
+        'asOf' => $asOf ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -25,17 +29,17 @@
         </form>
     </div>
 
-    <div class="bg-white p-4 rounded-xl border shadow-sm text-xs">
-        <span class="font-bold text-gray-500">{{ t('المنشأة:') }}</span> {{ $tenant->name ?? '—' }}
+    <div class="bg-white p-4 rounded-xl border shadow-sm text-xs print-avoid-break">
+        <span class="font-bold text-slate-600">{{ t('المنشأة:') }}</span> {{ $tenant->name ?? '—' }}
         <span class="mx-3 text-gray-300">|</span>
-        <span class="font-bold text-gray-500">{{ t('العملة:') }}</span> {{ $tenant->currency ?? 'JOD' }}
+        <span class="font-bold text-slate-600">{{ t('العملة:') }}</span> {{ $tenant->currency ?? 'JOD' }}
         <span class="mx-3 text-gray-300">|</span>
-        <span class="font-bold text-gray-500">{{ t('كما في:') }}</span> {{ $asOf }}
+        <span class="font-bold text-slate-600">{{ t('كما في:') }}</span> <span class="font-mono bidi-ltr">{{ $asOf }}</span>
         <span class="mx-3 text-gray-300">|</span>
         @if($statement['balanced'])
             <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">{{ t('الميزانية متوازنة') }}</span>
         @else
-            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">{{ t('فرق غير مفسّر:') }} {{ number_format($statement['totals']['difference'], 3) }}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">{{ t('فرق غير مفسّر:') }} <span class="font-mono bidi-ltr">{{ number_format($statement['totals']['difference'], 3) }}</span></span>
         @endif
     </div>
 

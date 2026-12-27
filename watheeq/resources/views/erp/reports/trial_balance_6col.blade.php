@@ -5,6 +5,11 @@
 @section('content')
 @php $currency = $tenant->currency ?? 'JOD'; @endphp
 <div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('ميزان المراجعة الشامل (6 أعمدة)'),
+        'dateFrom' => $from ?? null,
+        'dateTo' => $to ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -31,7 +36,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th rowspan="2" class="p-2 border border-white/15">{{ t('الكود') }}</th>
@@ -69,15 +74,15 @@
                     <tr><td colspan="8" class="p-6 text-center text-gray-400">{{ t('لا توجد حركة مرحّلة في هذه الفترة.') }}</td></tr>
                 @endforelse
             </tbody>
-            <tfoot class="bg-[#1F2E4A] text-white font-black">
+            <tfoot class="bg-[#1F2E4A] text-white font-black print-avoid-break">
                 <tr>
-                    <td colspan="2" class="p-2.5">{{ t('المجاميع الكلية') }} ({{ $balanced ? t('متوازن') : t('غير متوازن') }})</td>
-                    <td class="p-2.5 font-mono text-center">{{ number_format($totals['op_d'], 3) }}</td>
-                    <td class="p-2.5 font-mono text-center">{{ number_format($totals['op_c'], 3) }}</td>
-                    <td class="p-2.5 font-mono text-center">{{ number_format($totals['mv_d'], 3) }}</td>
-                    <td class="p-2.5 font-mono text-center">{{ number_format($totals['mv_c'], 3) }}</td>
-                    <td class="p-2.5 font-mono text-center text-emerald-300">{{ number_format($totals['cl_d'], 3) }}</td>
-                    <td class="p-2.5 font-mono text-center text-emerald-300">{{ number_format($totals['cl_c'], 3) }}</td>
+                    <td colspan="2" class="p-2.5 text-start">{{ t('المجاميع الكلية') }} ({{ $balanced ? t('متوازن') : t('غير متوازن') }})</td>
+                    <td class="p-2.5 font-mono text-center"><span class="bidi-ltr">{{ number_format($totals['op_d'], 3) }}</span></td>
+                    <td class="p-2.5 font-mono text-center"><span class="bidi-ltr">{{ number_format($totals['op_c'], 3) }}</span></td>
+                    <td class="p-2.5 font-mono text-center"><span class="bidi-ltr">{{ number_format($totals['mv_d'], 3) }}</span></td>
+                    <td class="p-2.5 font-mono text-center"><span class="bidi-ltr">{{ number_format($totals['mv_c'], 3) }}</span></td>
+                    <td class="p-2.5 font-mono text-center text-emerald-300"><span class="bidi-ltr">{{ number_format($totals['cl_d'], 3) }}</span></td>
+                    <td class="p-2.5 font-mono text-center text-emerald-300"><span class="bidi-ltr">{{ number_format($totals['cl_c'], 3) }}</span></td>
                 </tr>
             </tfoot>
         </table>

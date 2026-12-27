@@ -4,6 +4,12 @@
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('كشف حساب أستاذ عام تفصيلي'),
+        'subtitle' => '[' . ($account->code ?? '') . '] ' . ($account->name ?? ''),
+        'dateFrom' => $startDate ?? null,
+        'dateTo' => $endDate ?? null,
+    ])
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
@@ -65,15 +71,15 @@
             <span class="text-xs text-gray-500">{{ t('محققة وفق شروط القيد المزدوج الإلزامي') }}</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+            <table class="w-full text-start text-xs">
                 <thead class="bg-[#CED4DA]/30 text-gray-700 border-b font-bold">
                     <tr>
                         <th class="p-3">{{ t('التاريخ') }}</th>
                         <th class="p-3">{{ t('رقم السند') }}</th>
                         <th class="p-3">{{ t('البيان والشرح') }}</th>
-                        <th class="p-3 text-left">{{ t('مدين (Debit)') }}</th>
-                        <th class="p-3 text-left">{{ t('دائن (Credit)') }}</th>
-                        <th class="p-3 text-left">{{ t('الرصيد التراكمي') }}</th>
+                        <th class="p-3 text-end">{{ t('مدين (Debit)') }}</th>
+                        <th class="p-3 text-end">{{ t('دائن (Credit)') }}</th>
+                        <th class="p-3 text-end">{{ t('الرصيد التراكمي') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -87,38 +93,38 @@
                             }
                         @endphp
                         <tr class="hover:bg-gray-50 transition">
-                            <td class="p-3 text-gray-600 whitespace-nowrap">{{ $line->date }}</td>
-                            <td class="p-3 font-mono font-bold text-[#1F2E4A] whitespace-nowrap">{{ $line->entry_no }}</td>
+                            <td class="p-3 text-slate-600 whitespace-nowrap"><span class="font-mono bidi-ltr">{{ $line->date }}</span></td>
+                            <td class="p-3 font-mono font-bold text-[#1F2E4A] whitespace-nowrap"><span class="bidi-ltr">{{ $line->entry_no }}</span></td>
                             <td class="p-3 text-gray-800">
                                 <div class="font-medium">{{ $line->line_description ?: $line->entry_narration }}</div>
                                 @if($line->line_description && $line->entry_narration && $line->line_description !== $line->entry_narration)
-                                    <div class="text-[10px] text-gray-400">{{ $line->entry_narration }}</div>
+                                    <div class="text-[10px] text-slate-500">{{ $line->entry_narration }}</div>
                                 @endif
                             </td>
-                            <td class="p-3 font-mono font-bold text-left {{ $line->debit > 0 ? 'text-emerald-700' : 'text-gray-300' }}">
-                                {{ $line->debit > 0 ? number_format($line->debit, 3) : '-' }}
+                            <td class="p-3 font-mono font-bold text-end {{ $line->debit > 0 ? 'text-emerald-700' : 'text-slate-400' }}">
+                                <span class="bidi-ltr">{{ $line->debit > 0 ? number_format($line->debit, 3) : '-' }}</span>
                             </td>
-                            <td class="p-3 font-mono font-bold text-left {{ $line->credit > 0 ? 'text-rose-600' : 'text-gray-300' }}">
-                                {{ $line->credit > 0 ? number_format($line->credit, 3) : '-' }}
+                            <td class="p-3 font-mono font-bold text-end {{ $line->credit > 0 ? 'text-rose-600' : 'text-slate-400' }}">
+                                <span class="bidi-ltr">{{ $line->credit > 0 ? number_format($line->credit, 3) : '-' }}</span>
                             </td>
-                            <td class="p-3 font-mono font-black text-left text-gray-900">
-                                {{ number_format($running, 3) }}
+                            <td class="p-3 font-mono font-black text-end text-gray-900">
+                                <span class="bidi-ltr">{{ number_format($running, 3) }}</span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-8 text-center text-gray-400 font-bold">
+                            <td colspan="6" class="p-8 text-center text-slate-500 font-bold">
                                 {{ t('لا توجد قيود محاسبية مسجلة لهذا الحساب خلال الفترة المحددة.') }}
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
-                <tfoot class="bg-[#F8F9FA] font-bold border-t text-gray-900">
+                <tfoot class="bg-[#F8F9FA] font-bold border-t text-gray-900 print-avoid-break">
                     <tr>
-                        <td colspan="3" class="p-3 text-right">{{ t('المجموع الكلي للحركات:') }}</td>
-                        <td class="p-3 text-left font-mono text-emerald-700">{{ number_format($totalDebits, 3) }}</td>
-                        <td class="p-3 text-left font-mono text-rose-600">{{ number_format($totalCredits, 3) }}</td>
-                        <td class="p-3 text-left font-mono text-[#1F2E4A]">{{ number_format($running, 3) }}</td>
+                        <td colspan="3" class="p-3 text-start">{{ t('المجموع الكلي للحركات:') }}</td>
+                        <td class="p-3 text-end font-mono text-emerald-700"><span class="bidi-ltr">{{ number_format($totalDebits, 3) }}</span></td>
+                        <td class="p-3 text-end font-mono text-rose-600"><span class="bidi-ltr">{{ number_format($totalCredits, 3) }}</span></td>
+                        <td class="p-3 text-end font-mono text-[#1F2E4A]"><span class="bidi-ltr">{{ number_format($running, 3) }}</span></td>
                     </tr>
                 </tfoot>
             </table>

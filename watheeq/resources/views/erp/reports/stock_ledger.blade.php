@@ -4,6 +4,11 @@
 
 @section('content')
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('كشف حركات الأصناف والمستودعات'),
+        'dateFrom' => $from ?? date('Y-01-01'),
+        'dateTo' => $to ?? date('Y-m-d'),
+    ])
 
     <!-- Top Ribbon -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -29,7 +34,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
                 <label class="block text-gray-600 font-bold mb-1">{{ t('الصنف أو الباركود:') }}</label>
-                <select name="product_id" class="w-full border rounded px-2 py-1.5 font-bold bg-yellow-50">
+                <select name="product_id" class="w-full border rounded px-2 py-1.5 font-bold bg-slate-50">
                     <option value="">{{ t('-- جميع الأصناف والمخزون --') }}</option>
                     @foreach($products as $p)
                         <option value="{{ $p->id }}" {{ (string) ($productId ?? '') === (string) $p->id ? 'selected' : '' }}>
@@ -98,36 +103,61 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 font-mono">
+                @php
+                    $movementTypeLabels = [
+                        'opening' => t('رصيد افتتاحي'),
+                        'opening_stock' => t('رصيد افتتاحي'),
+                        'purchase' => t('فاتورة مشتريات'),
+                        'sale' => t('فاتورة مبيعات'),
+                        'pos_sale' => t('مبيعات نقطة البيع (POS)'),
+                        'return_sale' => t('مردودات مبيعات'),
+                        'sale_return' => t('مردودات مبيعات'),
+                        'return_purchase' => t('مردودات مشتريات'),
+                        'purchase_return' => t('مردودات مشتريات'),
+                        'transfer' => t('تحويل مستودعي'),
+                        'transfer_in' => t('تحويل وارد'),
+                        'transfer_out' => t('تحويل صادر'),
+                        'stocktake' => t('مطابقة جرد فعلي'),
+                        'adjustment' => t('تسوية مخزون'),
+                        'stock_adjustment' => t('تسوية مخزون'),
+                        'manufacturing_in' => t('إدخال إنتاج تام'),
+                        'manufacturing_out' => t('صرف مواد خام للتصنيع'),
+                        'reversal' => t('عكس حركة مخزنية'),
+                        'invoice_reversal' => t('عكس فاتورة'),
+                    ];
+                @endphp
                 @forelse($movements ?? [] as $m)
                     @php
                         $qty = (float) ($m->quantity ?? 0);
                         $inQty = $qty > 0 ? $qty : 0;
                         $outQty = $qty < 0 ? abs($qty) : 0;
+                        $rawMoveType = strtolower(trim((string) ($m->movement_type ?? '')));
+                        $moveLabel = $movementTypeLabels[$rawMoveType] ?? t((string) ($m->movement_type ?? '-'));
                     @endphp
                     <tr class="hover:bg-gray-50">
-                        <td class="p-2 border font-sans whitespace-nowrap">{{ $m->movement_date }}</td>
+                        <td class="p-2 border font-mono whitespace-nowrap"><span class="bidi-ltr">{{ $m->movement_date }}</span></td>
                         <td class="p-2 border font-sans font-bold {{ $inQty > 0 ? 'text-emerald-700' : 'text-rose-700' }}">
-                            {{ $m->movement_type }}
+                            {{ $moveLabel }}
                         </td>
                         <td class="p-2 border font-sans">{{ $m->warehouse ?? '-' }}</td>
                         <td class="p-2 border font-sans font-bold">
-                            <span class="font-mono text-[10px] text-gray-500">{{ $m->product_code ?? '' }}</span>
+                            <span class="font-mono text-[10px] text-slate-600 bidi-ltr">{{ $m->product_code ?? '' }}</span>
                             {{ $m->product_name ?? ('#' . $m->product_id) }}
                         </td>
-                        <td class="p-2 border text-center {{ $inQty > 0 ? 'text-emerald-700 font-bold' : 'text-gray-300' }}">
-                            {{ $inQty > 0 ? number_format($inQty, 3) : '0' }}
+                        <td class="p-2 border text-center {{ $inQty > 0 ? 'text-emerald-700 font-bold' : 'text-slate-400' }}">
+                            <span class="bidi-ltr">{{ $inQty > 0 ? number_format($inQty, 3) : '0' }}</span>
                         </td>
-                        <td class="p-2 border text-center {{ $outQty > 0 ? 'text-rose-700 font-bold' : 'text-gray-300' }}">
-                            {{ $outQty > 0 ? number_format($outQty, 3) : '0' }}
+                        <td class="p-2 border text-center {{ $outQty > 0 ? 'text-rose-700 font-bold' : 'text-slate-400' }}">
+                            <span class="bidi-ltr">{{ $outQty > 0 ? number_format($outQty, 3) : '0' }}</span>
                         </td>
-                        <td class="p-2 border text-center">{{ number_format((float) ($m->unit_cost ?? 0), 3) }}</td>
-                        <td class="p-2 border text-center font-bold">{{ number_format((float) ($m->total_cost ?? 0), 3) }}</td>
-                        <td class="p-2 border text-center font-black text-[#1F2E4A]">{{ number_format((float) ($m->balance_after ?? 0), 3) }}</td>
-                        <td class="p-2 border font-sans text-gray-600">{{ $m->notes ?? '-' }}</td>
+                        <td class="p-2 border text-center"><span class="bidi-ltr">{{ number_format((float) ($m->unit_cost ?? 0), 3) }}</span></td>
+                        <td class="p-2 border text-center font-bold"><span class="bidi-ltr">{{ number_format((float) ($m->total_cost ?? 0), 3) }}</span></td>
+                        <td class="p-2 border text-center font-black text-[#1F2E4A]"><span class="bidi-ltr">{{ number_format((float) ($m->balance_after ?? 0), 3) }}</span></td>
+                        <td class="p-2 border font-sans text-slate-600">{{ $m->notes ?? '-' }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="p-6 text-center text-gray-400 font-sans font-bold">
+                        <td colspan="10" class="p-6 text-center text-slate-500 font-sans font-bold">
                             {{ t('لا توجد حركات مخزنية مسجلة ضمن معايير البحث المحددة.') }}
                         </td>
                     </tr>

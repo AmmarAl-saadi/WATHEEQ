@@ -4,6 +4,11 @@
 
 @section('content')
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('كشف حركات الشيكات الواردة والصادرة'),
+        'dateFrom' => $filterFrom ?? null,
+        'dateTo' => $filterTo ?? null,
+    ])
 
     <!-- Top Ribbon (Hesabate Reports Frame 5_12i) -->
     <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -26,7 +31,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div class="min-w-0">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('نوع الشيك:') }}</label>
-                <select name="type" class="w-full border rounded px-2 py-1 font-bold bg-yellow-50">
+                <select name="type" class="w-full border rounded px-2 py-1 font-bold bg-slate-50">
                     <option value="all" {{ ($filterType ?? 'all') === 'all' ? 'selected' : '' }}>{{ t('كافة الشيكات (واردة وصادرة)') }}</option>
                     <option value="received" {{ in_array(($filterType ?? ''), ['received', 'inbound'], true) ? 'selected' : '' }}>{{ t('شيكات واردة (قبض)') }}</option>
                     <option value="issued" {{ in_array(($filterType ?? ''), ['issued', 'outbound'], true) ? 'selected' : '' }}>{{ t('شيكات صادرة (دفع)') }}</option>
@@ -106,16 +111,16 @@
                         [$badgeClass, $statusLabel] = $statusStyles[$chk->status] ?? ['bg-gray-100 text-gray-800', $chk->status];
                     @endphp
                     <tr class="hover:bg-gray-50 transition">
-                        <td class="p-2 border font-bold">{{ $chk->cheque_no }}</td>
+                        <td class="p-2 border font-bold"><span class="bidi-ltr">{{ $chk->cheque_no }}</span></td>
                         <td class="p-2 border font-sans">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $chk->type === 'received' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                                 {{ $chk->type === 'received' ? t('شيك وارد') : t('شيك صادر') }}
                             </span>
                         </td>
-                        <td class="p-2 border font-sans">{{ $chk->due_date ?: '—' }}</td>
+                        <td class="p-2 border font-mono"><span class="bidi-ltr">{{ $chk->due_date ?: '—' }}</span></td>
                         <td class="p-2 border font-sans">{{ $chk->bank_name ?: '—' }}</td>
                         <td class="p-2 border font-sans font-bold">{{ $chk->party }}</td>
-                        <td class="p-2 border font-bold text-[#1F2E4A] text-end">{{ number_format((float) $chk->amount, 3) }}</td>
+                        <td class="p-2 border font-bold text-[#1F2E4A] text-end"><span class="bidi-ltr">{{ number_format((float) $chk->amount, 3) }}</span></td>
                         <td class="p-2 border font-sans">{{ $chk->currency }}</td>
                         <td class="p-2 border font-sans">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $badgeClass }}">{{ $statusLabel }}</span>

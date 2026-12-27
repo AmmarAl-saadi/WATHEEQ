@@ -4,6 +4,9 @@
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('تقرير أعمار الديون والذمم') . ' — ' . ($type === 'customer' ? t('العملاء') : t('الموردين')),
+    ])
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
@@ -83,9 +86,9 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($agingData as $row)
                         <tr class="hover:bg-gray-50 transition">
-                            <td class="p-3 font-mono text-gray-500">{{ $row['contact']->code ?? $row['contact']->id }}</td>
+                            <td class="p-3 font-mono text-slate-600"><span class="bidi-ltr">{{ $row['contact']->code ?? $row['contact']->id }}</span></td>
                             <td class="p-3 font-bold text-gray-900">{{ $row['contact']->name }}</td>
-                            <td class="p-3 font-mono text-gray-600">{{ $row['contact']->phone ?? '-' }}</td>
+                            <td class="p-3 font-mono text-slate-600"><span class="bidi-ltr">{{ $row['contact']->phone ?? '-' }}</span></td>
                             <td class="p-3 font-mono text-end {{ $row['current'] > 0 ? 'text-emerald-700 font-bold' : 'text-gray-300' }}">
                                 {{ $row['current'] > 0 ? number_format($row['current'], 3) : '-' }}
                             </td>

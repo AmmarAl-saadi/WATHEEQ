@@ -5,6 +5,11 @@
 @section('content')
 @php $currency = $tenant->currency ?? 'JOD'; @endphp
 <div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('تقرير حركات وأرباح مراكز التكلفة'),
+        'dateFrom' => $from ?? null,
+        'dateTo' => $to ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -39,7 +44,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th class="p-2.5">{{ t('الكود') }}</th>
@@ -58,7 +63,7 @@
                         <td class="p-2.5 font-mono text-center">{{ $row->line_count }}</td>
                         <td class="p-2.5 font-mono text-center text-emerald-700 font-bold">{{ number_format($row->revenue, 3) }}</td>
                         <td class="p-2.5 font-mono text-center text-rose-700 font-bold">{{ number_format($row->expenses, 3) }}</td>
-                        <td class="p-2.5 font-mono text-center font-black {{ $row->net >= 0 ? 'text-emerald-800' : 'text-rose-800' }}">{{ number_format($row->net, 3) }}</td>
+                        <td class="p-2.5 font-mono text-center font-black {{ $row->net >= 0 ? 'text-emerald-800' : 'text-rose-800' }}"><span class="bidi-ltr">{{ number_format($row->net, 3) }}</span></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="p-6 text-center text-gray-400">{{ t('لا توجد مراكز تكلفة معرفة حالياً.') }}</td></tr>
@@ -69,7 +74,7 @@
 
     <div class="bg-white rounded-2xl border shadow-sm p-4 space-y-3 overflow-x-auto">
         <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('تفصيل الحركات المحاسبية على مراكز التكلفة') }}</h2>
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-gray-100 text-gray-700 font-bold">
                 <tr>
                     <th class="p-2">{{ t('القيد') }}</th>
@@ -85,7 +90,7 @@
                 @forelse($detailLines as $dl)
                     <tr>
                         <td class="p-2 font-mono font-bold text-[#1F2E4A]">{{ $dl->entry_no }}</td>
-                        <td class="p-2 font-mono text-gray-500">{{ $dl->date }}</td>
+                        <td class="p-2 font-mono text-slate-600"><span class="bidi-ltr">{{ $dl->date }}</span></td>
                         <td class="p-2 font-bold">{{ $dl->cc_code }} — {{ $dl->cc_name }}</td>
                         <td class="p-2">{{ $dl->acc_code }} — {{ $dl->acc_name }}</td>
                         <td class="p-2 font-mono text-center text-emerald-700">{{ number_format((float) $dl->debit, 3) }}</td>
