@@ -188,12 +188,12 @@
                 </table>
             </div>
         @else
-            <div class="flex {{ $logoPlacement === 'end' ? 'flex-row-reverse' : 'flex-row' }} justify-between items-start gap-6">
-                <div class="w-1/2 {{ $logoPlacement === 'end' ? 'text-end' : 'text-start' }}">
+            <div class="flex flex-col sm:flex-row print:flex-row {{ $logoPlacement === 'end' ? 'sm:flex-row-reverse print:flex-row-reverse' : '' }} justify-between items-stretch sm:items-start print:items-start gap-4 sm:gap-6">
+                <div class="w-full sm:w-1/2 print:w-1/2 text-start {{ $logoPlacement === 'end' ? 'sm:text-end print:text-end' : '' }}">
                     @if($logoSrc)
-                        <img src="{{ $logoSrc }}" alt="{{ $companyName }}" class="object-contain {{ $logoPlacement === 'end' ? 'ms-auto' : '' }}" style="height: {{ $logoHeight }}px; width: auto; max-width: 240px;">
+                        <img src="{{ $logoSrc }}" alt="{{ $companyName }}" class="object-contain {{ $logoPlacement === 'end' ? 'sm:ms-auto print:ms-auto' : '' }}" style="height: {{ $logoHeight }}px; width: auto; max-width: 240px;">
                     @else
-                        <div class="text-2xl font-black tracking-tight" style="color: {{ $barColor }};">{{ $companyName }}</div>
+                        <div class="text-xl sm:text-2xl font-black tracking-tight" style="color: {{ $barColor }};">{{ $companyName }}</div>
                     @endif
                     @if($companyDesc !== '' && $logoSrc)
                         <div class="text-[10.5px] text-slate-600 mt-1">{{ $companyDesc }}</div>
@@ -201,10 +201,10 @@
                         <div class="text-[11px] font-semibold text-slate-600 mt-0.5">{{ $companyDesc }}</div>
                     @endif
                 </div>
-                <div class="w-1/2 flex {{ $logoPlacement === 'end' ? 'justify-start' : 'justify-end' }}">
-                    <div class="{{ $logoPlacement === 'end' ? 'text-start' : 'text-end' }}">
-                        <div class="text-lg font-extrabold mb-1" style="color: {{ $barColor }};">{{ $docTitleFinal }}</div>
-                        <table class="text-[11px] border-collapse {{ $logoPlacement === 'end' ? '' : 'ms-auto' }}">
+                <div class="w-full sm:w-1/2 print:w-1/2 pt-3 border-t border-slate-200 sm:pt-0 sm:border-t-0 print:pt-0 print:border-t-0 flex justify-start {{ $logoPlacement === 'end' ? 'sm:justify-start print:justify-start' : 'sm:justify-end print:justify-end' }}">
+                    <div class="w-full sm:w-auto text-start {{ $logoPlacement === 'end' ? 'sm:text-start print:text-start' : 'sm:text-end print:text-end' }}">
+                        <div class="text-base sm:text-lg font-extrabold mb-1" style="color: {{ $barColor }};">{{ $docTitleFinal }}</div>
+                        <table class="text-[11px] border-collapse {{ $logoPlacement === 'end' ? '' : 'sm:ms-auto print:ms-auto' }}">
                             @if(!isset($h['voucher_no']) || !empty($h['voucher_no']))
                             <tr>
                                 <td class="text-slate-600 pe-4 text-start">{{ $docKind === 'quotation' ? t('عرض سعر') : t('فاتورة') }}</td>
@@ -261,90 +261,54 @@
                 (!empty($customer['code']) && (!isset($h['customer_no']) || !empty($h['customer_no']))) ? ['label' => $docKind === 'purchase' ? t('رقم المورد:') : t('رقم العميل:'), 'value' => $customer['code'], 'bidi' => true] : null,
             ]);
         @endphp
-        <table class="w-full border-collapse mb-4 print-avoid-break">
-            <thead>
-                <tr>
-                    @if($showOurInfo && $showCustomerInfo)
-                        <th class="text-white text-[12px] font-bold px-3 py-1.5 text-start" style="width: 48%; background-color: {{ $barColor }};">
-                            {{ $swapInfoBoxes ? $customerInfoHeading : $ourInfoHeading }}
-                        </th>
-                        <td style="width: 4%;"></td>
-                        <th class="text-white text-[12px] font-bold px-3 py-1.5 text-start" style="width: 48%; background-color: {{ $barColor }};">
-                            {{ $swapInfoBoxes ? $ourInfoHeading : $customerInfoHeading }}
-                        </th>
-                    @elseif($showOurInfo)
-                        <th class="text-white text-[12px] font-bold px-3 py-1.5 text-start" style="background-color: {{ $barColor }};">{{ $ourInfoHeading }}</th>
-                    @else
-                        <th class="text-white text-[12px] font-bold px-3 py-1.5 text-start" style="background-color: {{ $barColor }};">{{ $customerInfoHeading }}</th>
-                    @endif
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    @if($showOurInfo && $showCustomerInfo)
-                        @php
-                            $firstIsCustomer = $swapInfoBoxes;
-                        @endphp
-                        <td class="border border-[#ddd] p-2.5 align-top leading-relaxed" style="width: 48%;">
-                            @if($firstIsCustomer)
-                                <strong class="block text-[#111] mb-0.5">{{ $custName }}</strong>
-                                @foreach($custRows as $r)
-                                    <div>@if($r['label'])<span>{{ $r['label'] }}</span> @endif<span class="{{ $r['bidi'] ? 'bidi-ltr font-mono' : '' }}">{{ $r['value'] }}</span></div>
-                                @endforeach
-                            @else
-                                <strong class="block text-[#111] mb-0.5">{{ $companyName }}</strong>
-                                @if($companyDesc !== '')<div class="text-slate-600">{{ $companyDesc }}</div>@endif
-                                @if(!empty($companyAddress))<div>{{ $companyAddress }}</div>@endif
-                                @if(!empty($companyPhone))<div>{{ t('هاتف:') }} <span class="bidi-ltr font-mono">{{ $companyPhone }}</span></div>@endif
-                                @if(!empty($companyEmail))<div>{{ t('البريد:') }} <span class="bidi-ltr font-mono">{{ $companyEmail }}</span></div>@endif
-                                @if(!empty($companyTax))<div>{{ t('الرقم الضريبي:') }} <span class="bidi-ltr font-mono">{{ $companyTax }}</span></div>@endif
-                                @if(!empty($companyCr))<div>{{ t('السجل التجاري:') }} <span class="bidi-ltr font-mono">{{ $companyCr }}</span></div>@endif
-                            @endif
-                        </td>
-                        <td style="width: 4%;"></td>
-                        <td class="border border-[#ddd] p-2.5 align-top leading-relaxed" style="width: 48%;">
-                            @if(!$firstIsCustomer)
-                                <strong class="block text-[#111] mb-0.5">{{ $custName }}</strong>
-                                @foreach($custRows as $r)
-                                    <div>@if($r['label'])<span>{{ $r['label'] }}</span> @endif<span class="{{ $r['bidi'] ? 'bidi-ltr font-mono' : '' }}">{{ $r['value'] }}</span></div>
-                                @endforeach
-                            @else
-                                <strong class="block text-[#111] mb-0.5">{{ $companyName }}</strong>
-                                @if($companyDesc !== '')<div class="text-slate-600">{{ $companyDesc }}</div>@endif
-                                @if(!empty($companyAddress))<div>{{ $companyAddress }}</div>@endif
-                                @if(!empty($companyPhone))<div>{{ t('هاتف:') }} <span class="bidi-ltr font-mono">{{ $companyPhone }}</span></div>@endif
-                                @if(!empty($companyEmail))<div>{{ t('البريد:') }} <span class="bidi-ltr font-mono">{{ $companyEmail }}</span></div>@endif
-                                @if(!empty($companyTax))<div>{{ t('الرقم الضريبي:') }} <span class="bidi-ltr font-mono">{{ $companyTax }}</span></div>@endif
-                                @if(!empty($companyCr))<div>{{ t('السجل التجاري:') }} <span class="bidi-ltr font-mono">{{ $companyCr }}</span></div>@endif
-                            @endif
-                        </td>
-                    @elseif($showOurInfo)
-                        <td class="border border-[#ddd] p-2.5 align-top leading-relaxed">
-                            <strong class="block text-[#111] mb-0.5">{{ $companyName }}</strong>
-                            @if($companyDesc !== '')<div class="text-slate-600">{{ $companyDesc }}</div>@endif
-                            @if(!empty($companyAddress))<div>{{ $companyAddress }}</div>@endif
-                            @if(!empty($companyPhone))<div>{{ t('هاتف:') }} <span class="bidi-ltr font-mono">{{ $companyPhone }}</span></div>@endif
-                            @if(!empty($companyEmail))<div>{{ t('البريد:') }} <span class="bidi-ltr font-mono">{{ $companyEmail }}</span></div>@endif
-                            @if(!empty($companyTax))<div>{{ t('الرقم الضريبي:') }} <span class="bidi-ltr font-mono">{{ $companyTax }}</span></div>@endif
-                            @if(!empty($companyCr))<div>{{ t('السجل التجاري:') }} <span class="bidi-ltr font-mono">{{ $companyCr }}</span></div>@endif
-                        </td>
-                    @else
-                        <td class="border border-[#ddd] p-2.5 align-top leading-relaxed">
-                            <strong class="block text-[#111] mb-0.5">{{ $custName }}</strong>
-                            @foreach($custRows as $r)
-                                <div>@if($r['label'])<span>{{ $r['label'] }}</span> @endif<span class="{{ $r['bidi'] ? 'bidi-ltr font-mono' : '' }}">{{ $r['value'] }}</span></div>
-                            @endforeach
-                        </td>
-                    @endif
-                </tr>
-            </tbody>
-        </table>
+        <div class="grid grid-cols-1 {{ ($showOurInfo && $showCustomerInfo) ? 'sm:grid-cols-2 print:grid-cols-2' : '' }} gap-3 sm:gap-5 mb-4 print-avoid-break">
+            @php
+                $renderOurCard = function () use ($ourInfoHeading, $barColor, $companyName, $companyDesc, $companyAddress, $companyPhone, $companyEmail, $companyTax, $companyCr, $h) {
+                    return [
+                        'heading' => $ourInfoHeading,
+                        'title' => $companyName,
+                        'rows' => array_filter([
+                            $companyDesc !== '' ? ['label' => '', 'value' => $companyDesc, 'bidi' => false] : null,
+                            (!empty($companyAddress) && (!isset($h['address']) || !empty($h['address']))) ? ['label' => '', 'value' => $companyAddress, 'bidi' => false] : null,
+                            (!empty($companyPhone) && (!isset($h['phone']) || !empty($h['phone']))) ? ['label' => t('هاتف:'), 'value' => $companyPhone, 'bidi' => true] : null,
+                            !empty($companyEmail) ? ['label' => t('البريد:'), 'value' => $companyEmail, 'bidi' => true] : null,
+                            (!empty($companyTax) && (!isset($h['licensed_operator']) || !empty($h['licensed_operator']))) ? ['label' => t('الرقم الضريبي:'), 'value' => $companyTax, 'bidi' => true] : null,
+                            !empty($companyCr) ? ['label' => t('السجل التجاري:'), 'value' => $companyCr, 'bidi' => true] : null,
+                        ]),
+                    ];
+                };
+                $infoCards = [];
+                if ($showOurInfo && $showCustomerInfo) {
+                    $ourArr = $renderOurCard();
+                    $custArr = ['heading' => $customerInfoHeading, 'title' => $custName, 'rows' => $custRows];
+                    $infoCards = $swapInfoBoxes ? [$custArr, $ourArr] : [$ourArr, $custArr];
+                } elseif ($showOurInfo) {
+                    $infoCards = [$renderOurCard()];
+                } else {
+                    $infoCards = [['heading' => $customerInfoHeading, 'title' => $custName, 'rows' => $custRows]];
+                }
+            @endphp
+            @foreach($infoCards as $card)
+                <div class="border border-[#ddd] flex flex-col">
+                    <div class="text-white text-[12px] font-bold px-3 py-1.5 text-start" style="background-color: {{ $barColor }};">
+                        {{ $card['heading'] }}
+                    </div>
+                    <div class="p-2.5 leading-relaxed text-[11px] sm:text-[11.5px] break-words">
+                        <strong class="block text-[#111] mb-0.5">{{ $card['title'] }}</strong>
+                        @foreach($card['rows'] as $r)
+                            <div>@if(!empty($r['label']))<span>{{ $r['label'] }}</span> @endif<span class="{{ !empty($r['bidi']) ? 'bidi-ltr font-mono' : '' }}">{{ $r['value'] }}</span></div>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </div>
     @endif
 
     {{-- =================================================================
-         SECTION 3: LINE ITEMS TABLE (DCTech Striped Clean Table)
+         SECTION 3: LINE ITEMS TABLE (Scrollable on Mobile, Full A4 on Print)
          ================================================================= --}}
-    <table class="w-full border-collapse mb-4">
+    <div class="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0 print:overflow-visible print:mx-0 print:px-0 mb-4">
+    <table class="w-full min-w-[540px] sm:min-w-0 print:min-w-0 border-collapse">
         <thead>
             <tr>
                 @if($showRowNo)
@@ -437,14 +401,15 @@
             @endforelse
         </tbody>
     </table>
+    </div>
 
     {{-- =================================================================
-         SECTION 4: STATUS BOX + SUMMARY TABLE (Swappable Placement!)
+         SECTION 4: STATUS BOX + SUMMARY TABLE (Stacked on Mobile, Side-by-Side on A4)
          ================================================================= --}}
     @if($showStatusBox || $showSummaryBox)
-        <div class="flex flex-wrap {{ $swapSummary ? 'flex-row-reverse' : 'flex-row' }} justify-between items-start gap-4 mt-2 print-avoid-break">
+        <div class="flex flex-col sm:flex-row print:flex-row {{ $swapSummary ? 'sm:flex-row-reverse print:flex-row-reverse' : '' }} justify-between items-stretch sm:items-start print:items-start gap-4 mt-2 print-avoid-break">
             @if($showStatusBox)
-                <div class="border border-[#ddd] p-3 flex justify-between items-start gap-3" style="width: {{ $showSummaryBox ? '38%' : '100%' }}; min-height: 86px;">
+                <div class="border border-[#ddd] p-3 flex justify-between items-start gap-3 w-full {{ $showSummaryBox ? 'sm:w-[38%] print:w-[38%]' : '' }}" style="min-height: 86px;">
                     <div class="space-y-1 text-[11px]">
                         <div class="text-sm font-extrabold {{ !empty($isVoided) ? 'text-rose-700' : 'text-[#333]' }}">
                             {{ t('الحالة:') }} {{ $statusLabel }}
@@ -469,7 +434,7 @@
             @endif
 
             @if($showSummaryBox)
-                <div style="width: {{ $showStatusBox ? '58%' : '100%' }};">
+                <div class="w-full {{ $showStatusBox ? 'sm:w-[58%] print:w-[58%]' : '' }}">
                     <table class="w-full border-collapse">
                         <tr class="border border-[#eee]">
                             <td class="bg-[#fcfcfc] px-3 py-1.5 font-bold" style="width: 58%;">{{ t('الملخص') }}</td>
@@ -515,7 +480,7 @@
     @if($showSigBox || !empty($f['receiver_name_signature']))
         <div class="mt-8 flex flex-wrap {{ $sigFlexClass }} gap-6 print-avoid-break">
             @if(!empty($f['receiver_name_signature']))
-                <div class="text-center" style="width: 220px;">
+                <div class="text-center w-full sm:w-[220px] print:w-[220px]">
                     <p class="mb-1 text-[11.5px] font-semibold text-[#333]">{{ t('اسم وتوقيع المستلم') }}</p>
                     <div class="border border-dashed border-slate-400 p-2 min-h-[50px] flex items-end justify-center text-[10px] text-slate-400">
                         {{ $customer['name'] ?? '' }}
@@ -523,7 +488,7 @@
                 </div>
             @endif
             @if($showSigBox)
-                <div class="text-center" style="width: 240px;">
+                <div class="text-center w-full sm:w-[240px] print:w-[240px]">
                     <p class="mb-1 text-[11.5px] font-semibold text-[#333]">{{ $sigLabel }}</p>
                     <div class="p-2 min-h-[52px] flex items-center justify-center bg-white" style="border: 1px solid {{ $sigBorderColor }};">
                         @if($sigImgSrc)
