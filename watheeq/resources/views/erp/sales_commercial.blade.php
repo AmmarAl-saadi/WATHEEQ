@@ -59,7 +59,10 @@
                             <td class="py-2 px-3 font-mono"><span class="bidi-ltr">{{ $q->quote_date ?? '—' }}</span></td>
                             <td class="py-2 px-3 font-mono text-end"><span class="bidi-ltr">{{ number_format((float) ($q->total_amount ?? 0), 3) }} {{ $currency }}</span></td>
                             <td class="py-2 px-3">{{ $quoteStatuses[$q->status ?? 'draft'] ?? ($q->status ?? 'draft') }}</td>
-                            <td class="py-2 px-3 text-center">
+                            <td class="py-2 px-3 text-center whitespace-nowrap">
+                                <a href="{{ route('erp.sales.quotations.print', ['id' => $q->id]) }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-[#1F2E4A] hover:bg-[#162238] text-white rounded text-[11px] font-bold me-1">
+                                    <i class="bi bi-printer"></i>{{ t('طباعة') }}
+                                </a>
                                 @if(($q->status ?? '') !== 'converted')
                                     <form action="{{ route('erp.sales.quotations.convert', ['id' => $q->id]) }}" method="POST" class="inline">
                                         @csrf

@@ -357,6 +357,7 @@ Route::post('/crm/opportunities/{id}/stage', [ErpController::class, 'moveCrmStag
 Route::get('/commercial', [ErpController::class, 'salesCommercial'])->middleware($can('invoicing.view'))->name('erp.sales.commercial');
 Route::post('/commercial/quotations', [\App\Http\Controllers\SalesOrderController::class, 'storeQuotation'])->middleware($can('invoicing.create'))->name('erp.sales.quotations.store');
 Route::post('/commercial/quotations/{id}/convert', [\App\Http\Controllers\SalesOrderController::class, 'convertToOrder'])->whereNumber('id')->middleware($can('invoicing.create'))->name('erp.sales.quotations.convert');
+Route::get('/commercial/quotations/{id}/print', [\App\Http\Controllers\SalesOrderController::class, 'printQuotation'])->whereNumber('id')->middleware($can('invoicing.view'))->name('erp.sales.quotations.print');
 Route::post('/commercial/quotations/{id}/versions', [ErpController::class, 'storeQuotationVersion'])->whereNumber('id')->middleware($can('invoicing.create'))->name('erp.sales.quotations.versions.store');
 Route::post('/commercial/reservations', [ErpController::class, 'storeReservation'])->middleware($can('invoicing.create'))->name('erp.sales.reservations.store');
 Route::post('/commercial/reservations/release', [ErpController::class, 'releaseReservation'])->middleware($can('invoicing.create'))->name('erp.sales.reservations.release');

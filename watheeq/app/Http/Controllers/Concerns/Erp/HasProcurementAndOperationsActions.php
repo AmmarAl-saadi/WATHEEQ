@@ -964,10 +964,79 @@ trait HasProcurementAndOperationsActions
             'notes_html' => 'nullable|string|max:4000',
             'sms_template' => 'nullable|string|max:1000',
             'email_template' => 'nullable|string|max:4000',
+            'logo_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'signature_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
         $docType = trim((string) ($validated['document_type'] ?? 'sales_invoice')) ?: 'sales_invoice';
-        $headerColor = $validated['header_color'] ?? '#1F2E4A';
+        $headerColor = $validated['header_color'] ?? '#555555';
+
+        $exists = DB::table('print_templates')
+            ->where('tenant_id', $tenantId)
+            ->where('document_type', $docType)
+            ->first();
+
+        $existingHeader = $exists && is_string($exists->header_fields ?? null)
+            ? (json_decode($exists->header_fields, true) ?: [])
+            : [];
+        $existingFooter = $exists && is_string($exists->footer_fields ?? null)
+            ? (json_decode($exists->footer_fields, true) ?: [])
+            : [];
+
+        $headerFields = (array) $request->input('header_fields', []);
+        $contentFields = (array) $request->input('content_fields', []);
+        $footerFields = (array) $request->input('footer_fields', []);
+
+        // Sanitize signature box border color
+        if (isset($footerFields['signature_border_color'])) {
+            $footerFields['signature_border_color'] = \App\Services\Platform\PrintTemplateService::sanitizeHexColor(
+                (string) $footerFields['signature_border_color'],
+                '#486FF0'
+            );
+        }
+
+        // Preserve existing uploaded logo / signature URLs unless removed or replaced
+        $uploadDir = public_path('uploads/print');
+        $ensureDir = static function () use ($uploadDir): void {
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+        };
+
+        if ($request->boolean('remove_logo')) {
+            $headerFields['custom_logo_url'] = '';
+        } elseif ($request->hasFile('logo_file') && $request->file('logo_file')->isValid()) {
+            $ensureDir();
+            $ext = strtolower($request->file('logo_file')->extension() ?: 'png');
+            if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                $ext = 'png';
+            }
+            $fileName = 'tenant_' . $tenantId . '_' . preg_replace('/[^a-z0-9_]/i', '', $docType) . '_logo_' . time() . '.' . $ext;
+            $request->file('logo_file')->move($uploadDir, $fileName);
+            $headerFields['custom_logo_url'] = '/uploads/print/' . $fileName;
+        } elseif (empty($headerFields['custom_logo_url']) && !empty($existingHeader['custom_logo_url'])) {
+            $headerFields['custom_logo_url'] = $existingHeader['custom_logo_url'];
+        }
+
+        if ($request->boolean('remove_signature')) {
+            $footerFields['signature_image_url'] = '';
+        } elseif ($request->hasFile('signature_file') && $request->file('signature_file')->isValid()) {
+            $ensureDir();
+            $ext = strtolower($request->file('signature_file')->extension() ?: 'png');
+            if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                $ext = 'png';
+            }
+            $fileName = 'tenant_' . $tenantId . '_' . preg_replace('/[^a-z0-9_]/i', '', $docType) . '_sig_' . time() . '.' . $ext;
+            $request->file('signature_file')->move($uploadDir, $fileName);
+            $footerFields['signature_image_url'] = '/uploads/print/' . $fileName;
+        } elseif (empty($footerFields['signature_image_url']) && !empty($existingFooter['signature_image_url'])) {
+            $footerFields['signature_image_url'] = $existingFooter['signature_image_url'];
+        }
+
+        // Clamp logo height safely between 28 and 140 px
+        if (isset($headerFields['logo_height'])) {
+            $headerFields['logo_height'] = max(28, min(140, (int) $headerFields['logo_height']));
+        }
 
         $data = [
             'tenant_id' => $tenantId,
@@ -975,9 +1044,9 @@ trait HasProcurementAndOperationsActions
             'document_name_ar' => $docType,
             'header_html' => $validated['header_html'] ?? null,
             'header_color' => $headerColor,
-            'header_fields' => json_encode($request->input('header_fields', [])),
-            'content_fields' => json_encode($request->input('content_fields', [])),
-            'footer_fields' => json_encode($request->input('footer_fields', [])),
+            'header_fields' => json_encode($headerFields),
+            'content_fields' => json_encode($contentFields),
+            'footer_fields' => json_encode($footerFields),
             'notes_html' => $validated['notes_html'] ?? null,
             'send_sms' => $request->has('send_sms') ? 1 : 0,
             'sms_template' => $validated['sms_template'] ?? null,
@@ -988,11 +1057,6 @@ trait HasProcurementAndOperationsActions
             'apply_footer_to_all' => $request->has('apply_footer_to_all') ? 1 : 0,
             'updated_at' => now(),
         ];
-
-        $exists = DB::table('print_templates')
-            ->where('tenant_id', $tenantId)
-            ->where('document_type', $docType)
-            ->first();
 
         if ($exists) {
             DB::table('print_templates')
@@ -1008,7 +1072,7 @@ trait HasProcurementAndOperationsActions
         if ($request->has('apply_header_to_all')) {
             DB::table('print_templates')
                 ->where('tenant_id', $tenantId)
-                ->update(['header_fields' => $data['header_fields'], 'updated_at' => now()]);
+                ->update(['header_fields' => $data['header_fields'], 'header_color' => $headerColor, 'updated_at' => now()]);
         }
         if ($request->has('apply_content_to_all')) {
             DB::table('print_templates')

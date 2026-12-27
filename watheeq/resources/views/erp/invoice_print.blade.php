@@ -354,8 +354,97 @@
 
     <!-- =========================================================================
          CONTAINER 2: EXECUTIVE A4 TAX INVOICE (#printableA4Area)
-         QA-011, QA-012, QA-013, QA-015, QA-029, QA-084, QA-085, QA-116
+         Uses DCTech-style corporate_document by default (fully editable in خيارات الطباعة)
          ========================================================================= -->
+    @php
+        $useCorporateLayout = (($h['layout_style'] ?? 'dctech_corporate') !== 'classic');
+    @endphp
+    @if($useCorporateLayout)
+        @php
+            $corpLines = [];
+            $productIds = $items->pluck('product_id')->filter()->unique()->values()->all();
+            $productMap = !empty($productIds) && \Illuminate\Support\Facades\Schema::hasTable('products')
+                ? \Illuminate\Support\Facades\DB::table('products')->whereIn('id', $productIds)->get()->keyBy('id')
+                : collect();
+            foreach ($items as $it) {
+                $prod = !empty($it->product_id) ? ($productMap[$it->product_id] ?? null) : null;
+                $rawProdImg = $prod->image ?? ($prod->image_url ?? ($prod->photo ?? ''));
+                $prodImgUrl = null;
+                if (trim((string) $rawProdImg) !== '') {
+                    $s = trim((string) $rawProdImg);
+                    $prodImgUrl = preg_match('/^(https?:\/\/|\/|data:image\/)/i', $s) ? $s : '/storage/' . ltrim($s, '/');
+                }
+                $qtyVal = (float) ($it->quantity ?? 0);
+                $priceVal = (float) ($it->unit_price ?? ($it->price ?? 0));
+                $discVal = (float) ($it->discount_amount ?? 0);
+                $lineNet = (float) ($it->subtotal ?? ($it->net_total ?? max(0, ($qtyVal * $priceVal) - $discVal)));
+                $lineTax = (float) ($it->tax_amount ?? 0);
+                $lineTot = (float) ($it->total ?? ($lineNet + $lineTax));
+                $corpLines[] = [
+                    'code' => (string) ($it->product_code ?? ($prod->code ?? ($prod->sku ?? ''))),
+                    'name' => (string) ($it->product_name ?? ($prod->name ?? '')),
+                    'description' => (string) ($it->description ?? ($it->notes ?? '')),
+                    'unit' => (string) ($it->unit ?? ($prod->unit ?? '')),
+                    'image' => $prodImgUrl,
+                    'qty' => $qtyVal,
+                    'price' => $priceVal,
+                    'discount' => $discVal,
+                    'discount_pct' => (float) ($it->discount_pct ?? 0),
+                    'net' => $lineNet,
+                    'tax' => $lineTax,
+                    'tax_rate' => (float) ($it->tax_rate ?? $effectiveTaxRate),
+                    'total' => $lineTot,
+                ];
+            }
+            $corpPaid = $isVoidedPrint ? 0.0 : (float) ($invoice->paid_amount ?? (($invoice->payment_method ?? '') === 'cash' ? ($invoice->grand_total ?? 0) : 0));
+            $corpBalance = $isVoidedPrint ? 0.0 : max(0.0, (float) ($invoice->grand_total ?? 0) - $corpPaid);
+            $corpStatus = $isVoidedPrint
+                ? t('ملغاة / معكوسة (VOID)')
+                : ($corpBalance <= 0.0005 ? t('مدفوعة') : ($corpPaid > 0.0005 ? t('مدفوعة جزئياً') : t('مستحقة')));
+            $contactObj = !empty($invoice->contact_id) && \Illuminate\Support\Facades\Schema::hasTable('contacts')
+                ? \Illuminate\Support\Facades\DB::table('contacts')->where('id', $invoice->contact_id)->first()
+                : null;
+        @endphp
+        <div id="printableA4Area" class="{{ $isThermal ? 'hidden ' : '' }}bg-white rounded-2xl border border-gray-200 shadow-sm p-8 max-w-4xl mx-auto">
+            @include('erp.partials.corporate_document', [
+                'docKind' => $isPurchaseDoc ? 'purchase' : 'invoice',
+                'docNumber' => $invoice->invoice_no,
+                'docDate' => $invoice->date,
+                'docDueDate' => $invoice->due_date ?? $invoice->date,
+                'docTime' => $invoiceCreatedTime,
+                'docTitle' => $docTitleA4,
+                'isVoided' => $isVoidedPrint,
+                'voidReason' => (string) ($invoice->reversal_reason ?? ''),
+                'customer' => [
+                    'name' => $invoice->contact_name ?: ($contactObj->name ?? t('عميل نقدي')),
+                    'company' => (string) ($contactObj->company_name ?? ''),
+                    'address' => (string) ($contactObj->address ?? ($invoice->contact_address ?? '')),
+                    'email' => (string) ($contactObj->email ?? ''),
+                    'phone' => (string) ($contactObj->phone ?? ($invoice->contact_phone ?? '')),
+                    'tax_number' => (string) ($contactObj->tax_number ?? ($invoice->contact_tax_number ?? '')),
+                    'code' => (string) ($contactObj->code ?? ''),
+                ],
+                'lines' => $corpLines,
+                'subtotal' => $invSubtotalNum,
+                'discountTotal' => $invDiscountNum,
+                'taxTotal' => $invTaxNum,
+                'taxRateLabel' => $fmtTaxRate,
+                'grandTotal' => (float) ($invoice->grand_total ?? 0),
+                'paidAmount' => $corpPaid,
+                'balanceDue' => $corpBalance,
+                'statusLabel' => $corpStatus,
+                'paymentLabel' => $paymentMethodLabel,
+                'qrImageSrc' => $qrImageSrc,
+                'jofotaraUuid' => $invoice->jofotara_uuid ?? null,
+                'tenant' => $tenant,
+                'tpl' => $tpl,
+                'renderedHeader' => $renderedHeader ?? '',
+                'renderedNotes' => $finalTerms,
+                'currency' => $currency,
+                'issuerName' => $customData['cashier_name'] ?? (session('active_user_name') ?: null),
+            ])
+        </div>
+    @else
     <div id="printableA4Area" class="{{ $isThermal ? 'hidden ' : '' }}relative bg-white rounded-2xl border border-gray-200 shadow-sm p-8 space-y-5 max-w-4xl mx-auto overflow-hidden" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
         <!-- QA-012: VOID / REVERSED Watermark & Banner INSIDE Printable Container -->
@@ -629,6 +718,7 @@
         @endif
 
     </div>
+    @endif
 
 </div>
 

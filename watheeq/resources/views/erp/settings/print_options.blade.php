@@ -54,7 +54,7 @@
         </div>
     </div>
 
-    <form id="printOptionsForm" action="{{ route('erp.settings.print_options.save') }}" method="POST">
+    <form id="printOptionsForm" action="{{ route('erp.settings.print_options.save') }}" method="POST" enctype="multipart/form-data">
         @csrf
 
         <!-- Document Selector Bar -->
@@ -66,6 +66,7 @@
                         <select name="document_type" id="documentTypeSelect" class="form-select fw-bold w-100" style="border-color: #1F2E4A;" onchange="changeDocType(this.value)">
                             <optgroup label="{{ t('الفواتير الرئيسية') }}">
                                 <option value="sales_invoice" {{ $docType == 'sales_invoice' ? 'selected' : '' }}>{{ t('فاتورة مبيعات') }}</option>
+                                <option value="sales_quotation" {{ $docType == 'sales_quotation' ? 'selected' : '' }}>{{ t('عرض سعر (Price Quotation)') }}</option>
                                 <option value="purchase_invoice" {{ $docType == 'purchase_invoice' ? 'selected' : '' }}>{{ t('فاتورة مشتريات') }}</option>
                                 <option value="sales_return" {{ $docType == 'sales_return' ? 'selected' : '' }}>{{ t('مردود مبيعات') }}</option>
                                 <option value="purchase_return" {{ $docType == 'purchase_return' ? 'selected' : '' }}>{{ t('مردود مشتريات') }}</option>
@@ -90,6 +91,250 @@
                     </div>
                     <div class="col-md-3 text-md-end min-w-0">
                         <span class="badge p-2 text-wrap mw-100" style="background-color: #E2E8F0; color: #1F2E4A;"><i class="bi bi-info-circle me-1"></i>{{ t('تخصيص مباشر لكل نموذج') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 0: Corporate Template Studio (Full Control: Logo, Texts, Placement, Signature, Terms) -->
+        <div class="card shadow-sm border mb-4">
+            <div class="card-header watheeq-card-head py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-bold fs-6"><i class="bi bi-sliders me-2"></i>{{ t('تصميم القالب الكامل (الشعار، النصوص، التموضع، التوقيع والشروط)') }}</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-light py-0 px-2" onclick="setHeaderColorPreset('#555555')">{{ t('رمادي رسمي #555555') }}</button>
+                    <button type="button" class="btn btn-sm btn-light py-0 px-2" onclick="setHeaderColorPreset('#1F2E4A')">{{ t('كحلي وثيق #1F2E4A') }}</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <!-- Layout & Logo -->
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">{{ t('نمط القالب (Layout)') }}</label>
+                        <select name="header_fields[layout_style]" class="form-select form-select-sm">
+                            <option value="dctech_corporate" {{ ($h['layout_style'] ?? 'dctech_corporate') !== 'classic' ? 'selected' : '' }}>{{ t('القالب المؤسسي (فاتورة / عرض سعر)') }}</option>
+                            <option value="classic" {{ ($h['layout_style'] ?? '') === 'classic' ? 'selected' : '' }}>{{ t('القالب الكلاسيكي القديم') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">{{ t('عنوان المستند المخصص (اختياري)') }}</label>
+                        <input type="text" name="header_fields[doc_title_override]" class="form-control form-control-sm" value="{{ $h['doc_title_override'] ?? '' }}" placeholder="{{ $docType === 'sales_quotation' ? t('عرض سعر / Quotation') : t('فاتورة مبيعات ضريبية') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">{{ t('موقع الشعار') }}</label>
+                        <select name="header_fields[logo_placement]" class="form-select form-select-sm">
+                            <option value="start" {{ ($h['logo_placement'] ?? 'start') === 'start' ? 'selected' : '' }}>{{ t('البداية (يمين/يسار)') }}</option>
+                            <option value="center" {{ ($h['logo_placement'] ?? '') === 'center' ? 'selected' : '' }}>{{ t('الوسط') }}</option>
+                            <option value="end" {{ ($h['logo_placement'] ?? '') === 'end' ? 'selected' : '' }}>{{ t('النهاية (معكوس)') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">{{ t('ارتفاع الشعار (px)') }}</label>
+                        <input type="number" name="header_fields[logo_height]" min="28" max="140" class="form-control form-control-sm" value="{{ $h['logo_height'] ?? 55 }}">
+                    </div>
+
+                    <!-- Logo Upload -->
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">{{ t('رفع شعار الشركة (PNG / JPG / WEBP — بحد أقصى 2MB)') }}</label>
+                        <input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.webp,image/*" class="form-control form-control-sm">
+                        <input type="hidden" name="header_fields[custom_logo_url]" value="{{ $h['custom_logo_url'] ?? '' }}">
+                        @if(!empty($h['custom_logo_url']))
+                            <div class="d-flex align-items-center gap-3 mt-2 p-2 border rounded bg-light">
+                                <img src="{{ $h['custom_logo_url'] }}" alt="Logo" style="height: 40px; max-width: 140px; object-fit: contain;">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="remove_logo" id="removeLogo" value="1">
+                                    <label class="form-check-label small text-danger fw-bold" for="removeLogo">{{ t('حذف الشعار الحالي') }}</label>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Signature / Stamp Upload -->
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">{{ t('رفع صورة التوقيع / الختم (اختياري — يستخدم الشعار إن تُرك فارغاً)') }}</label>
+                        <input type="file" name="signature_file" accept=".png,.jpg,.jpeg,.webp,image/*" class="form-control form-control-sm">
+                        <input type="hidden" name="footer_fields[signature_image_url]" value="{{ $f['signature_image_url'] ?? '' }}">
+                        @if(!empty($f['signature_image_url']))
+                            <div class="d-flex align-items-center gap-3 mt-2 p-2 border rounded bg-light">
+                                <img src="{{ $f['signature_image_url'] }}" alt="Signature" style="height: 36px; max-width: 140px; object-fit: contain;">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="remove_signature" id="removeSig" value="1">
+                                    <label class="form-check-label small text-danger fw-bold" for="removeSig">{{ t('حذف صورة التوقيع') }}</label>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="col-12"><hr class="my-1"></div>
+
+                    <!-- Our Info & Customer Info Boxes -->
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input type="hidden" name="header_fields[show_our_info]" value="0">
+                            <input class="form-check-input" type="checkbox" name="header_fields[show_our_info]" id="h_show_our" value="1" {{ (!isset($h['show_our_info']) || !empty($h['show_our_info'])) ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="h_show_our">{{ t('إظهار صندوق بياناتنا (Our Info)') }}</label>
+                        </div>
+                        <input type="text" name="header_fields[our_info_heading]" class="form-control form-control-sm mt-1" value="{{ $h['our_info_heading'] ?? '' }}" placeholder="{{ t('عنوان الصندوق (مثال: بياناتنا)') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check">
+                            <input type="hidden" name="header_fields[show_customer_info]" value="0">
+                            <input class="form-check-input" type="checkbox" name="header_fields[show_customer_info]" id="h_show_cust" value="1" {{ (!isset($h['show_customer_info']) || !empty($h['show_customer_info'])) ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="h_show_cust">{{ t('إظهار صندوق بيانات العميل (Customer)') }}</label>
+                        </div>
+                        <input type="text" name="header_fields[customer_info_heading]" class="form-control form-control-sm mt-1" value="{{ $h['customer_info_heading'] ?? '' }}" placeholder="{{ t('عنوان الصندوق (مثال: العميل)') }}">
+                    </div>
+                    <div class="col-md-4 d-flex flex-column justify-content-center gap-1">
+                        <div class="form-check">
+                            <input type="hidden" name="header_fields[swap_info_boxes]" value="0">
+                            <input class="form-check-input" type="checkbox" name="header_fields[swap_info_boxes]" id="h_swap_info" value="1" {{ !empty($h['swap_info_boxes']) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="h_swap_info">{{ t('تبديل موقع الصندوقين (العميل أولاً)') }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="hidden" name="header_fields[due_date]" value="0">
+                            <input class="form-check-input" type="checkbox" name="header_fields[due_date]" id="h_due_date" value="1" {{ (!isset($h['due_date']) || !empty($h['due_date'])) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="h_due_date">{{ t('إظهار تاريخ الاستحقاق / الصلاحية') }}</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary">{{ t('اسم الشركة المخصص (اختياري)') }}</label>
+                        <input type="text" name="header_fields[company_name_override]" class="form-control form-control-sm" value="{{ $h['company_name_override'] ?? '' }}" placeholder="{{ $tenant->name ?? '' }}">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small text-secondary">{{ t('وصف / نشاط الشركة أسفل الاسم أو الشعار (اختياري)') }}</label>
+                        <input type="text" name="header_fields[company_description]" class="form-control form-control-sm" value="{{ $h['company_description'] ?? '' }}" placeholder="{{ t('مثال: لتقنية المعلومات والتجارة والخدمات') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary">{{ t('العنوان المخصص (الشارع، المبنى، المدينة)') }}</label>
+                        <input type="text" name="header_fields[company_address_override]" class="form-control form-control-sm" value="{{ $h['company_address_override'] ?? '' }}" placeholder="{{ $tenant->address ?? '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('هاتف الشركة') }}</label>
+                        <input type="text" name="header_fields[company_phone_override]" class="form-control form-control-sm" value="{{ $h['company_phone_override'] ?? '' }}" placeholder="{{ $tenant->phone ?? '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('البريد الإلكتروني') }}</label>
+                        <input type="text" name="header_fields[company_email_override]" class="form-control form-control-sm" value="{{ $h['company_email_override'] ?? '' }}" placeholder="{{ $tenant->email ?? '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('الرقم الضريبي') }}</label>
+                        <input type="text" name="header_fields[company_tax_override]" class="form-control form-control-sm" value="{{ $h['company_tax_override'] ?? '' }}" placeholder="{{ $tenant->tax_number ?? '' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('السجل التجاري') }}</label>
+                        <input type="text" name="header_fields[company_cr_override]" class="form-control form-control-sm" value="{{ $h['company_cr_override'] ?? '' }}" placeholder="{{ $tenant->commercial_record ?? '' }}">
+                    </div>
+
+                    <div class="col-12"><hr class="my-1"></div>
+
+                    <!-- Column Labels & Product Image Toggle -->
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان عمود #') }}</label>
+                        <input type="text" name="content_fields[label_row_no]" class="form-control form-control-sm" value="{{ $c['label_row_no'] ?? '' }}" placeholder="#">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان عمود الصورة') }}</label>
+                        <input type="text" name="content_fields[label_image]" class="form-control form-control-sm" value="{{ $c['label_image'] ?? '' }}" placeholder="{{ t('الصورة') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان الوصف') }}</label>
+                        <input type="text" name="content_fields[label_item_name]" class="form-control form-control-sm" value="{{ $c['label_item_name'] ?? '' }}" placeholder="{{ t('الوصف / البيان') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان السعر') }}</label>
+                        <input type="text" name="content_fields[label_price]" class="form-control form-control-sm" value="{{ $c['label_price'] ?? '' }}" placeholder="{{ t('السعر') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان الكمية') }}</label>
+                        <input type="text" name="content_fields[label_qty]" class="form-control form-control-sm" value="{{ $c['label_qty'] ?? '' }}" placeholder="{{ t('الكمية') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">{{ t('عنوان المجموع') }}</label>
+                        <input type="text" name="content_fields[label_subtotal]" class="form-control form-control-sm" value="{{ $c['label_subtotal'] ?? '' }}" placeholder="{{ t('المجموع') }}">
+                    </div>
+
+                    <div class="col-12"><hr class="my-1"></div>
+
+                    <!-- Summary, Status & Signature Box Placement -->
+                    <div class="col-md-3">
+                        <div class="form-check">
+                            <input type="hidden" name="footer_fields[show_status_box]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[show_status_box]" id="f_show_status" value="1" {{ (!isset($f['show_status_box']) || !empty($f['show_status_box'])) ? 'checked' : '' }}>
+                            <label class="form-check-label small fw-bold" for="f_show_status">{{ t('إظهار صندوق الحالة والمدفوع') }}</label>
+                        </div>
+                        <div class="form-check mt-1">
+                            <input type="hidden" name="footer_fields[show_summary_box]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[show_summary_box]" id="f_show_summary" value="1" {{ (!isset($f['show_summary_box']) || !empty($f['show_summary_box'])) ? 'checked' : '' }}>
+                            <label class="form-check-label small fw-bold" for="f_show_summary">{{ t('إظهار جدول الملخص والضريبة') }}</label>
+                        </div>
+                        <div class="form-check mt-1">
+                            <input type="hidden" name="footer_fields[swap_summary_status]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[swap_summary_status]" id="f_swap_summary" value="1" {{ !empty($f['swap_summary_status']) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="f_swap_summary">{{ t('تبديل موقع الملخص والحالة') }}</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold">{{ t('تسمية صندوق التوقيع') }}</label>
+                        <input type="text" name="footer_fields[signature_label]" class="form-control form-control-sm" value="{{ $f['signature_label'] ?? '' }}" placeholder="{{ t('الشخص المفوض / Authorized person') }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">{{ t('موقع التوقيع') }}</label>
+                        <select name="footer_fields[signature_position]" class="form-select form-select-sm">
+                            <option value="end" {{ ($f['signature_position'] ?? 'end') === 'end' ? 'selected' : '' }}>{{ t('النهاية') }}</option>
+                            <option value="center" {{ ($f['signature_position'] ?? '') === 'center' ? 'selected' : '' }}>{{ t('الوسط') }}</option>
+                            <option value="start" {{ ($f['signature_position'] ?? '') === 'start' ? 'selected' : '' }}>{{ t('البداية') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-bold">{{ t('لون إطار التوقيع') }}</label>
+                        <input type="color" name="footer_fields[signature_border_color]" class="form-control form-control-color form-control-sm w-100" value="{{ \App\Services\Platform\PrintTemplateService::sanitizeHexColor($f['signature_border_color'] ?? '#486FF0', '#486FF0') }}">
+                    </div>
+                    <div class="col-md-2 d-flex flex-column justify-content-center">
+                        <div class="form-check">
+                            <input type="hidden" name="footer_fields[signature_use_logo]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[signature_use_logo]" id="f_sig_logo" value="1" {{ (!isset($f['signature_use_logo']) || !empty($f['signature_use_logo'])) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="f_sig_logo">{{ t('استخدام الشعار في صندوق التوقيع') }}</label>
+                        </div>
+                        <div class="form-check mt-1">
+                            <input type="hidden" name="footer_fields[show_page_stamp]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[show_page_stamp]" id="f_page_stamp" value="1" {{ (!isset($f['show_page_stamp']) || !empty($f['show_page_stamp'])) ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="f_page_stamp">{{ t('إظهار 1/1 #رقم المستند') }}</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12"><hr class="my-1"></div>
+
+                    <!-- Terms & Conditions (Payment Terms + Warranty Terms) -->
+                    <div class="col-12">
+                        <div class="form-check mb-2">
+                            <input type="hidden" name="footer_fields[show_terms]" value="0">
+                            <input class="form-check-input" type="checkbox" name="footer_fields[show_terms]" id="f_show_terms" value="1" {{ (!isset($f['show_terms']) || !empty($f['show_terms'])) ? 'checked' : '' }}>
+                            <label class="form-check-label fw-bold" for="f_show_terms">{{ t('إظهار قسم الشروط والأحكام (شروط الدفع والضمان)') }}</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary">{{ t('عنوان قسم الشروط') }}</label>
+                        <input type="text" name="footer_fields[terms_heading]" class="form-control form-control-sm" value="{{ $f['terms_heading'] ?? '' }}" placeholder="{{ t('الشروط والأحكام:') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary">{{ t('عنوان شروط الدفع') }}</label>
+                        <input type="text" name="footer_fields[payment_terms_heading]" class="form-control form-control-sm" value="{{ $f['payment_terms_heading'] ?? '' }}" placeholder="{{ t('شروط الدفع:') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary">{{ t('عنوان شروط الضمان') }}</label>
+                        <input type="text" name="footer_fields[warranty_terms_heading]" class="form-control form-control-sm" value="{{ $f['warranty_terms_heading'] ?? '' }}" placeholder="{{ t('شروط الضمان:') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary">{{ t('بنود شروط الدفع (كل سطر = بند مرقّم)') }}</label>
+                        <textarea name="footer_fields[payment_terms_text]" class="form-control form-control-sm" rows="3" placeholder="{{ t('مثال: تستحق الفاتورة خلال 5 أيام من تاريخ الإصدار.') }}">{{ $f['payment_terms_text'] ?? '' }}</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary">{{ t('بنود شروط الضمان (كل سطر = بند مرقّم)') }}</label>
+                        <textarea name="footer_fields[warranty_terms_text]" class="form-control form-control-sm" rows="3" placeholder="{{ t('مثال: يشمل المنتج ضمان 12 شهراً ضد عيوب التصنيع.') }}">{{ $f['warranty_terms_text'] ?? '' }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small text-secondary">{{ t('نص تذييل مخصص أسفل الصفحة (اختياري)') }}</label>
+                        <input type="text" name="footer_fields[footer_custom_text]" class="form-control form-control-sm" value="{{ $f['footer_custom_text'] ?? '' }}" placeholder="{{ t('شكراً لتعاملكم معنا') }}">
                     </div>
                 </div>
             </div>
@@ -164,6 +409,7 @@
             <div class="card-body">
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-2">
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[row_number]" id="c_row" value="1" {{ !empty($c['row_number']) ? 'checked' : '' }}><label class="form-check-label" for="c_row">{{ t('# (الترقيم)') }}</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[show_image]" id="c_img" value="1" {{ !empty($c['show_image']) ? 'checked' : '' }}><label class="form-check-label fw-bold" style="color: #1F2E4A;" for="c_img">{{ t('صورة المنتج') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[item_no]" id="c_ino" value="1" {{ !empty($c['item_no']) ? 'checked' : '' }}><label class="form-check-label" for="c_ino">{{ t('الرقم') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[item_name]" id="c_name" value="1" {{ !empty($c['item_name']) ? 'checked' : '' }}><label class="form-check-label" for="c_name">{{ t('الاسم') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[unit]" id="c_unit" value="1" {{ !empty($c['unit']) ? 'checked' : '' }}><label class="form-check-label" for="c_unit">{{ t('الوحدة') }}</label></div></div>
@@ -266,6 +512,13 @@ document.getElementById('headerColor')?.addEventListener('input', function() {
         hexEl.textContent = this.value;
     }
 });
+
+function setHeaderColorPreset(hex) {
+    const input = document.getElementById('headerColor');
+    const hexEl = document.getElementById('headerColorHex');
+    if (input) input.value = hex;
+    if (hexEl) hexEl.textContent = hex;
+}
 
 function changeDocType(type) {
     window.location.href = "{{ route('erp.settings.print_options') }}?type=" + encodeURIComponent(type);
