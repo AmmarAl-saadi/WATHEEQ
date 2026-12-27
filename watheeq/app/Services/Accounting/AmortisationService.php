@@ -19,7 +19,17 @@ class AmortisationService
      */
     public function createSchedule(int $tenantId, array $data): int
     {
-        return DB::transaction(function () use ($tenantId, $data): int {
+        $accountId = (int) $data['account_id'];
+        $offsetAccountId = (int) $data['offset_account_id'];
+        $validAccounts = DB::table('accounts')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', [$accountId, $offsetAccountId])
+            ->count();
+        if ($validAccounts !== 2) {
+            throw new AccountingException('Supplied accounts must belong to the active tenant.');
+        }
+
+        return DB::transaction(function () use ($tenantId, $data, $accountId, $offsetAccountId): int {
             $totalFils = Money::toFils($data['total_amount']);
             $periods = max(1, (int) $data['periods']);
             $start = Carbon::parse($data['start_date']);
@@ -31,8 +41,8 @@ class AmortisationService
                 'name' => $data['name'],
                 'source_document_type' => $data['source_document_type'] ?? null,
                 'source_document_id' => $data['source_document_id'] ?? null,
-                'account_id' => (int) $data['account_id'],
-                'offset_account_id' => (int) $data['offset_account_id'],
+                'account_id' => $accountId,
+                'offset_account_id' => $offsetAccountId,
                 'total_amount' => Money::fromFils($totalFils),
                 'start_date' => $start->toDateString(),
                 'end_date' => $end->toDateString(),
@@ -123,10 +133,14 @@ class AmortisationService
     /**
      * Re-spread remaining unposted balance across $newPeriods from $fromPeriodKey forward.
      */
-    public function respreadRemaining(int $scheduleId, int $newPeriods): void
+    public function respreadRemaining(int $scheduleId, int $newPeriods, ?int $tenantId = null): void
     {
-        DB::transaction(function () use ($scheduleId, $newPeriods): void {
-            $schedule = DB::table('amortisation_schedules')->where('id', $scheduleId)->firstOrFail();
+        DB::transaction(function () use ($scheduleId, $newPeriods, $tenantId): void {
+            $scheduleQuery = DB::table('amortisation_schedules')->where('id', $scheduleId);
+            if ($tenantId !== null) {
+                $scheduleQuery->where('tenant_id', $tenantId);
+            }
+            $schedule = $scheduleQuery->firstOrFail();
             $postedFils = Money::toFils(
                 DB::table('amortisation_rows')->where('schedule_id', $scheduleId)->where('status', 'posted')->sum('amount')
             );
@@ -151,12 +165,24 @@ class AmortisationService
     /**
      * Early termination: post residual balance once and mark schedule terminated.
      */
-    public function terminate(int $scheduleId, string $date, string $reason): int
+    public function terminate(int $scheduleId, string $date, string $reason, ?int $tenantId = null): int
     {
-        return DB::transaction(function () use ($scheduleId, $date, $reason): int {
-            $schedule = DB::table('amortisation_schedules')->where('id', $scheduleId)->firstOrFail();
+        return DB::transaction(function () use ($scheduleId, $date, $reason, $tenantId): int {
+            $scheduleQuery = DB::table('amortisation_schedules')->where('id', $scheduleId);
+            if ($tenantId !== null) {
+                $scheduleQuery->where('tenant_id', $tenantId);
+            }
+            $schedule = $scheduleQuery->firstOrFail();
             if ($schedule->status === 'terminated') {
                 throw new AccountingException('Schedule is already terminated.');
+            }
+
+            $validAccounts = DB::table('accounts')
+                ->where('tenant_id', (int) $schedule->tenant_id)
+                ->whereIn('id', [(int) $schedule->account_id, (int) $schedule->offset_account_id])
+                ->count();
+            if ($validAccounts !== 2) {
+                throw new AccountingException('Schedule accounts do not belong to the schedule tenant.');
             }
 
             $pendingFils = Money::toFils(

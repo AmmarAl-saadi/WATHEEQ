@@ -28,12 +28,25 @@ class ConsolidationService
      * that holds that company's books, so consolidation never compares a
      * tenant id against a company id.
      */
-    public function addMember(int $groupId, int $companyId, float $ownershipPct = 100.0, string $method = 'full', ?int $tenantId = null): int
-    {
+    public function addMember(
+        int $groupId,
+        int $companyId,
+        float $ownershipPct = 100.0,
+        string $method = 'full',
+        ?int $tenantId = null,
+        bool $allowCrossTenant = false
+    ): int {
+        $group = DB::table('consolidation_groups')->where('id', $groupId)->firstOrFail();
+        $resolvedTenantId = $tenantId ?? (int) $group->tenant_id;
+
+        if (! $allowCrossTenant && $resolvedTenantId !== (int) $group->tenant_id) {
+            throw new AccountingException('Cross-tenant consolidation member is not allowed without platform admin ownership authorization.');
+        }
+
         return DB::table('consolidation_members')->insertGetId([
             'group_id' => $groupId,
             'company_id' => $companyId,
-            'tenant_id' => $tenantId,
+            'tenant_id' => $resolvedTenantId,
             'ownership_pct' => $ownershipPct,
             'method' => $method,
             'created_at' => now(),
@@ -45,10 +58,21 @@ class ConsolidationService
      * Run consolidation for a period, applying rates, then eliminate matched
      * intercompany balances and record whatever could not be matched.
      */
-    public function runConsolidation(int $groupId, string $periodKey, array $rates = [], array $eliminations = [], ?int $userId = null): int
-    {
-        return DB::transaction(function () use ($groupId, $periodKey, $rates, $eliminations, $userId): int {
-            $group = DB::table('consolidation_groups')->where('id', $groupId)->firstOrFail();
+    public function runConsolidation(
+        int $groupId,
+        string $periodKey,
+        array $rates = [],
+        array $eliminations = [],
+        ?int $userId = null,
+        ?int $tenantId = null,
+        bool $enforceSameTenant = false
+    ): int {
+        return DB::transaction(function () use ($groupId, $periodKey, $rates, $eliminations, $userId, $tenantId, $enforceSameTenant): int {
+            $groupQuery = DB::table('consolidation_groups')->where('id', $groupId);
+            if ($tenantId !== null) {
+                $groupQuery->where('tenant_id', $tenantId);
+            }
+            $group = $groupQuery->firstOrFail();
 
             // Supersede any prior run for the same group + period
             DB::table('consolidation_runs')
@@ -75,6 +99,9 @@ class ConsolidationService
             foreach ($members as $member) {
                 $rate = (float) ($rates[$member->company_id]['closing'] ?? 1.0);
                 $memberTenant = (int) ($member->tenant_id ?? $group->tenant_id);
+                if ($enforceSameTenant && $memberTenant !== (int) $group->tenant_id) {
+                    throw new AccountingException('Cross-tenant consolidation member blocked.');
+                }
                 $rows = DB::table('journal_entry_lines as l')
                     ->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
                     ->join('accounts as a', 'a.id', '=', 'l.account_id')
@@ -174,8 +201,19 @@ class ConsolidationService
         });
     }
 
-    public function approve(int $runId, int $userId): void
+    public function approve(int $runId, int $userId, ?int $tenantId = null): void
     {
+        if ($tenantId !== null) {
+            $ownsRun = DB::table('consolidation_runs as r')
+                ->join('consolidation_groups as g', 'g.id', '=', 'r.group_id')
+                ->where('r.id', $runId)
+                ->where('g.tenant_id', $tenantId)
+                ->exists();
+            if (! $ownsRun) {
+                throw new AccountingException('Consolidation run does not belong to this tenant.');
+            }
+        }
+
         DB::table('consolidation_runs')->where('id', $runId)->update([
             'status' => 'approved',
             'approved_by' => $userId,
@@ -183,8 +221,19 @@ class ConsolidationService
         ]);
     }
 
-    public function getTrialBalance(int $runId): array
+    public function getTrialBalance(int $runId, ?int $tenantId = null): array
     {
+        if ($tenantId !== null) {
+            $ownsRun = DB::table('consolidation_runs as r')
+                ->join('consolidation_groups as g', 'g.id', '=', 'r.group_id')
+                ->where('r.id', $runId)
+                ->where('g.tenant_id', $tenantId)
+                ->exists();
+            if (! $ownsRun) {
+                return [];
+            }
+        }
+
         return DB::table('consolidation_run_lines')
             ->where('run_id', $runId)
             ->groupBy('group_account_code', 'group_account_name', 'account_type')
@@ -204,9 +253,22 @@ class ConsolidationService
     /**
      * Consolidated statement totals, net of eliminations.
      */
-    public function getStatement(int $runId): array
+    public function getStatement(int $runId, ?int $tenantId = null): array
     {
         $totals = ['asset' => 0.0, 'liability' => 0.0, 'equity' => 0.0, 'revenue' => 0.0, 'expense' => 0.0];
+        if ($tenantId !== null) {
+            $ownsRun = DB::table('consolidation_runs as r')
+                ->join('consolidation_groups as g', 'g.id', '=', 'r.group_id')
+                ->where('r.id', $runId)
+                ->where('g.tenant_id', $tenantId)
+                ->exists();
+            if (! $ownsRun) {
+                $totals['profit'] = 0.0;
+                $totals['equity_total'] = 0.0;
+
+                return $totals;
+            }
+        }
         $rows = DB::table('consolidation_run_lines')
             ->where('run_id', $runId)
             ->groupBy('account_type')

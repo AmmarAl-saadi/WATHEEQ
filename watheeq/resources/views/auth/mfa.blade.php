@@ -5,8 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t('التحقق الثنائي (MFA) |') }} {{ $tenant->system_name ?? t('وثيق') }}</title>
+    <link rel="stylesheet" href="/css/fonts.css">
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; }
+        body { font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; margin: 0; padding: 16px; }
         .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 34px; width: 100%; max-width: 430px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
         h1 { margin: 0 0 8px; font-size: 1.35rem; text-align: center; }
         p { color: #94a3b8; font-size: 0.88rem; text-align: center; margin-bottom: 20px; line-height: 1.5; }

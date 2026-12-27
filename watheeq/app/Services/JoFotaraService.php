@@ -2,12 +2,140 @@
 
 namespace App\Services;
 
+use App\Services\Security\TotpService;
+use App\Support\ErrorSanitizer;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class JoFotaraService
 {
+    public const DEFAULT_ENDPOINT = 'https://backend.jofotara.gov.jo/core/invoices/';
+
+    /**
+     * Validate that a JoFotara endpoint URL uses HTTPS and targets an official
+     * ISTD JoFotara host (*.jofotara.gov.jo) or an explicitly configured env allowlist.
+     */
+    public static function isAllowedEndpoint(string $url): bool
+    {
+        $parts = parse_url(trim($url));
+        if (! is_array($parts)) {
+            return false;
+        }
+        if (strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
+            return false;
+        }
+        if (! empty($parts['user']) || ! empty($parts['pass'])) {
+            return false;
+        }
+
+        $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+        if ($host === '') {
+            return false;
+        }
+
+        if ($host === 'jofotara.gov.jo' || str_ends_with($host, '.jofotara.gov.jo')) {
+            return true;
+        }
+
+        $extraHosts = (string) env('JOFOTARA_ALLOWED_HOSTS', '');
+        if ($extraHosts !== '') {
+            foreach (array_filter(array_map('trim', explode(',', strtolower($extraHosts)))) as $allowed) {
+                if ($allowed === $host) {
+                    return true;
+                }
+                if (str_starts_with($allowed, '*.') && str_ends_with($host, substr($allowed, 1)) && strlen($host) > strlen($allowed) - 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Encrypt JoFotara API secret for storage at rest (idempotent if already encrypted).
+     */
+    public static function encryptSecret(?string $plain): ?string
+    {
+        $val = trim((string) $plain);
+        if ($val === '') {
+            return null;
+        }
+
+        try {
+            Crypt::decryptString($val);
+
+            return $val;
+        } catch (\Throwable) {
+            return Crypt::encryptString($val);
+        }
+    }
+
+    /**
+     * Decrypt stored JoFotara API secret with graceful plaintext fallback for legacy rows.
+     */
+    public static function decryptSecret(?string $stored): string
+    {
+        $val = trim((string) $stored);
+        if ($val === '') {
+            return '';
+        }
+
+        try {
+            return Crypt::decryptString($val);
+        } catch (\Throwable) {
+            return $val;
+        }
+    }
+
+    /**
+     * Normalize a live EINV_QR raw Base64 TLV string (or existing data URI) into a renderable SVG data URI.
+     */
+    public function normalizeQrDataUri(string $qrPayload): string
+    {
+        $trimmed = trim($qrPayload);
+        if ($trimmed === '') {
+            return '';
+        }
+        if (str_starts_with($trimmed, 'data:image/')) {
+            return $trimmed;
+        }
+
+        $svg = TotpService::renderQrSvg($trimmed, 200);
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
+    /**
+     * Build standard Base64 TLV payload with 3-decimal JOD precision for JoFotara/ISTD QR codes.
+     */
+    public function buildTlvBase64($tenant, $invoice, string $uuid): string
+    {
+        $sellerName = (string) ($tenant->name ?? 'وثيق لإدارة الأعمال');
+        $sellerTaxNo = (string) ($tenant->tax_number ?? '1004829103');
+        $dateIso = date('Y-m-d\TH:i:s', strtotime((string) ($invoice->created_at ?? now())));
+        $total = number_format((float) ($invoice->grand_total ?? 0), 3, '.', '');
+        $tax = number_format((float) ($invoice->tax_total ?? 0), 3, '.', '');
+
+        $fields = [
+            1 => $sellerName,
+            2 => $sellerTaxNo,
+            3 => $dateIso,
+            4 => $total,
+            5 => $tax,
+            6 => $uuid,
+        ];
+
+        $tlv = '';
+        foreach ($fields as $tag => $value) {
+            $bytes = substr((string) $value, 0, 255);
+            $tlv .= chr($tag) . chr(strlen($bytes)) . $bytes;
+        }
+
+        return base64_encode($tlv);
+    }
     /**
      * Submit an invoice to the Jordanian National E-Invoicing System (JoFotara / ISTD)
      *
@@ -49,12 +177,12 @@ class JoFotaraService
         $xmlContent = $this->buildUbl21Xml($invoice, $tenant, $items, $uuid);
         $base64Xml = base64_encode($xmlContent);
 
-        $clientId = $tenant->jofotara_client_id ?? null;
-        $secretKey = $tenant->jofotara_secret_key ?? null;
+        $clientId = trim((string) ($tenant->jofotara_client_id ?? ''));
+        $secretKey = self::decryptSecret($tenant->jofotara_secret_key ?? null);
         $env = $tenant->jofotara_environment ?? 'sandbox';
 
         // Check if actual credentials are provided
-        if (!empty($clientId) && !empty($secretKey)) {
+        if ($clientId !== '' && $secretKey !== '') {
             try {
                 $endpoint = $this->resolveEndpoint($tenant);
 
@@ -63,7 +191,7 @@ class JoFotaraService
                     'Secret-Key' => $secretKey,
                     'Content-Type' => 'application/json',
                     'Accept' => 'application/json',
-                ])->timeout(10)->post($endpoint, [
+                ])->withoutRedirecting()->timeout(10)->post($endpoint, [
                     'invoice' => $base64Xml
                 ]);
 
@@ -71,7 +199,10 @@ class JoFotaraService
                     $resData = $response->json();
                     $einvStatus = $resData['EINV_STATUS'] ?? 'SUBMITTED';
                     $einvUuid = $resData['EINV_INV_UUID'] ?? $uuid;
-                    $qrCode = $resData['EINV_QR'] ?? $this->generateQrDataUri($tenant, $invoice, $uuid);
+                    $rawQr = trim((string) ($resData['EINV_QR'] ?? ''));
+                    $qrCode = $rawQr !== ''
+                        ? $this->normalizeQrDataUri($rawQr)
+                        : $this->generateQrDataUri($tenant, $invoice, $einvUuid);
 
                     DB::table('invoices')->where('id', $invoiceId)->update([
                         'jofotara_uuid' => $einvUuid,
@@ -91,7 +222,11 @@ class JoFotaraService
                         'mode' => 'live_istd'
                     ];
                 } else {
-                    $errorMessage = t('فشل الربط مع خادم الفوترة الوطني: :error', ['error' => $response->body()]);
+                    $resJson = $response->json();
+                    $safeDetail = is_array($resJson) && ! empty($resJson['EINV_MESSAGE'])
+                        ? mb_substr(strip_tags((string) $resJson['EINV_MESSAGE']), 0, 200)
+                        : ('HTTP ' . $response->status());
+                    $errorMessage = t('فشل الربط مع خادم الفوترة الوطني: :error', ['error' => $safeDetail]);
                     DB::table('invoices')->where('id', $invoiceId)->update([
                         'jofotara_status' => 'REJECTED',
                         'jofotara_message' => $errorMessage,
@@ -105,9 +240,11 @@ class JoFotaraService
                         'mode' => 'live_istd'
                     ];
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 // If live credentials are provided and network fails, DO NOT report simulation success
-                $connError = t('تعذر الاتصال ببوابة الفوترة الوطنية (انقطاع الاتصال أو خادم الضريبة لا يستجيب): :error', ['error' => $e->getMessage()]);
+                $connError = t('تعذر الاتصال ببوابة الفوترة الوطنية (انقطاع الاتصال أو خادم الضريبة لا يستجيب): :error', [
+                    'error' => ErrorSanitizer::message($e, 'jofotara.submit'),
+                ]);
                 DB::table('invoices')->where('id', $invoiceId)->update([
                     'jofotara_status' => 'CONNECTION_FAILED',
                     'jofotara_message' => $connError,
@@ -151,14 +288,11 @@ class JoFotaraService
     public function resolveEndpoint(object $tenant): string
     {
         $custom = trim((string) ($tenant->jofotara_endpoint ?? ''));
-        if ($custom !== '' && str_starts_with(strtolower($custom), 'https://')) {
+        if ($custom !== '' && self::isAllowedEndpoint($custom)) {
             return $custom;
         }
 
-        $env = (string) ($tenant->jofotara_environment ?? 'sandbox');
-        return $env === 'production'
-            ? 'https://backend.jofotara.gov.jo/core/invoices/'
-            : 'https://backend.jofotara.gov.jo/core/invoices/';
+        return self::DEFAULT_ENDPOINT;
     }
 
     /**
@@ -170,7 +304,7 @@ class JoFotaraService
     {
         $endpoint = $this->resolveEndpoint($tenant);
         $clientId = trim((string) ($tenant->jofotara_client_id ?? ''));
-        $secretKey = trim((string) ($tenant->jofotara_secret_key ?? ''));
+        $secretKey = self::decryptSecret($tenant->jofotara_secret_key ?? null);
 
         if ($clientId === '' || $secretKey === '') {
             return [
@@ -187,7 +321,7 @@ class JoFotaraService
                 'Secret-Key' => $secretKey,
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
-            ])->timeout(8)->post($endpoint, ['invoice' => '']);
+            ])->withoutRedirecting()->timeout(8)->post($endpoint, ['invoice' => '']);
 
             $code = $response->status();
             if ($code === 401 || $code === 403) {
@@ -219,7 +353,9 @@ class JoFotaraService
                 'success' => false,
                 'status' => 'UNREACHABLE',
                 'endpoint' => $endpoint,
-                'message' => t('تعذر الوصول إلى خادم JoFotara: :error', ['error' => $e->getMessage()]),
+                'message' => t('تعذر الوصول إلى خادم JoFotara: :error', [
+                    'error' => ErrorSanitizer::message($e, 'jofotara.test_connection'),
+                ]),
             ];
         }
     }
@@ -244,10 +380,10 @@ class JoFotaraService
         }
 
         $tenant = DB::table('tenants')->where('id', $invoice->tenant_id)->first();
-        $clientId = $tenant->jofotara_client_id ?? null;
-        $secretKey = $tenant->jofotara_secret_key ?? null;
+        $clientId = trim((string) ($tenant->jofotara_client_id ?? ''));
+        $secretKey = self::decryptSecret($tenant->jofotara_secret_key ?? null);
 
-        if (empty($clientId) || empty($secretKey)) {
+        if ($clientId === '' || $secretKey === '') {
             // Nothing was ever transmitted in simulation mode: report the state
             // the invoice holds so the screen never invents an ISTD answer.
             return [
@@ -273,13 +409,16 @@ class JoFotaraService
                 'Client-Id' => $clientId,
                 'Secret-Key' => $secretKey,
                 'Accept' => 'application/json',
-            ])->timeout(10)->get($base . '/' . $invoice->jofotara_uuid);
+            ])->withoutRedirecting()->timeout(10)->get($base . '/' . rawurlencode((string) $invoice->jofotara_uuid));
 
             if ($response->successful()) {
                 $data = $response->json();
                 $status = $data['EINV_STATUS'] ?? 'SUBMITTED';
                 $uuid = $data['EINV_INV_UUID'] ?? $invoice->jofotara_uuid;
-                $qr = $data['EINV_QR'] ?? $invoice->jofotara_qr;
+                $rawQr = trim((string) ($data['EINV_QR'] ?? ''));
+                $qr = $rawQr !== ''
+                    ? $this->normalizeQrDataUri($rawQr)
+                    : $invoice->jofotara_qr;
 
                 DB::table('invoices')->where('id', $invoiceId)->update([
                     'jofotara_uuid' => $uuid,
@@ -317,7 +456,9 @@ class JoFotaraService
             return [
                 'success' => false,
                 'outcome' => 'unknown',
-                'message' => t('تعذر الوصول إلى بوابة الفوترة لمطابقة الفاتورة: :error', ['error' => $e->getMessage()]),
+                'message' => t('تعذر الوصول إلى بوابة الفوترة لمطابقة الفاتورة: :error', [
+                    'error' => ErrorSanitizer::message($e, 'jofotara.reconcile'),
+                ]),
             ];
         }
     }
@@ -480,27 +621,12 @@ class JoFotaraService
     }
 
     /**
-     * Generate Jordanian Sanad / JoFotara compliant QR Code Data URI
+     * Generate Jordanian Sanad / JoFotara compliant Base64 TLV QR Code Data URI (3-decimal precision)
      */
     public function generateQrDataUri($tenant, $invoice, string $uuid): string
     {
-        // QR Data payload containing Jordanian mandatory fields:
-        // 1. Seller Name
-        // 2. Seller Tax Registration Number (TIN)
-        // 3. Invoice Date & Time
-        // 4. Invoice Total Amount
-        // 5. Total Tax Amount
-        // 6. JoFotara Clearance UUID
-        $sellerName = $tenant->name ?? 'وثيق لإدارة الأعمال';
-        $sellerTaxNo = $tenant->tax_number ?? '1004829103';
-        $dateIso = date('Y-m-d\TH:i:s', strtotime($invoice->created_at ?? now()));
-        $total = number_format((float)$invoice->grand_total, 2);
-        $tax = number_format((float)$invoice->tax_total, 2);
+        $tlvBase64 = $this->buildTlvBase64($tenant, $invoice, $uuid);
 
-        $qrRawText = "ISTD-JO|Seller:{$sellerName}|TIN:{$sellerTaxNo}|Date:{$dateIso}|Total:{$total}|Tax:{$tax}|UUID:{$uuid}";
-
-        // Generate 100% offline, self-contained scannable ISO/IEC 18004 QR SVG Data URI (zero external API leak)
-        $svg = \App\Services\Security\TotpService::renderQrSvg($qrRawText, 200);
-        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+        return $this->normalizeQrDataUri($tlvBase64);
     }
 }

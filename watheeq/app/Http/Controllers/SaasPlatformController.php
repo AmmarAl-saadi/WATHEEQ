@@ -435,14 +435,9 @@ class SaasPlatformController extends Controller
             DB::table('user_roles')->where('user_id', $userId)->delete();
         }
 
-        // If that was the last remaining user of a non-primary company, remove the empty company too.
+        // If that was the last remaining user of a non-primary company, remove the empty company safely too.
         if ($tenantId > 1 && DB::table('users')->where('tenant_id', $tenantId)->count() === 0) {
-            foreach (['accounts', 'system_preferences', 'branches', 'warehouses', 'cost_centers', 'fiscal_years', 'print_templates', 'contacts', 'products', 'invoices', 'journal_entries'] as $tbl) {
-                if (Schema::hasTable($tbl) && Schema::hasColumn($tbl, 'tenant_id')) {
-                    DB::table($tbl)->where('tenant_id', $tenantId)->delete();
-                }
-            }
-            DB::table('tenants')->where('id', $tenantId)->delete();
+            $this->purgeTenantData($tenantId);
         }
 
         AuditService::log('saas.user_deleted', 'user', $userId, null, ['email' => $user->email, 'name' => $user->name], null, $tenantId ?: 1);
@@ -463,22 +458,135 @@ class SaasPlatformController extends Controller
             return back()->with('error', t('الشركة غير موجودة.'));
         }
 
-        $userIds = DB::table('users')->where('tenant_id', $id)->pluck('id')->all();
-        if (!empty($userIds) && Schema::hasTable('user_roles')) {
-            DB::table('user_roles')->whereIn('user_id', $userIds)->delete();
-        }
-        DB::table('users')->where('tenant_id', $id)->delete();
-
-        foreach (['accounts', 'system_preferences', 'branches', 'warehouses', 'cost_centers', 'fiscal_years', 'print_templates', 'contacts', 'products', 'invoices', 'journal_entries'] as $tbl) {
-            if (Schema::hasTable($tbl) && Schema::hasColumn($tbl, 'tenant_id')) {
-                DB::table($tbl)->where('tenant_id', $id)->delete();
-            }
-        }
-        DB::table('tenants')->where('id', $id)->delete();
+        $this->purgeTenantData($id);
 
         AuditService::log('saas.tenant_deleted', 'tenant', $id, null, ['name' => $tenant->name], null, 1);
 
         return redirect()->route('erp.platform.approvals')->with('success', t('تم حذف شركة :name وجميع مستخدميها وبياناتها نهائياً.', ['name' => $tenant->name]));
+    }
+
+    /**
+     * Atomically and safely purge all data owned by a non-primary tenant across
+     * both MySQL and SQLite, preserving the append-only audit_logs table and
+     * handling posted-journal immutability triggers (`trg_je_no_delete` / `trg_jel_no_delete`)
+     * without dropping global triggers.
+     */
+    private function purgeTenantData(int $tenantId): void
+    {
+        if ($tenantId <= 1) {
+            return;
+        }
+
+        DB::transaction(function () use ($tenantId): void {
+            // 1. Transition ONLY this tenant's journal entries away from ('posted','reversed')
+            // so trg_jel_no_delete & trg_je_no_delete allow deletion on both MySQL & SQLite.
+            if (Schema::hasTable('journal_entries') && Schema::hasColumn('journal_entries', 'tenant_id') && Schema::hasColumn('journal_entries', 'status')) {
+                DB::table('journal_entries')
+                    ->where('tenant_id', $tenantId)
+                    ->update(['status' => 'purging']);
+            }
+
+            // 2. Delete multi-level consolidation children first
+            if (Schema::hasTable('consolidation_groups') && Schema::hasColumn('consolidation_groups', 'tenant_id')) {
+                $groupIds = DB::table('consolidation_groups')->where('tenant_id', $tenantId)->pluck('id')->all();
+                if (! empty($groupIds)) {
+                    if (Schema::hasTable('consolidation_runs')) {
+                        $runIds = DB::table('consolidation_runs')->whereIn('group_id', $groupIds)->pluck('id')->all();
+                        if (! empty($runIds) && Schema::hasTable('consolidation_run_lines')) {
+                            DB::table('consolidation_run_lines')->whereIn('run_id', $runIds)->delete();
+                        }
+                        DB::table('consolidation_runs')->whereIn('group_id', $groupIds)->delete();
+                    }
+                    foreach (['consolidation_members', 'consolidation_account_map'] as $cTbl) {
+                        if (Schema::hasTable($cTbl)) {
+                            DB::table($cTbl)->whereIn('group_id', $groupIds)->delete();
+                        }
+                    }
+                }
+            }
+
+            // 3. Delete direct child tables linked via parent FK (no tenant_id column of their own)
+            $childRelations = [
+                ['journal_entry_lines', 'journal_entries', 'journal_entry_id'],
+                ['invoice_items', 'invoices', 'invoice_id'],
+                ['voucher_cheques', 'vouchers', 'voucher_id'],
+                ['payroll_run_lines', 'payroll_runs', 'payroll_run_id'],
+                ['budget_lines', 'budgets', 'budget_id'],
+                ['amortisation_rows', 'amortisation_schedules', 'schedule_id'],
+                ['recurring_runs', 'recurring_templates', 'template_id'],
+                ['recurring_template_lines', 'recurring_templates', 'template_id'],
+                ['write_off_lines', 'write_offs', 'write_off_id'],
+                ['write_off_recoveries', 'write_offs', 'write_off_id'],
+                ['role_permissions', 'roles', 'role_id'],
+                ['user_roles', 'users', 'user_id'],
+                ['stock_transfer_items', 'stock_transfers', 'transfer_id'],
+                ['manufacturing_items', 'manufacturing_vouchers', 'voucher_id'],
+                ['quotation_items', 'quotations', 'quotation_id'],
+                ['sales_order_items', 'sales_orders', 'sales_order_id'],
+                ['purchase_order_items', 'purchase_orders', 'purchase_order_id'],
+                ['stocktake_items', 'stocktakes', 'stocktake_id'],
+                ['rfq_quotes', 'procurement_rfqs', 'rfq_id'],
+                ['bom_items', 'bom_headers', 'bom_id'],
+            ];
+
+            foreach ($childRelations as [$child, $parent, $fk]) {
+                if (Schema::hasTable($child) && Schema::hasTable($parent) && Schema::hasColumn($parent, 'tenant_id') && Schema::hasColumn($child, $fk)) {
+                    $parentIds = DB::table($parent)->where('tenant_id', $tenantId)->pluck('id')->all();
+                    if (! empty($parentIds)) {
+                        DB::table($child)->whereIn($fk, $parentIds)->delete();
+                    }
+                }
+            }
+
+            // 4. Discover ALL tables with a tenant_id column (excluding tenants, audit_logs, migrations)
+            $driver = DB::connection()->getDriverName();
+            $allTables = [];
+            if ($driver === 'sqlite') {
+                $rows = DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+                foreach ($rows as $r) {
+                    $allTables[] = (string) $r->name;
+                }
+            } else {
+                $rows = DB::select('SHOW TABLES');
+                foreach ($rows as $r) {
+                    $allTables[] = (string) array_values((array) $r)[0];
+                }
+            }
+
+            $skipTables = ['tenants', 'audit_logs', 'migrations', 'users'];
+            $tenantScopedTables = [];
+            foreach ($allTables as $tbl) {
+                if (in_array($tbl, $skipTables, true)) {
+                    continue;
+                }
+                if (Schema::hasColumn($tbl, 'tenant_id')) {
+                    $tenantScopedTables[] = $tbl;
+                }
+            }
+
+            // Delete dependent tables first; retry up to 3 passes to satisfy any FK order cleanly
+            $remaining = $tenantScopedTables;
+            for ($pass = 0; $pass < 3 && ! empty($remaining); $pass++) {
+                $failed = [];
+                foreach ($remaining as $tbl) {
+                    try {
+                        DB::table($tbl)->where('tenant_id', $tenantId)->delete();
+                    } catch (\Throwable $e) {
+                        $failed[] = $tbl;
+                    }
+                }
+                if (count($failed) === count($remaining)) {
+                    break;
+                }
+                $remaining = $failed;
+            }
+
+            // 5. Delete tenant users and finally the tenant record itself
+            if (Schema::hasTable('users') && Schema::hasColumn('users', 'tenant_id')) {
+                DB::table('users')->where('tenant_id', $tenantId)->delete();
+            }
+            DB::table('tenants')->where('id', $tenantId)->delete();
+        });
     }
 
     public function toggleTenantActive(int $id)

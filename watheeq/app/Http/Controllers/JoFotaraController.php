@@ -52,11 +52,24 @@ class JoFotaraController extends Controller
 
         $validated = $request->validate([
             'jofotara_client_id' => 'nullable|string|max:255',
-            'jofotara_secret_key' => 'nullable|string|max:255',
+            'jofotara_secret_key' => 'nullable|string|max:512',
             'jofotara_activity_no' => 'required|string|max:50',
             'jofotara_environment' => 'required|in:sandbox,production',
-            'jofotara_endpoint' => 'nullable|url|max:255',
+            'jofotara_endpoint' => [
+                'nullable',
+                'url',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && trim($value) !== '' && ! JoFotaraService::isAllowedEndpoint($value)) {
+                        $fail(t('رابط خادم JoFotara يجب أن يستخدم HTTPS ومن نطاق رسمي معتمد (*.jofotara.gov.jo).'));
+                    }
+                },
+            ],
         ]);
+
+        if (array_key_exists('jofotara_secret_key', $validated)) {
+            $validated['jofotara_secret_key'] = JoFotaraService::encryptSecret($validated['jofotara_secret_key']);
+        }
 
         $autoSync = $request->has('jofotara_auto_sync') ? 1 : 0;
 
