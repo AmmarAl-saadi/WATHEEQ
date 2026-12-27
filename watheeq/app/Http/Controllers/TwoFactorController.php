@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesTenant;
 use App\Services\Accounting\AuditService;
+use App\Services\Platform\ModuleSubscriptionService;
 use App\Services\Security\TotpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -120,20 +121,49 @@ class TwoFactorController extends Controller
 
     public function adminReset(int $userId)
     {
+        $tenant = $this->getTenant();
+        if (! $tenant || empty($tenant->id)) {
+            abort(403, t('تعذر تحديد المنشأة النشطة.'));
+        }
+
+        $actorId = (int) session('active_user_id', 0);
+        $actor = $actorId > 0 ? DB::table('users')->where('id', $actorId)->first() : null;
+        $isPlatformAdmin = ModuleSubscriptionService::isPlatformAdmin($actor);
+
         $target = DB::table('users')->where('id', $userId)->first();
         if (!$target) {
             return back()->with('error', t('المستخدم غير موجود.'));
         }
 
-        DB::table('users')->where('id', $userId)->update([
-            'mfa_enabled' => false,
-            'mfa_secret' => null,
-            'mfa_recovery_codes' => null,
-            'mfa_confirmed_at' => null,
-            'updated_at' => now(),
-        ]);
+        if (!$isPlatformAdmin) {
+            if ((int) ($target->tenant_id ?? 0) !== (int) $tenant->id) {
+                abort(403, t('ليس لديك صلاحية إعادة تعيين التحقق الثنائي لمستخدم يتبع لمنشأة أخرى.'));
+            }
+            if (ModuleSubscriptionService::isPlatformAdmin($target) || (int) $target->id === 1) {
+                abort(403, t('لا يمكن إعادة تعيين التحقق الثنائي لحساب مدير المنصة الرئيسي.'));
+            }
+        }
 
-        AuditService::log('auth.2fa_admin_reset', 'user', $userId, null, ['target' => $target->username ?? $target->email], 'Admin reset 2FA', (int) ($this->getTenant()->id ?? 1));
+        DB::table('users')
+            ->where('id', $userId)
+            ->when(! $isPlatformAdmin, fn ($q) => $q->where('tenant_id', (int) $tenant->id))
+            ->update([
+                'mfa_enabled' => false,
+                'mfa_secret' => null,
+                'mfa_recovery_codes' => null,
+                'mfa_confirmed_at' => null,
+                'updated_at' => now(),
+            ]);
+
+        AuditService::log(
+            'auth.2fa_admin_reset',
+            'user',
+            $userId,
+            null,
+            ['target' => $target->username ?? $target->email],
+            'Admin reset 2FA',
+            (int) ($target->tenant_id ?? $tenant->id)
+        );
 
         return redirect()->route('erp.admin')->with('success', t('تمت إعادة تعيين التحقق الثنائي (2FA) للمستخدم :name بنجاح.', ['name' => $target->name]));
     }

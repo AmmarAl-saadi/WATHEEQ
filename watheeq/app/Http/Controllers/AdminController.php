@@ -47,7 +47,7 @@ class AdminController extends Controller
             'hotel_guests' => 'سجل النزلاء (فنادق)',
             'cheques' => 'حافظة الشيكات',
             'dispatches' => 'إرساليات البضاعة',
-            'phonebook' => 'دليل الهاتف',
+            'phonebook' => t('دليل الهاتف'),
             'notepad' => 'المفكرة والمواعيد',
             'pos' => 'نقطة البيع (POS)',
             'reports' => 'التقارير والميزان'
@@ -365,7 +365,7 @@ class AdminController extends Controller
             'name' => 'required|string|max:100',
             'username' => 'required|string|max:50|alpha_dash|unique:users,username',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:4',
+            'password' => 'required|string|min:8',
             'role' => 'required|string',
             'role_name_ar' => 'nullable|string',
             'modules' => 'nullable|array',
@@ -374,7 +374,8 @@ class AdminController extends Controller
             'username.required' => t('اسم المستخدم مطلوب للدخول.'),
             'username.unique' => t('اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.'),
             'username.alpha_dash' => t('اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط.'),
-            'email.unique' => t('البريد الإلكتروني مسجل مسبقاً.')
+            'email.unique' => t('البريد الإلكتروني مسجل مسبقاً.'),
+            'password.min' => t('كلمة المرور يجب أن لا تقل عن 8 خانات.')
         ]);
 
         $rolePresets = [
@@ -487,11 +488,13 @@ class AdminController extends Controller
             'name' => 'required|string|max:100',
             'username' => "nullable|string|max:50|alpha_dash|unique:users,username,{$userId}",
             'email' => "nullable|email|unique:users,email,{$userId}",
-            'password' => 'nullable|string|min:4',
+            'password' => 'nullable|string|min:8',
             'role_name_ar' => 'nullable|string',
             'modules' => 'nullable|array',
             'tools' => 'nullable|array',
             'is_active' => 'nullable|boolean'
+        ], [
+            'password.min' => t('كلمة المرور يجب أن لا تقل عن 8 خانات.'),
         ]);
 
         $modules = $validated['modules'] ?? [];

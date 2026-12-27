@@ -72,10 +72,10 @@
                             </div>
                             <div class="text-[11px] text-gray-500 mt-0.5">
                                 @if(!empty($tRow->owner_email))
-                                    <span>{{ t('البريد:') }} <strong class="font-mono text-gray-700">{{ $tRow->owner_email }}</strong></span> ·
+                                    <span>{{ t('البريد:') }} <span dir="ltr" class="inline-block"><strong class="font-mono text-gray-700">{{ $tRow->owner_email }}</strong></span></span> ·
                                 @endif
                                 @if(!empty($tRow->owner_phone ?? $tRow->phone))
-                                    <span>{{ t('الهاتف:') }} <strong class="font-mono text-gray-700">{{ $tRow->owner_phone ?? $tRow->phone }}</strong></span>
+                                    <span>{{ t('الهاتف:') }} <span dir="ltr" class="inline-block"><strong class="font-mono text-gray-700">{{ $tRow->owner_phone ?? $tRow->phone }}</strong></span></span>
                                 @endif
                             </div>
                         </div>
@@ -98,7 +98,7 @@
                             @foreach($catalog as $mKey => $mInfo)
                                 <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border {{ in_array($mKey, $tMods, true) ? 'bg-blue-50 border-blue-300 text-[#1F2E4A]' : 'bg-gray-50 border-gray-200 text-gray-500' }} cursor-pointer font-bold text-[11px]">
                                     <input type="checkbox" name="modules[]" value="{{ $mKey }}" {{ in_array($mKey, $tMods, true) ? 'checked' : '' }} class="accent-[#1F2E4A]">
-                                    <span>{{ $mInfo['icon'] }} {{ t($mInfo['name']) }}</span>
+                                    <span class="inline-flex items-center gap-1"><i class="bi {{ $mInfo['icon'] }}"></i> {{ t($mInfo['name']) }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -175,7 +175,7 @@
                                         <span class="ms-1 px-1.5 py-0.5 rounded text-[9px] bg-emerald-100 text-emerald-800 font-bold"> 2FA</span>
                                     @endif
                                 </div>
-                                <div class="text-[11px] text-gray-500 font-mono">{{ $u->username ? $u->username . ' · ' : '' }}{{ $u->email }}{{ !empty($u->phone) ? ' · ' . $u->phone : '' }}</div>
+                                <div class="text-[11px] text-gray-500 font-mono">@if($u->username)<span dir="ltr" class="inline-block">{{ $u->username }}</span> · @endif<span dir="ltr" class="inline-block">{{ $u->email }}</span>@if(!empty($u->phone)) · <span dir="ltr" class="inline-block">{{ $u->phone }}</span>@endif</div>
                             </td>
                             <td class="p-3 font-bold text-[#1F2E4A]">{{ $u->tenant_name ?? ('#' . ($u->tenant_id ?? 1)) }}</td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[10px]">{{ t($u->role_name_ar ?? $u->role) }}</span></td>
@@ -201,12 +201,12 @@
                                         </form>
                                     @endif
 
-                                    <button type="button" onclick="openPlatformResetPw({{ $u->id }}, '{{ addslashes($u->name) }}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold text-[11px] transition">
+                                    <button type="button" onclick="openPlatformResetPw({{ $u->id }}, @js($u->name))" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold text-[11px] transition">
                                         {{ t('إعادة تعيين كلمة المرور') }}
                                     </button>
 
                                     @if(!$isMe)
-                                        <form method="POST" action="{{ route('erp.platform.users.delete', $u->id) }}" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف هذا الحساب نهائياً؟') }}')">
+                                        <form method="POST" action="{{ route('erp.platform.users.delete', $u->id) }}" onsubmit="return confirm(@js(t('هل أنت متأكد من حذف هذا الحساب نهائياً؟')))">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-bold text-[11px] transition">

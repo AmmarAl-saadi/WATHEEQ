@@ -27,12 +27,6 @@
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold">
-                {{ session('success') }}
-            </div>
-        @endif
-
         <!-- User Master Card Header (Backed by Real Tenant Users) -->
         @php
             $activeUserId = (int) ($selectedUserId ?? ($users->first()->id ?? 0));

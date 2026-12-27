@@ -121,7 +121,7 @@ class TenantBackupService
             'valuation_layers' => ['product_id' => 'products'],
             'invoices' => ['contact_id' => 'contacts'],
             'invoice_items' => ['invoice_id' => 'invoices', 'product_id' => 'products'],
-            'journal_entries' => ['reversal_of_id' => 'journal_entries'],
+            'journal_entries' => ['reversal_of_id' => 'journal_entries', 'accrual_of_id' => 'journal_entries'],
             'journal_entry_lines' => [
                 'journal_entry_id' => 'journal_entries',
                 'account_id' => 'accounts',
@@ -153,6 +153,51 @@ class TenantBackupService
             'budgets' => ['fiscal_year_id' => 'fiscal_years'],
             'budget_lines' => ['budget_id' => 'budgets', 'account_id' => 'accounts'],
         ];
+    }
+
+    /**
+     * Columns whose FK reference is required (row is skipped/rejected if old ID is missing from $idMap).
+     * Every other FK in fkRemapRules() is nulled when unmapped — raw cross-tenant IDs are NEVER retained.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function requiredFkColumns(): array
+    {
+        return [
+            'fiscal_periods' => ['fiscal_year_id'],
+            'tax_rules' => ['tax_code_id'],
+            'batches' => ['product_id'],
+            'serial_numbers' => ['product_id'],
+            'valuation_layers' => ['product_id'],
+            'invoice_items' => ['invoice_id'],
+            'journal_entry_lines' => ['journal_entry_id', 'account_id'],
+            'voucher_cheques' => ['voucher_id'],
+            'cheque_movements' => ['cheque_id'],
+            'stock_movements' => ['product_id'],
+            'employee_leaves' => ['employee_id'],
+            'employee_vouchers' => ['employee_id'],
+            'employee_terminations' => ['employee_id'],
+            'payroll_run_lines' => ['payroll_run_id', 'employee_id'],
+            'hotel_bookings' => ['room_id'],
+            'project_boq_items' => ['project_id'],
+            'project_tasks' => ['project_id'],
+            'project_costs' => ['project_id'],
+            'bank_transactions' => ['bank_account_id'],
+            'budget_lines' => ['budget_id', 'account_id'],
+        ];
+    }
+
+    private static function signingKey(): string
+    {
+        $key = (string) config('app.key', '');
+        if (str_starts_with($key, 'base64:')) {
+            $decoded = base64_decode(substr($key, 7), true);
+            if ($decoded !== false && $decoded !== '') {
+                return $decoded;
+            }
+        }
+
+        return $key;
     }
 
     /**
@@ -218,8 +263,13 @@ class TenantBackupService
             'child_tables' => $childData,
         ];
 
-        $canonical = json_encode($corePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $corePayload['sha256'] = hash('sha256', (string) $canonical);
+        $canonical = (string) json_encode($corePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $corePayload['sha256'] = hash('sha256', $canonical);
+        $signingKey = self::signingKey();
+        if ($signingKey === '') {
+            throw new \RuntimeException('Application signing key (APP_KEY) is not configured.');
+        }
+        $corePayload['hmac_sha256'] = hash_hmac('sha256', $canonical, $signingKey);
 
         $json = json_encode($corePayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
         $slug = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) ($tenant->name_en ?: ('company_' . $tenantId)));
@@ -246,21 +296,34 @@ class TenantBackupService
         }
 
         $givenHash = (string) ($decoded['sha256'] ?? '');
+        $givenHmac = (string) ($decoded['hmac_sha256'] ?? '');
         $unsigned = $decoded;
-        unset($unsigned['sha256']);
-        $expectedHash = hash('sha256', (string) json_encode($unsigned, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        unset($unsigned['sha256'], $unsigned['hmac_sha256']);
+        $canonical = (string) json_encode($unsigned, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $expectedHash = hash('sha256', $canonical);
         if ($givenHash === '' || !hash_equals($expectedHash, $givenHash)) {
             throw new \InvalidArgumentException(t('فشل التحقق من سلامة ملف النسخة الاحتياطية (SHA-256 غير مطابق — الملف تالف أو تم تعديله).'));
+        }
+
+        $signingKey = self::signingKey();
+        if ($signingKey === '' || $givenHmac === '') {
+            throw new \InvalidArgumentException(t('فشل التحقق من التوقيع الرقمي لملف النسخة الاحتياطية (HMAC-SHA256 مفقود أو غير صالح).'));
+        }
+        $expectedHmac = hash_hmac('sha256', $canonical, $signingKey);
+        if (!hash_equals($expectedHmac, $givenHmac)) {
+            throw new \InvalidArgumentException(t('فشل التحقق من التوقيع الرقمي لملف النسخة الاحتياطية (HMAC-SHA256 غير مطابق — الملف غير موثوق أو تم تعديله).'));
         }
 
         $tablesData = is_array($decoded['tables'] ?? null) ? $decoded['tables'] : [];
         $childData = is_array($decoded['child_tables'] ?? null) ? $decoded['child_tables'] : [];
         $fkRules = self::fkRemapRules();
+        $requiredFks = self::requiredFkColumns();
 
         $tablesRestored = 0;
         $rowsRestored = 0;
 
-        DB::transaction(function () use ($targetTenantId, $decoded, $tablesData, $childData, $fkRules, &$tablesRestored, &$rowsRestored) {
+        DB::transaction(function () use ($targetTenantId, $decoded, $tablesData, $childData, $fkRules, $requiredFks, &$tablesRestored, &$rowsRestored) {
             // 1. Update company profile fields (without touching approval_status or subscribed_modules!)
             if (is_array($decoded['tenant_profile'] ?? null)) {
                 $p = $decoded['tenant_profile'];
@@ -275,6 +338,14 @@ class TenantBackupService
             }
 
             // 2. Delete ONLY this tenant's existing child & parent rows (reverse order, never touches other tenants!)
+            // Transition status away from ('posted','reversed') so trg_jel_no_delete & trg_je_no_delete allow
+            // clean restore of ONLY this tenant on both MySQL and SQLite without dropping global triggers.
+            if (Schema::hasTable('journal_entries') && Schema::hasColumn('journal_entries', 'tenant_id') && Schema::hasColumn('journal_entries', 'status')) {
+                DB::table('journal_entries')
+                    ->where('tenant_id', $targetTenantId)
+                    ->update(['status' => 'restore_pending']);
+            }
+
             foreach (self::childTables() as $child => [$parent, $fk]) {
                 if (Schema::hasTable($child) && Schema::hasTable($parent) && Schema::hasColumn($parent, 'tenant_id')) {
                     $existingParentIds = DB::table($parent)->where('tenant_id', $targetTenantId)->pluck('id')->all();
@@ -291,6 +362,10 @@ class TenantBackupService
 
             // 3. Re-insert parent tables in dependency order, recording oldId -> newId map
             $idMap = [];
+            $pendingSelfRefs = [];
+            $pendingJeSourceRefs = [];
+            $originalJeStatuses = [];
+
             foreach (self::tenantTables() as $table) {
                 if (!isset($tablesData[$table]) || !is_array($tablesData[$table]) || !Schema::hasTable($table)) {
                     continue;
@@ -298,6 +373,7 @@ class TenantBackupService
                 $schemaCols = Schema::getColumnListing($table);
                 $colSet = array_flip($schemaCols);
                 $idMap[$table] = [];
+                $tableReqFks = $requiredFks[$table] ?? [];
                 $insertedInTable = 0;
 
                 foreach ($tablesData[$table] as $row) {
@@ -312,28 +388,49 @@ class TenantBackupService
                         $row['tenant_id'] = $targetTenantId;
                     }
 
-                    // Remap known foreign keys
+                    // Remap known foreign keys strictly: NEVER retain raw unmapped cross-tenant IDs!
+                    $skipRow = false;
+                    $rowSelfRefs = [];
                     foreach ($fkRules[$table] ?? [] as $fkCol => $refTable) {
-                        if (isset($row[$fkCol]) && $row[$fkCol] !== null && isset($idMap[$refTable][$row[$fkCol]])) {
-                            $row[$fkCol] = $idMap[$refTable][$row[$fkCol]];
+                        if (!array_key_exists($fkCol, $row) || $row[$fkCol] === null || $row[$fkCol] === '') {
+                            continue;
                         }
+                        if ($refTable === $table) {
+                            $rowSelfRefs[$fkCol] = $row[$fkCol];
+                            $row[$fkCol] = null;
+                            continue;
+                        }
+                        if (isset($idMap[$refTable][$row[$fkCol]])) {
+                            $row[$fkCol] = $idMap[$refTable][$row[$fkCol]];
+                        } elseif (in_array($fkCol, $tableReqFks, true)) {
+                            $skipRow = true;
+                            break;
+                        } else {
+                            $row[$fkCol] = null;
+                        }
+                    }
+                    if ($skipRow) {
+                        continue;
                     }
 
                     // Filter to columns existing in target DB schema
                     $clean = array_intersect_key($row, $colSet);
 
-                    // Remap invoice/voucher source_id on journal_entries if applicable
-                    if ($table === 'journal_entries' && !empty($clean['source_type']) && !empty($clean['source_id'])) {
-                        $srcTbl = match ($clean['source_type']) {
-                            'invoice' => 'invoices',
-                            'voucher' => 'vouchers',
-                            default => null,
-                        };
-                        if ($srcTbl && isset($idMap[$srcTbl][$clean['source_id']])) {
-                            $clean['source_id'] = $idMap[$srcTbl][$clean['source_id']];
+                    // Defer journal_entries source_id & status so lines and invoices/vouchers remap cleanly
+                    $deferredJeSource = null;
+                    $origJeStatus = null;
+                    if ($table === 'journal_entries') {
+                        if (isset($clean['status'])) {
+                            $origJeStatus = (string) $clean['status'];
+                            $clean['status'] = 'draft';
+                        }
+                        if (!empty($clean['source_id'])) {
+                            $deferredJeSource = [(string) ($clean['source_type'] ?? ''), $clean['source_id']];
+                            $clean['source_id'] = null;
                         }
                         if (!empty($clean['source_posting_key'])) {
-                            $clean['source_posting_key'] = "t{$targetTenantId}:" . $clean['source_posting_key'];
+                            $baseKey = preg_replace('/^t\d+:/', '', (string) $clean['source_posting_key']);
+                            $clean['source_posting_key'] = substr("t{$targetTenantId}:" . $baseKey, 0, 120);
                         }
                     }
 
@@ -341,6 +438,16 @@ class TenantBackupService
                     if ($oldId !== null) {
                         $idMap[$table][$oldId] = $newId;
                     }
+                    foreach ($rowSelfRefs as $fkCol => $oldRefVal) {
+                        $pendingSelfRefs[] = [$table, $newId, $fkCol, $oldRefVal];
+                    }
+                    if ($deferredJeSource !== null) {
+                        $pendingJeSourceRefs[] = [$newId, $deferredJeSource[0], $deferredJeSource[1]];
+                    }
+                    if ($origJeStatus !== null) {
+                        $originalJeStatuses[$newId] = $origJeStatus;
+                    }
+
                     $insertedInTable++;
                     $rowsRestored++;
                 }
@@ -350,13 +457,36 @@ class TenantBackupService
                 }
             }
 
-            // 4. Re-insert child tables with remapped parent FKs
+            // Apply deferred self-referencing FKs (only if target exists in this backup's $idMap)
+            foreach ($pendingSelfRefs as [$table, $newId, $fkCol, $oldRefVal]) {
+                if (isset($idMap[$table][$oldRefVal])) {
+                    DB::table($table)->where('id', $newId)->update([$fkCol => $idMap[$table][$oldRefVal]]);
+                }
+            }
+
+            // Apply deferred journal_entries source_id mappings (only if target exists in $idMap)
+            foreach ($pendingJeSourceRefs as [$newJeId, $sourceType, $oldSourceId]) {
+                $srcTbl = match ($sourceType) {
+                    'invoice' => 'invoices',
+                    'voucher' => 'vouchers',
+                    'payroll' => 'payroll_runs',
+                    'stocktake' => 'stocktakes',
+                    'project_cost' => 'project_costs',
+                    default => null,
+                };
+                if ($srcTbl && isset($idMap[$srcTbl][$oldSourceId])) {
+                    DB::table('journal_entries')->where('id', $newJeId)->update(['source_id' => $idMap[$srcTbl][$oldSourceId]]);
+                }
+            }
+
+            // 4. Re-insert child tables with strictly verified parent & sibling FKs
             foreach (self::childTables() as $child => [$parent, $fk]) {
                 if (!isset($childData[$child]) || !is_array($childData[$child]) || !Schema::hasTable($child)) {
                     continue;
                 }
                 $schemaCols = Schema::getColumnListing($child);
                 $colSet = array_flip($schemaCols);
+                $childReqFks = $requiredFks[$child] ?? [$fk];
                 $insertedInChild = 0;
 
                 foreach ($childData[$child] as $row) {
@@ -365,13 +495,30 @@ class TenantBackupService
                     }
                     unset($row['id']);
 
+                    // Primary parent FK MUST exist in $idMap[$parent] — NEVER retain raw cross-tenant parent IDs!
+                    if (!array_key_exists($fk, $row) || $row[$fk] === null || !isset($idMap[$parent][$row[$fk]])) {
+                        continue;
+                    }
+
+                    $skipChild = false;
                     foreach ($fkRules[$child] ?? [] as $fkCol => $refTable) {
-                        if (isset($row[$fkCol]) && $row[$fkCol] !== null && isset($idMap[$refTable][$row[$fkCol]])) {
+                        if (!array_key_exists($fkCol, $row) || $row[$fkCol] === null || $row[$fkCol] === '') {
+                            if (in_array($fkCol, $childReqFks, true)) {
+                                $skipChild = true;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (isset($idMap[$refTable][$row[$fkCol]])) {
                             $row[$fkCol] = $idMap[$refTable][$row[$fkCol]];
+                        } elseif (in_array($fkCol, $childReqFks, true)) {
+                            $skipChild = true;
+                            break;
+                        } else {
+                            $row[$fkCol] = null;
                         }
                     }
-                    // Skip orphan child if parent wasn't mapped
-                    if (!isset($row[$fk]) || $row[$fk] === null) {
+                    if ($skipChild) {
                         continue;
                     }
 
@@ -383,6 +530,13 @@ class TenantBackupService
 
                 if ($insertedInChild > 0) {
                     $tablesRestored++;
+                }
+            }
+
+            // 5. Restore original journal_entries statuses after lines & references are finalized
+            foreach ($originalJeStatuses as $newJeId => $origStatus) {
+                if ($origStatus !== 'draft') {
+                    DB::table('journal_entries')->where('id', $newJeId)->update(['status' => $origStatus]);
                 }
             }
         });

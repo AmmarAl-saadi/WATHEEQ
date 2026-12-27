@@ -44,13 +44,13 @@
     <!-- 1-Click Industry Profile Selector (All-in-One Workplace Suite) -->
     @php $activeProfile = $tenant->industry_profile ?? 'all'; @endphp
     <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div>
+        <div class="min-w-0">
             <h2 class="text-sm font-black text-[#1F2E4A]">{{ t('ملف القطاع التجاري للمنشأة (Industry Workplace Profile)') }}</h2>
             <p class="text-[11px] text-gray-500">{{ t('اختر طبيعة عمل الشركة لتفعيل الأدوات التخصصية المناسبة لبيئة العمل بضغطة واحدة') }}</p>
         </div>
-        <form method="POST" action="{{ route('erp.admin.industry_profile') }}" class="flex flex-wrap items-center gap-2 text-xs">
+        <form method="POST" action="{{ route('erp.admin.industry_profile') }}" class="flex flex-wrap items-center gap-2 text-xs w-full lg:w-auto min-w-0">
             @csrf
-            <select name="industry_profile" class="p-2 border rounded-xl bg-gray-50 font-bold text-[#1F2E4A]">
+            <select name="industry_profile" class="w-full max-w-full min-w-0 sm:w-auto p-2 border rounded-xl bg-gray-50 font-bold text-[#1F2E4A]">
                 <option value="all" {{ $activeProfile === 'all' ? 'selected' : '' }}>{{ t('شامل لجميع القطاعات (All-in-One Enterprise)') }}</option>
                 <option value="trading" {{ $activeProfile === 'trading' ? 'selected' : '' }}>{{ t('التجارة والتوزيع والمستودعات (Trading & Distribution)') }}</option>
                 <option value="restaurant" {{ $activeProfile === 'restaurant' ? 'selected' : '' }}>{{ t('المطاعم والمقاهي ونقاط البيع (Retail & Restaurant POS)') }}</option>
@@ -58,12 +58,12 @@
                 <option value="hotel" {{ $activeProfile === 'hotel' ? 'selected' : '' }}>{{ t('الفنادق والضيافة (Hotels PMS)') }}</option>
                 <option value="services" {{ $activeProfile === 'services' ? 'selected' : '' }}>{{ t('المقاولات والخدمات والقطاع الحكومي (Projects & Cost Centers)') }}</option>
             </select>
-            <button type="submit" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow-sm">{{ t('تفعيل ملف القطاع') }}</button>
+            <button type="submit" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-xl shadow-sm shrink-0">{{ t('تفعيل ملف القطاع') }}</button>
         </form>
     </div>
 
     <!-- Interactive Navigation Tabs -->
-    <div class="flex items-center gap-2 border-b border-gray-200 pb-2">
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 pb-2">
         <button type="button" onclick="switchAdminTab('usersTab')" id="tabBtn_usersTab" class="admin-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition bg-[#1F2E4A] text-white">
             {{ t('حسابات المستخدمين (') }}{{ $users->count() }})
         </button>
@@ -135,7 +135,7 @@
                             </span>
                         @endif
 
-                        <button type="button" onclick="openEditUserModal({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ addslashes($u->username ?? '') }}', '{{ addslashes($u->email) }}', '{{ addslashes($u->role_name_ar) }}', {{ json_encode($uMods) }}, {{ $u->is_active ? 'true' : 'false' }})" class="p-1.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl border transition">
+                        <button type="button" onclick="openEditUserModal({{ $u->id }}, @js($u->name), @js($u->username ?? ''), @js($u->email), @js($u->role_name_ar), @js($uMods), {{ $u->is_active ? 'true' : 'false' }})" class="p-1.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl border transition">
                             {{ t('تعديل وتخصيص') }}
                         </button>
 
@@ -329,7 +329,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('كلمة المرور') }}</label>
-                    <input type="password" name="password" required placeholder="••••••••" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
+                    <input type="password" name="password" minlength="8" required placeholder="••••••••" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
                 </div>
             </div>
 
@@ -402,7 +402,7 @@
                 </div>
                 <div>
                     <label class="block font-semibold mb-1">{{ t('كلمة مرور جديدة (اتركه فارغاً للإبقاء عليها)') }}</label>
-                    <input type="password" name="password" placeholder="••••••••" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
+                    <input type="password" name="password" minlength="8" placeholder="••••••••" class="w-full p-2.5 border rounded-xl bg-gray-50 font-mono">
                 </div>
             </div>
 

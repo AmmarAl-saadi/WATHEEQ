@@ -58,7 +58,7 @@ class AuthController extends Controller
             'admin_email.required' => t('يرجى إدخال البريد الإلكتروني للمدير.'),
             'admin_email.unique' => t('البريد الإلكتروني مسجل مسبقاً.'),
             'admin_password.required' => t('يرجى تعيين كلمة المرور.'),
-            'admin_password.min' => t('كلمة المرور يجب أن لا تقل عن 6 خانات.'),
+            'admin_password.min' => t('كلمة المرور يجب أن لا تقل عن 12 خانة.'),
             'admin_password.confirmed' => t('كلمتا المرور غير متطابقتين.')
         ]);
 

@@ -176,8 +176,8 @@ class TotpService
     }
 
     /**
-     * Render a 100% offline, scannable ISO/IEC 18004 QR Code SVG (Byte mode, ECC-L, Version 1..10).
-     * Never sends the TOTP secret to any external server!
+     * Render a 100% offline, scannable ISO/IEC 18004 QR Code SVG (Byte mode, ECC-L, Version 1..20).
+     * Never sends the TOTP secret or invoice TLV to any external server!
      */
     public static function renderQrSvg(string $text, int $size = 200): string
     {
@@ -205,31 +205,41 @@ class TotpService
     }
 
     /**
-     * Minimal ISO/IEC 18004 QR Code matrix builder (Byte mode, EC level L, Versions 1–10 up to 271 bytes).
+     * Minimal ISO/IEC 18004 QR Code matrix builder (Byte mode, EC level L, Versions 1–20 up to 858 bytes).
      *
      * @return array<int, array<int, int>>
      */
     private static function buildQrMatrix(string $data): array
     {
         // Version => [totalCodewords, ecPerBlock, numBlocks, alignPositions]
-        // Single-group L-level table for Versions 1..10 (covers all otpauth:// URIs comfortably)
+        // ISO/IEC 18004 Table 7 & Annex E (EC Level L, Versions 1..20)
         $specs = [
-            1  => [26,   7, 1, []],
-            2  => [44,  10, 1, [6, 18]],
-            3  => [70,  15, 1, [6, 22]],
-            4  => [100, 20, 1, [6, 26]],
-            5  => [134, 26, 1, [6, 30]],
-            6  => [172, 18, 2, [6, 34]],
-            7  => [196, 20, 2, [6, 22, 38]],
-            8  => [242, 24, 2, [6, 24, 42]],
-            9  => [292, 30, 2, [6, 26, 46]],
-            10 => [346, 18, 4, [6, 28, 50]], // group split handled cleanly below (2x68 + 2x69)
+            1  => [26,    7, 1, []],
+            2  => [44,   10, 1, [6, 18]],
+            3  => [70,   15, 1, [6, 22]],
+            4  => [100,  20, 1, [6, 26]],
+            5  => [134,  26, 1, [6, 30]],
+            6  => [172,  18, 2, [6, 34]],
+            7  => [196,  20, 2, [6, 22, 38]],
+            8  => [242,  24, 2, [6, 24, 42]],
+            9  => [292,  30, 2, [6, 26, 46]],
+            10 => [346,  18, 4, [6, 28, 50]],
+            11 => [404,  20, 4, [6, 30, 54]],
+            12 => [466,  24, 4, [6, 32, 58]],
+            13 => [532,  26, 4, [6, 34, 62]],
+            14 => [581,  30, 4, [6, 26, 46, 66]],
+            15 => [655,  22, 6, [6, 26, 48, 70]],
+            16 => [733,  24, 6, [6, 26, 50, 74]],
+            17 => [815,  28, 6, [6, 30, 54, 78]],
+            18 => [901,  30, 6, [6, 30, 56, 82]],
+            19 => [991,  28, 7, [6, 30, 58, 86]],
+            20 => [1085, 28, 8, [6, 34, 62, 90]],
         ];
 
         $bytes = array_values(unpack('C*', $data) ?: []);
         $len = count($bytes);
 
-        $ver = 1;
+        $ver = null;
         foreach ($specs as $v => [$totCw, $ecCw, $blocks]) {
             $dataCw = $totCw - ($ecCw * $blocks);
             $lenBits = $v <= 9 ? 8 : 16;
@@ -238,6 +248,10 @@ class TotpService
                 $ver = $v;
                 break;
             }
+        }
+
+        if ($ver === null) {
+            throw new \InvalidArgumentException("QR payload length ({$len} bytes) exceeds Version 20 EC-L capacity.");
         }
 
         [$totCw, $ecPerBlock, $numBlocks, $align] = $specs[$ver];
@@ -314,10 +328,16 @@ class TotpService
             $func[$i][6] = true;
         }
 
-        // Alignment patterns
-        foreach ($align as $cy) {
-            foreach ($align as $cx) {
-                if ($func[$cy][$cx]) {
+        // Alignment patterns: exclude ONLY the 3 finder corners so V7–V20 draw alignment
+        // patterns centered on timing row/col 6 cleanly (ISO/IEC 18004).
+        $alignCount = count($align);
+        foreach ($align as $iy => $cy) {
+            foreach ($align as $ix => $cx) {
+                if (
+                    ($ix === 0 && $iy === 0)
+                    || ($ix === $alignCount - 1 && $iy === 0)
+                    || ($ix === 0 && $iy === $alignCount - 1)
+                ) {
                     continue;
                 }
                 for ($dy = -2; $dy <= 2; $dy++) {

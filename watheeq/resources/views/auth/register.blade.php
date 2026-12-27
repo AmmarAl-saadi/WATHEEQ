@@ -5,9 +5,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t('تسجيل شركة جديدة | منظومة وثيق ERP') }}</title>
+    <link rel="stylesheet" href="/css/fonts.css">
+    <link rel="stylesheet" href="/vendor/bootstrap/bootstrap-icons.min.css">
     <script src="/js/tailwind.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Cairo', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #F8F9FA 55%, #E2E8F0 100%); min-height: 100vh; }
+        body { font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: radial-gradient(circle at 50% 0%, #FFFFFF 0%, #F8F9FA 55%, #E2E8F0 100%); min-height: 100vh; }
     </style>
 </head>
 <body class="flex items-center justify-center p-4 py-8">
@@ -20,7 +34,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('locale.public', $loc === 'en' ? 'ar' : 'en') }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl text-xs font-bold border transition" rel="nofollow">
-                    <span></span>
+                    <i class="bi bi-globe"></i>
                     <span>{{ $loc === 'en' ? 'العربية' : 'English' }}</span>
                 </a>
                 <a href="{{ route('login') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold border transition">{{ t('تسجيل الدخول') }}</a>
@@ -106,7 +120,7 @@
                         <label class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-gray-200 hover:border-[#1F2E4A] bg-gray-50/70 cursor-pointer transition">
                             <input type="checkbox" name="modules[]" value="{{ $mKey }}" {{ in_array($mKey, (array) $oldMods, true) ? 'checked' : '' }} class="mt-1 w-4 h-4 accent-[#1F2E4A] rounded">
                             <div>
-                                <div class="font-black text-[#1F2E4A] text-xs">{{ $mod['icon'] }} {{ t($mod['name']) }}</div>
+                                <div class="font-black text-[#1F2E4A] text-xs inline-flex items-center gap-1.5"><i class="bi {{ $mod['icon'] }}"></i><span>{{ t($mod['name']) }}</span></div>
                                 <div class="text-[11px] text-gray-500 mt-0.5 leading-relaxed">{{ t($mod['desc']) }}</div>
                             </div>
                         </label>
@@ -114,8 +128,9 @@
                 </div>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-bold">
-                ℹ {{ t('ملاحظة: بعد إرسال الطلب سيقوم مدير المنصة بمراجعة الباقة وتفعيل حسابك مع قاعدة بيانات مستقلة تماماً لشركتك، وسيصلك إشعار عبر البريد الإلكتروني فور التفعيل.') }}
+            <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-bold flex items-start gap-2">
+                <i class="bi bi-info-circle shrink-0 mt-0.5"></i>
+                <span>{{ t('ملاحظة: بعد إرسال الطلب سيقوم مدير المنصة بمراجعة الباقة وتفعيل حسابك مع قاعدة بيانات مستقلة تماماً لشركتك، وسيصلك إشعار عبر البريد الإلكتروني فور التفعيل.') }}</span>
             </div>
 
             <button type="submit" class="w-full py-3 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-black text-sm rounded-xl shadow-md transition">

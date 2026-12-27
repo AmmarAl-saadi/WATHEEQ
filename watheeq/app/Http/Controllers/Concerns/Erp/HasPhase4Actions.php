@@ -8,11 +8,13 @@ use App\Services\Collections\DunningService;
 use App\Services\Platform\ApiTokenService;
 use App\Services\Platform\DocumentRegister;
 use App\Services\Platform\InsightService;
+use App\Services\Platform\ModuleSubscriptionService;
 use App\Services\Platform\PerformanceProbe;
 use App\Support\ErrorSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Phases 2 (FR-D1/D2) and 4 (FR-E1…E5, F1, F2, G1) screens.
@@ -24,12 +26,38 @@ trait HasPhase4Actions
 {
     private function p4TenantId(): int
     {
-        return (int) $this->getTenant()->id;
+        $tenant = $this->getTenant();
+        if (! $tenant || empty($tenant->id)) {
+            abort(403, t('تعذر تحديد المنشأة النشطة.'));
+        }
+
+        return (int) $tenant->id;
     }
 
     private function p4UserId(): int
     {
-        return (int) (auth()->id() ?? session('active_user_id', 1));
+        return (int) (auth()->id() ?? session('active_user_id', 0));
+    }
+
+    private function isP4PlatformAdmin(): bool
+    {
+        $userId = $this->p4UserId();
+        if ($userId <= 0) {
+            return false;
+        }
+        $actor = DB::table('users')->where('id', $userId)->first();
+
+        return ModuleSubscriptionService::isPlatformAdmin($actor);
+    }
+
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str) === 1) {
+            return "'" . $str;
+        }
+
+        return $str;
     }
 
     // ------------------------------------------------------- FR-D1 / FR-D2
@@ -147,11 +175,21 @@ trait HasPhase4Actions
     public function platform(ApiTokenService $tokens, PerformanceProbe $probe)
     {
         $tenantId = $this->p4TenantId();
+        $isPlatformAdmin = $this->isP4PlatformAdmin();
         $register = DocumentRegister::make();
+
+        if ($isPlatformAdmin) {
+            $drills = DB::table('system_drills')->orderByDesc('id')->limit(10)->get();
+        } elseif (Schema::hasColumn('system_drills', 'tenant_id')) {
+            $drills = DB::table('system_drills')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(10)->get();
+        } else {
+            $drills = collect();
+        }
 
         return view('erp.platform', [
             'tokens' => $tokens->tokens($tenantId),
-            'drills' => DB::table('system_drills')->orderByDesc('id')->limit(10)->get(),
+            'drills' => $drills,
+            'isPlatformAdmin' => $isPlatformAdmin,
             'samples' => $probe->latest($tenantId),
             'documents' => DocumentRegister::DOCUMENTS,
             'missing' => $register->missing(),
@@ -194,6 +232,10 @@ trait HasPhase4Actions
 
     public function runBackupDrill()
     {
+        if (! $this->isP4PlatformAdmin()) {
+            abort(403, t('تمرين النسخ والاستعادة مخصص لمدير المنصة الرئيسي فقط.'));
+        }
+
         Artisan::call('system:backup-drill');
 
         return redirect()->route('erp.platform')
@@ -265,7 +307,15 @@ trait HasPhase4Actions
             $handle = fopen('php://temp', 'r+');
             fputcsv($handle, ['entry_no', 'date', 'account_code', 'account_name', 'debit', 'credit', 'narration']);
             foreach ($rows as $row) {
-                fputcsv($handle, [$row->entry_no, $row->date, $row->account_code, $row->account_name, $row->debit, $row->credit, $row->narration]);
+                fputcsv($handle, [
+                    $this->sanitizeCsvCell($row->entry_no),
+                    $this->sanitizeCsvCell($row->date),
+                    $this->sanitizeCsvCell($row->account_code),
+                    $this->sanitizeCsvCell($row->account_name),
+                    $this->sanitizeCsvCell($row->debit),
+                    $this->sanitizeCsvCell($row->credit),
+                    $this->sanitizeCsvCell($row->narration),
+                ]);
             }
             rewind($handle);
             $csv = (string) stream_get_contents($handle);

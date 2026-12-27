@@ -2,6 +2,8 @@
 
 namespace App\Services\Integration;
 
+use App\Support\ErrorSanitizer;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -90,6 +92,179 @@ class WebhookService
         return $ids;
     }
 
+    /**
+     * Check whether an IPv4 or IPv6 address is publicly routable (blocks loopback,
+     * RFC 1918 private ranges, CGNAT, link-local/metadata, ULA, and multicast).
+     */
+    public static function isPublicIp(string $ip): bool
+    {
+        $ip = trim($ip, '[]');
+        if ($ip === '') {
+            return false;
+        }
+
+        // Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1, ::ffff:169.254.169.254)
+        if (preg_match('/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i', $ip, $m)) {
+            $ip = $m[1];
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return false;
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            $long = ip2long($ip);
+            if ($long === false) {
+                return false;
+            }
+            $u = (float) sprintf('%u', $long);
+            $blockedRanges = [
+                ['0.0.0.0', '0.255.255.255'],
+                ['100.64.0.0', '100.127.255.255'],
+                ['127.0.0.0', '127.255.255.255'],
+                ['169.254.0.0', '169.254.255.255'],
+                ['192.0.0.0', '192.0.0.255'],
+                ['198.18.0.0', '198.19.255.255'],
+                ['224.0.0.0', '255.255.255.255'],
+            ];
+            foreach ($blockedRanges as [$start, $end]) {
+                $s = (float) sprintf('%u', ip2long($start));
+                $e = (float) sprintf('%u', ip2long($end));
+                if ($u >= $s && $u <= $e) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        $bin = @inet_pton($ip);
+        if ($bin === false || strlen($bin) !== 16) {
+            return false;
+        }
+
+        // Reject :: (unspecified) and ::1 (loopback)
+        if ($bin === str_repeat("\0", 16) || $bin === str_repeat("\0", 15) . "\x01") {
+            return false;
+        }
+
+        $b0 = ord($bin[0]);
+        $b1 = ord($bin[1]);
+
+        // Reject fc00::/7 (IPv6 ULA), fe80::/10 (link-local), fec0::/10 (site-local), ff00::/8 (multicast)
+        if (($b0 & 0xFE) === 0xFC) {
+            return false;
+        }
+        if ($b0 === 0xFE && (($b1 & 0xC0) === 0x80 || ($b1 & 0xC0) === 0xC0)) {
+            return false;
+        }
+        if ($b0 === 0xFF) {
+            return false;
+        }
+        // Reject ::ffff:0:0/96 IPv4-mapped IPv6
+        if (substr($bin, 0, 12) === str_repeat("\0", 10) . "\xFF\xFF") {
+            $mappedV4 = @inet_ntop(substr($bin, 12, 4));
+
+            return $mappedV4 !== false && self::isPublicIp($mappedV4);
+        }
+
+        return true;
+    }
+
+    /**
+     * Validate webhook URL and verify every resolved DNS A/AAAA record is publicly routable.
+     */
+    public function assertSafeWebhookUrl(string $url): void
+    {
+        $parts = parse_url(trim($url));
+        if (! is_array($parts)) {
+            throw new \InvalidArgumentException('Invalid webhook URL.');
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            throw new \InvalidArgumentException('Webhook URL must be absolute http(s).');
+        }
+        if (! empty($parts['user']) || ! empty($parts['pass'])) {
+            throw new \InvalidArgumentException('Webhook URL must not contain credentials.');
+        }
+
+        $host = strtolower(trim((string) ($parts['host'] ?? ''), '[]'));
+        if ($host === '') {
+            throw new \InvalidArgumentException('Webhook URL must contain a valid host.');
+        }
+
+        if (
+            $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')
+            || $host === 'metadata.google.internal'
+            || $host === 'metadata'
+        ) {
+            throw new \InvalidArgumentException('Webhook target host is blocked by SSRF policy.');
+        }
+
+        // Direct IP literal check
+        if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            if (! self::isPublicIp($host)) {
+                throw new \InvalidArgumentException('Webhook target IP address is blocked by SSRF policy.');
+            }
+
+            return;
+        }
+
+        // Resolve A & AAAA records
+        $ips = [];
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (is_array($records)) {
+            foreach ($records as $rec) {
+                if (! empty($rec['ip']) && is_string($rec['ip'])) {
+                    $ips[] = $rec['ip'];
+                }
+                if (! empty($rec['ipv6']) && is_string($rec['ipv6'])) {
+                    $ips[] = $rec['ipv6'];
+                }
+            }
+        }
+        if ($ips === []) {
+            $v4List = @gethostbynamel($host);
+            if (is_array($v4List)) {
+                $ips = $v4List;
+            }
+        }
+
+        if ($ips === []) {
+            // Allow RFC 2606 reserved *.test domains ONLY inside automated unit tests (e.g. Http::fake)
+            if (app()->environment('testing') && str_ends_with($host, '.test')) {
+                return;
+            }
+
+            throw new \InvalidArgumentException('Webhook host could not be resolved to a public IP address.');
+        }
+
+        foreach (array_unique($ips) as $ip) {
+            if (! self::isPublicIp($ip)) {
+                throw new \InvalidArgumentException('Webhook host resolves to a private or reserved IP address.');
+            }
+        }
+    }
+
+    private function decryptSecret(string $stored): string
+    {
+        $trimmed = trim($stored);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        try {
+            return Crypt::decryptString($trimmed);
+        } catch (\Throwable) {
+            // Graceful plaintext read fallback for legacy rows
+            return $trimmed;
+        }
+    }
+
     /** Send one stored delivery; record the outcome. Never throws at the caller. */
     public function deliver(int $deliveryId): bool
     {
@@ -110,7 +285,8 @@ class WebhookService
             return false;
         }
 
-        if (trim((string) $endpoint->secret) === '') {
+        $plainSecret = $this->decryptSecret((string) $endpoint->secret);
+        if ($plainSecret === '') {
             DB::table('webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => 'failed', 'attempts' => $attempts, 'error' => 'missing signing secret',
                 'updated_at' => now(),
@@ -119,31 +295,45 @@ class WebhookService
             return false;
         }
 
+        try {
+            $this->assertSafeWebhookUrl((string) $endpoint->url);
+        } catch (\InvalidArgumentException $e) {
+            DB::table('webhook_deliveries')->where('id', $deliveryId)->update([
+                'status' => 'failed',
+                'attempts' => $attempts,
+                'error' => 'blocked by SSRF policy',
+                'updated_at' => now(),
+            ]);
+
+            return false;
+        }
+
         $body = (string) $delivery->payload;
-        $signature = $this->signatureHeader((string) $endpoint->secret, $body);
+        $signature = $this->signatureHeader($plainSecret, $body);
 
         try {
             $response = Http::withHeaders([
                 self::SIGNATURE_HEADER => $signature,
                 'X-Watheeq-Event' => (string) $delivery->event,
                 'Content-Type' => 'application/json',
-            ])->timeout(10)->withBody($body, 'application/json')->post((string) $endpoint->url);
+            ])->withoutRedirecting()->timeout(10)->withBody($body, 'application/json')->post((string) $endpoint->url);
 
             $ok = $response->successful();
             DB::table('webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => $ok ? 'delivered' : 'failed',
                 'attempts' => $attempts,
                 'response_code' => $response->status(),
-                'error' => $ok ? null : mb_substr($response->body(), 0, 500),
+                'error' => $ok ? null : ('HTTP ' . $response->status() . ' delivery failed'),
                 'delivered_at' => $ok ? now() : null,
                 'updated_at' => now(),
             ]);
 
             return $ok;
         } catch (\Throwable $e) {
+            ErrorSanitizer::report($e, 'webhook.deliver');
             DB::table('webhook_deliveries')->where('id', $deliveryId)->update([
                 'status' => 'failed', 'attempts' => $attempts,
-                'error' => mb_substr($e->getMessage(), 0, 500), 'updated_at' => now(),
+                'error' => 'Webhook delivery failed', 'updated_at' => now(),
             ]);
 
             return false;
@@ -173,9 +363,8 @@ class WebhookService
     public function createEndpoint(int $tenantId, array $data): int
     {
         $url = trim((string) ($data['url'] ?? ''));
-        if (!preg_match('#^https?://#i', $url)) {
-            throw new \InvalidArgumentException('Webhook URL must be absolute http(s).');
-        }
+        $this->assertSafeWebhookUrl($url);
+
         $secret = (string) ($data['secret'] ?? '');
         if (strlen($secret) < 24) {
             throw new \InvalidArgumentException('Webhook signing secret must be at least 24 characters.');
@@ -187,7 +376,7 @@ class WebhookService
             'tenant_id' => $tenantId,
             'name' => trim((string) ($data['name'] ?? 'Webhook')) ?: 'Webhook',
             'url' => $url,
-            'secret' => $secret,
+            'secret' => Crypt::encryptString($secret),
             'events' => json_encode($events, JSON_UNESCAPED_UNICODE),
             'is_active' => true,
             'created_at' => now(),

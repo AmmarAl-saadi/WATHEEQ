@@ -9,6 +9,7 @@ use App\Services\Accounting\ConsolidationService;
 use App\Services\Accounting\RecurringJournalService;
 use App\Services\Accounting\TaxClassificationService;
 use App\Services\Accounting\WriteOffService;
+use App\Services\Platform\ModuleSubscriptionService;
 use App\Support\ErrorSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,12 +22,45 @@ trait HasPhase1AccountingActions
 {
     private function phase1TenantId(): int
     {
-        return (int) $this->getTenant()->id;
+        $tenant = $this->getTenant();
+        if (! $tenant || empty($tenant->id)) {
+            abort(403, t('تعذر تحديد المنشأة النشطة.'));
+        }
+
+        return (int) $tenant->id;
     }
 
     private function phase1UserId(): int
     {
-        return (int) (auth()->id() ?? session('active_user_id', 1));
+        return (int) (auth()->id() ?? session('active_user_id', 0));
+    }
+
+    private function isPhase1PlatformAdmin(): bool
+    {
+        $userId = $this->phase1UserId();
+        if ($userId <= 0) {
+            return false;
+        }
+        $actor = DB::table('users')->where('id', $userId)->first();
+
+        return ModuleSubscriptionService::isPlatformAdmin($actor);
+    }
+
+    private function assertPhase1AccountsBelongToTenant(int $tenantId, array $accountIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $accountIds), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            abort(403, t('الحساب المحدد غير صالح.'));
+        }
+
+        $count = DB::table('accounts')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $ids)
+            ->count();
+
+        if ($count !== count($ids)) {
+            abort(403, t('أحد الحسابات المختارة لا يتبع لهذه المنشأة.'));
+        }
     }
 
     // ---------------------------------------------------------------- FR-A1
@@ -69,8 +103,11 @@ trait HasPhase1AccountingActions
             'lines.*.amount' => 'required|numeric|min:0',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $this->assertPhase1AccountsBelongToTenant($tenantId, array_column($validated['lines'], 'account_id'));
+
         try {
-            $service->createTemplate($this->phase1TenantId(), $validated, array_map(static fn (array $line): array => [
+            $service->createTemplate($tenantId, $validated, array_map(static fn (array $line): array => [
                 'account_id' => (int) $line['account_id'],
                 'side' => $line['side'],
                 'amount' => (float) $line['amount'],
@@ -122,7 +159,14 @@ trait HasPhase1AccountingActions
             ->orderByDesc('id')
             ->get();
 
-        $selectedId = (int) request('schedule', $schedules->first()->id ?? 0);
+        $requestedId = request()->filled('schedule') ? (int) request('schedule') : (int) ($schedules->first()->id ?? 0);
+        $selectedSchedule = $requestedId > 0
+            ? DB::table('amortisation_schedules')->where('id', $requestedId)->where('tenant_id', $tenantId)->first()
+            : null;
+        if (! $selectedSchedule && request()->filled('schedule')) {
+            abort(403, t('جدول الاستحقاق المطلوب لا يتبع لهذه المنشأة.'));
+        }
+        $selectedId = $selectedSchedule ? (int) $selectedSchedule->id : 0;
 
         $rows = $selectedId
             ? DB::table('amortisation_rows')->where('schedule_id', $selectedId)->orderBy('post_date')->get()
@@ -146,8 +190,14 @@ trait HasPhase1AccountingActions
             'method' => 'required|in:straight_line,daily_prorated',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $this->assertPhase1AccountsBelongToTenant($tenantId, [
+            (int) $validated['account_id'],
+            (int) $validated['offset_account_id'],
+        ]);
+
         try {
-            $service->createSchedule($this->phase1TenantId(), $validated);
+            $service->createSchedule($tenantId, $validated);
 
             return redirect()->route('erp.amortisation')->with('success', t('تم إنشاء جدول الاستحقاق وتوزيع المبالغ بدقة ثلاثة أرقام عشرية.'));
         } catch (AccountingException $e) {
@@ -176,8 +226,17 @@ trait HasPhase1AccountingActions
             'reason' => 'required|string|min:3|max:255',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $schedule = DB::table('amortisation_schedules')
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+        if (! $schedule) {
+            abort(403, t('جدول الاستحقاق المطلوب لا يتبع لهذه المنشأة.'));
+        }
+
         try {
-            $service->terminate($id, $validated['date'], $validated['reason']);
+            $service->terminate($id, $validated['date'], $validated['reason'], $tenantId);
 
             return redirect()->route('erp.amortisation')->with('success', t('تم إنهاء جدول الاستحقاق وترحيل الرصيد المتبقي.'));
         } catch (AccountingException $e) {
@@ -192,7 +251,14 @@ trait HasPhase1AccountingActions
         $tenantId = $this->phase1TenantId();
 
         $budgets = DB::table('budgets')->where('tenant_id', $tenantId)->orderByDesc('id')->get();
-        $selectedId = (int) request('budget', $budgets->first()->id ?? 0);
+        $requestedId = request()->filled('budget') ? (int) request('budget') : (int) ($budgets->first()->id ?? 0);
+        $selectedBudget = $requestedId > 0
+            ? DB::table('budgets')->where('id', $requestedId)->where('tenant_id', $tenantId)->first()
+            : null;
+        if (! $selectedBudget && request()->filled('budget')) {
+            abort(403, t('الموازنة المطلوبة لا تتبع لهذه المنشأة.'));
+        }
+        $selectedId = $selectedBudget ? (int) $selectedBudget->id : 0;
         $variance = $selectedId ? $service->varianceReport($selectedId) : [];
 
         $accounts = DB::table('accounts')->where('tenant_id', $tenantId)->orderBy('code')->get();
@@ -225,7 +291,9 @@ trait HasPhase1AccountingActions
             'annual_amount' => 'required|numeric|min:0',
         ]);
 
-        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $this->phase1TenantId())->firstOrFail();
+        $tenantId = $this->phase1TenantId();
+        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $tenantId)->firstOrFail();
+        $this->assertPhase1AccountsBelongToTenant($tenantId, [(int) $validated['account_id']]);
 
         try {
             $service->setAnnualLine((int) $budget->id, (int) $validated['account_id'], (int) $validated['year'], (float) $validated['annual_amount']);
@@ -238,7 +306,8 @@ trait HasPhase1AccountingActions
 
     public function approveBudget(int $id, BudgetService $service)
     {
-        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $this->phase1TenantId())->firstOrFail();
+        $tenantId = $this->phase1TenantId();
+        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $tenantId)->firstOrFail();
         $service->approve((int) $budget->id, $this->phase1UserId());
 
         return redirect()->route('erp.budgets', ['budget' => $budget->id])->with('success', t('تم اعتماد الموازنة.'));
@@ -246,7 +315,8 @@ trait HasPhase1AccountingActions
 
     public function lockBudget(int $id, BudgetService $service)
     {
-        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $this->phase1TenantId())->firstOrFail();
+        $tenantId = $this->phase1TenantId();
+        $budget = DB::table('budgets')->where('id', $id)->where('tenant_id', $tenantId)->firstOrFail();
         $service->lock((int) $budget->id);
 
         return redirect()->route('erp.budgets', ['budget' => $budget->id])->with('success', t('تم قفل الموازنة ومنع التعديل عليها.'));
@@ -276,8 +346,21 @@ trait HasPhase1AccountingActions
             'amount' => 'required|numeric|min:0.001',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $customerExists = DB::table('contacts')
+            ->where('id', (int) $validated['customer_id'])
+            ->where('tenant_id', $tenantId)
+            ->exists();
+        $invoiceExists = DB::table('invoices')
+            ->where('id', (int) $validated['invoice_id'])
+            ->where('tenant_id', $tenantId)
+            ->exists();
+        if (! $customerExists || ! $invoiceExists) {
+            abort(403, t('العميل أو الفاتورة المحددة لا تتبع لهذه المنشأة.'));
+        }
+
         try {
-            $service->createDraft($this->phase1TenantId(), (int) $validated['customer_id'], [[
+            $service->createDraft($tenantId, (int) $validated['customer_id'], [[
                 'invoice_id' => (int) $validated['invoice_id'],
                 'amount' => (float) $validated['amount'],
             ]], $validated['reason_code'], $validated['note'] ?? null, $this->phase1UserId());
@@ -295,8 +378,28 @@ trait HasPhase1AccountingActions
             'receivable_account_id' => 'required|numeric|different:bad_debt_account_id',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $writeOff = DB::table('write_offs')
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
+            ->first();
+        if (! $writeOff) {
+            abort(403, t('إعدام الدين المطلوب لا يتبع لهذه المنشأة.'));
+        }
+
+        $this->assertPhase1AccountsBelongToTenant($tenantId, [
+            (int) $validated['bad_debt_account_id'],
+            (int) $validated['receivable_account_id'],
+        ]);
+
         try {
-            $service->approveAndPost($id, $this->phase1UserId(), (int) $validated['bad_debt_account_id'], (int) $validated['receivable_account_id']);
+            $service->approveAndPost(
+                $id,
+                $this->phase1UserId(),
+                (int) $validated['bad_debt_account_id'],
+                (int) $validated['receivable_account_id'],
+                $tenantId
+            );
 
             return redirect()->route('erp.write_offs')->with('success', t('تم اعتماد الإعدام وترحيل قيد الدين المعدوم.'));
         } catch (AccountingException $e) {
@@ -314,15 +417,26 @@ trait HasPhase1AccountingActions
         $members = DB::table('consolidation_members')->whereIn('group_id', $groups->pluck('id'))->get()->groupBy('group_id');
         $runs = DB::table('consolidation_runs')->whereIn('group_id', $groups->pluck('id'))->orderByDesc('id')->limit(50)->get();
 
-        $selectedRunId = (int) request('run', $runs->first()->id ?? 0);
-        $trialBalance = $selectedRunId ? $service->getTrialBalance($selectedRunId) : [];
-        $statement = $selectedRunId ? $service->getStatement($selectedRunId) : [];
-        $unmatched = [];
-
-        if ($selectedRunId) {
-            $run = DB::table('consolidation_runs')->where('id', $selectedRunId)->first();
-            $unmatched = $run && $run->unmatched_ic_json ? (json_decode($run->unmatched_ic_json, true) ?: []) : [];
+        $requestedRunId = request()->filled('run') ? (int) request('run') : (int) ($runs->first()->id ?? 0);
+        $selectedRun = null;
+        if ($requestedRunId > 0) {
+            $selectedRun = DB::table('consolidation_runs as r')
+                ->join('consolidation_groups as g', 'g.id', '=', 'r.group_id')
+                ->where('r.id', $requestedRunId)
+                ->where('g.tenant_id', $tenantId)
+                ->select('r.*')
+                ->first();
+            if (! $selectedRun && request()->filled('run')) {
+                abort(403, t('تشغيل التوحيد المطلوب لا يتبع لهذه المنشأة.'));
+            }
         }
+
+        $selectedRunId = $selectedRun ? (int) $selectedRun->id : 0;
+        $trialBalance = $selectedRunId ? $service->getTrialBalance($selectedRunId, $tenantId) : [];
+        $statement = $selectedRunId ? $service->getStatement($selectedRunId, $tenantId) : [];
+        $unmatched = $selectedRun && $selectedRun->unmatched_ic_json
+            ? (json_decode($selectedRun->unmatched_ic_json, true) ?: [])
+            : [];
 
         $companies = DB::table('companies')->where('tenant_id', $tenantId)->orderBy('name')->get();
 
@@ -337,8 +451,17 @@ trait HasPhase1AccountingActions
             'reporting_currency' => 'required|string|max:10',
         ]);
 
+        $tenantId = $this->phase1TenantId();
+        $companyExists = DB::table('companies')
+            ->where('id', (int) $validated['parent_company_id'])
+            ->where('tenant_id', $tenantId)
+            ->exists();
+        if (! $companyExists) {
+            abort(403, t('الشركة الأم المحددة لا تتبع لهذه المنشأة.'));
+        }
+
         try {
-            $service->createGroup($this->phase1TenantId(), $validated['name'], (int) $validated['parent_company_id'], $validated['reporting_currency']);
+            $service->createGroup($tenantId, $validated['name'], (int) $validated['parent_company_id'], $validated['reporting_currency']);
 
             return redirect()->route('erp.consolidation')->with('success', t('تم إنشاء مجموعة التوحيد.'));
         } catch (AccountingException $e) {
@@ -350,14 +473,45 @@ trait HasPhase1AccountingActions
     {
         $validated = $request->validate([
             'company_id' => 'required|numeric',
-            'tenant_id' => 'required|numeric',
+            'tenant_id' => 'nullable|numeric',
             'ownership_pct' => 'required|numeric|min:0|max:100',
             'method' => 'required|in:full,equity',
         ]);
 
-        $group = DB::table('consolidation_groups')->where('id', $id)->where('tenant_id', $this->phase1TenantId())->firstOrFail();
+        $tenantId = $this->phase1TenantId();
+        $group = DB::table('consolidation_groups')->where('id', $id)->where('tenant_id', $tenantId)->firstOrFail();
 
-        $service->addMember((int) $group->id, (int) $validated['company_id'], (float) $validated['ownership_pct'], $validated['method'], (int) $validated['tenant_id']);
+        $isPlatformAdmin = $this->isPhase1PlatformAdmin();
+        $requestedTenantId = isset($validated['tenant_id']) && $validated['tenant_id'] !== ''
+            ? (int) $validated['tenant_id']
+            : $tenantId;
+
+        if ($requestedTenantId !== $tenantId) {
+            if (! $isPlatformAdmin) {
+                abort(403, t('لا يمكن ربط منشأة أخرى بمجموعة التوحيد.'));
+            }
+            if (! DB::table('tenants')->where('id', $requestedTenantId)->exists()) {
+                abort(404, t('المنشأة المحددة غير موجودة.'));
+            }
+        }
+
+        $memberTenantId = $isPlatformAdmin ? $requestedTenantId : $tenantId;
+        $companyExists = DB::table('companies')
+            ->where('id', (int) $validated['company_id'])
+            ->where('tenant_id', $memberTenantId)
+            ->exists();
+        if (! $companyExists) {
+            abort(403, t('الشركة المحددة لا تتبع لدفتر المنشأة المحدد.'));
+        }
+
+        $service->addMember(
+            (int) $group->id,
+            (int) $validated['company_id'],
+            (float) $validated['ownership_pct'],
+            $validated['method'],
+            $memberTenantId,
+            $isPlatformAdmin && $memberTenantId !== $tenantId
+        );
 
         return redirect()->route('erp.consolidation')->with('success', t('تمت إضافة الشركة إلى مجموعة التوحيد.'));
     }
@@ -366,10 +520,19 @@ trait HasPhase1AccountingActions
     {
         $validated = $request->validate(['period_key' => 'required|string|max:7']);
 
-        $group = DB::table('consolidation_groups')->where('id', $id)->where('tenant_id', $this->phase1TenantId())->firstOrFail();
+        $tenantId = $this->phase1TenantId();
+        $group = DB::table('consolidation_groups')->where('id', $id)->where('tenant_id', $tenantId)->firstOrFail();
 
         try {
-            $runId = $service->runConsolidation((int) $group->id, $validated['period_key'], [], [], $this->phase1UserId());
+            $runId = $service->runConsolidation(
+                (int) $group->id,
+                $validated['period_key'],
+                [],
+                [],
+                $this->phase1UserId(),
+                $tenantId,
+                ! $this->isPhase1PlatformAdmin()
+            );
 
             return redirect()->route('erp.consolidation', ['run' => $runId])->with('success', t('تم تشغيل التوحيد واستبعاد الأرصدة بين الشركات.'));
         } catch (AccountingException $e) {
@@ -379,7 +542,18 @@ trait HasPhase1AccountingActions
 
     public function approveConsolidation(Request $request, int $id, ConsolidationService $service)
     {
-        $service->approve($id, $this->phase1UserId());
+        $tenantId = $this->phase1TenantId();
+        $run = DB::table('consolidation_runs as r')
+            ->join('consolidation_groups as g', 'g.id', '=', 'r.group_id')
+            ->where('r.id', $id)
+            ->where('g.tenant_id', $tenantId)
+            ->select('r.id')
+            ->first();
+        if (! $run) {
+            abort(403, t('ليس لديك صلاحية اعتماد تشغيل توحيد يتبع لمنشأة أخرى.'));
+        }
+
+        $service->approve($id, $this->phase1UserId(), $tenantId);
 
         return redirect()->route('erp.consolidation', ['run' => $id])->with('success', t('تم اعتماد نتائج التوحيد.'));
     }
@@ -391,7 +565,7 @@ trait HasPhase1AccountingActions
         $tenantId = $this->phase1TenantId();
 
         $codes = DB::table('tax_codes')->where('tenant_id', $tenantId)->orderBy('code')->get();
-        $reasons = DB::table('tax_exemption_reasons')->orderBy('code')->get();
+        $reasons = DB::table('tax_exemption_reasons')->where('tenant_id', $tenantId)->orderBy('code')->get();
 
         return view('erp.tax_classification', compact('codes', 'reasons'));
     }

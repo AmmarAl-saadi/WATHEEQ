@@ -22,11 +22,12 @@ class WriteOffService
                 $invoiceId = (int) $line['invoice_id'];
                 $alreadyWrittenOff = DB::table('write_off_lines as wol')
                     ->join('write_offs as wo', 'wo.id', '=', 'wol.write_off_id')
+                    ->where('wo.tenant_id', $tenantId)
                     ->where('wol.invoice_id', $invoiceId)
                     ->whereIn('wo.status', ['approved', 'posted'])
                     ->sum('wol.amount');
 
-                $invoice = DB::table('invoices')->where('id', $invoiceId)->first();
+                $invoice = DB::table('invoices')->where('id', $invoiceId)->where('tenant_id', $tenantId)->first();
                 if ($invoice && Money::toFils($alreadyWrittenOff) >= Money::toFils($invoice->total_amount ?? $invoice->total ?? 0)) {
                     throw new AccountingException("Invoice #{$invoiceId} is already fully written off.");
                 }
@@ -62,15 +63,27 @@ class WriteOffService
     /**
      * Maker-checker: the approver may not be the person who raised the draft.
      */
-    public function approveAndPost(int $writeOffId, int $approverId, int $badDebtAccountId, int $receivableAccountId): int
+    public function approveAndPost(int $writeOffId, int $approverId, int $badDebtAccountId, int $receivableAccountId, ?int $tenantId = null): int
     {
-        return DB::transaction(function () use ($writeOffId, $approverId, $badDebtAccountId, $receivableAccountId): int {
-            $wo = DB::table('write_offs')->where('id', $writeOffId)->firstOrFail();
+        return DB::transaction(function () use ($writeOffId, $approverId, $badDebtAccountId, $receivableAccountId, $tenantId): int {
+            $query = DB::table('write_offs')->where('id', $writeOffId);
+            if ($tenantId !== null) {
+                $query->where('tenant_id', $tenantId);
+            }
+            $wo = $query->firstOrFail();
             if ($wo->status === 'posted') {
                 throw new AccountingException('Write-off is already posted.');
             }
             if ($wo->created_by !== null && (int) $wo->created_by === $approverId) {
                 throw new AccountingException('The approver must be a different user from the person who raised the write-off.');
+            }
+
+            $validAccounts = DB::table('accounts')
+                ->where('tenant_id', (int) $wo->tenant_id)
+                ->whereIn('id', [$badDebtAccountId, $receivableAccountId])
+                ->count();
+            if ($validAccounts !== 2) {
+                throw new AccountingException('Supplied accounts must belong to the write-off tenant.');
             }
 
             $entryId = $this->journals->post(
@@ -100,10 +113,21 @@ class WriteOffService
         });
     }
 
-    public function recover(int $writeOffId, int $invoiceId, float $amount, int $badDebtAccountId, int $receivableAccountId): int
+    public function recover(int $writeOffId, int $invoiceId, float $amount, int $badDebtAccountId, int $receivableAccountId, ?int $tenantId = null): int
     {
-        return DB::transaction(function () use ($writeOffId, $invoiceId, $amount, $badDebtAccountId, $receivableAccountId): int {
-            $wo = DB::table('write_offs')->where('id', $writeOffId)->firstOrFail();
+        return DB::transaction(function () use ($writeOffId, $invoiceId, $amount, $badDebtAccountId, $receivableAccountId, $tenantId): int {
+            $query = DB::table('write_offs')->where('id', $writeOffId);
+            if ($tenantId !== null) {
+                $query->where('tenant_id', $tenantId);
+            }
+            $wo = $query->firstOrFail();
+            $validAccounts = DB::table('accounts')
+                ->where('tenant_id', (int) $wo->tenant_id)
+                ->whereIn('id', [$badDebtAccountId, $receivableAccountId])
+                ->count();
+            if ($validAccounts !== 2) {
+                throw new AccountingException('Supplied accounts must belong to the write-off tenant.');
+            }
             $amt = Money::round($amount);
 
             $entryId = $this->journals->post(
