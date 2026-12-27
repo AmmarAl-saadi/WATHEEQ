@@ -18,6 +18,11 @@
     $currency = $tenant->currency ?? 'JOD';
 @endphp
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('التقارير والقوائم المالية الشاملة'),
+        'dateFrom' => $periodFrom,
+        'dateTo' => $periodTo,
+    ])
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
@@ -114,47 +119,47 @@
 
         <!-- Tab 1: ميزان المراجعة -->
         <div id="finTabTrial" class="p-4 overflow-x-auto">
-            <table class="w-full text-right text-xs border-collapse">
+            <table class="w-full text-start text-xs border-collapse">
                 <thead class="bg-gray-100 border-b border-gray-300 text-gray-700">
                     <tr>
-                        <th class="p-2.5 border-l">{{ t('كود الحساب') }}</th>
-                        <th class="p-2.5 border-l">{{ t('اسم الحساب في شجرة الحسابات') }}</th>
-                        <th class="p-2.5 border-l">{{ t('النوع والتصنيف') }}</th>
-                        <th class="p-2.5 border-l text-center">{{ t('الرصيد المدين (Debit)') }}</th>
-                        <th class="p-2.5 border-l text-center">{{ t('الرصيد الدائن (Credit)') }}</th>
+                        <th class="p-2.5 border-e">{{ t('كود الحساب') }}</th>
+                        <th class="p-2.5 border-e">{{ t('اسم الحساب في شجرة الحسابات') }}</th>
+                        <th class="p-2.5 border-e">{{ t('النوع والتصنيف') }}</th>
+                        <th class="p-2.5 border-e text-center">{{ t('الرصيد المدين (Debit)') }}</th>
+                        <th class="p-2.5 border-e text-center">{{ t('الرصيد الدائن (Credit)') }}</th>
                         <th class="p-2.5 text-center">{{ t('الرصيد الصافي') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
                     @forelse($trialBalance as $acc)
                         <tr class="hover:bg-gray-50 transition">
-                            <td class="p-2 border-l font-mono font-bold text-[#1F2E4A]">
+                            <td class="p-2 border-e font-mono font-bold text-[#1F2E4A]">
                                 <a href="{{ route('erp.reports.account_statement', $acc->id) }}" class="hover:underline flex items-center gap-1 text-[#1F2E4A]">
-                                    {{ $acc->code }}
-                                    <span class="text-[10px] text-gray-400">↗</span>
+                                    <span class="bidi-ltr">{{ $acc->code }}</span>
+                                    <span class="text-[10px] text-slate-500 no-print">↗</span>
                                 </a>
                             </td>
-                            <td class="p-2 border-l font-bold text-gray-900">
+                            <td class="p-2 border-e font-bold text-gray-900">
                                 <a href="{{ route('erp.reports.account_statement', $acc->id) }}" class="hover:text-[#1F2E4A] hover:underline">
                                     {{ $acc->name }}
                                 </a>
                             </td>
-                            <td class="p-2 border-l text-gray-500 text-[11px]">{{ strtoupper($acc->type) }}</td>
-                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($acc->debit, 3) }}</td>
-                            <td class="p-2 border-l font-mono text-center font-bold text-gray-900">{{ number_format($acc->credit, 3) }}</td>
-                            <td class="p-2 font-mono text-center font-bold {{ $acc->net >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($acc->net, 3) }}</td>
+                            <td class="p-2 border-e text-slate-600 text-[11px]">{{ strtoupper($acc->type) }}</td>
+                            <td class="p-2 border-e font-mono text-center font-bold text-gray-900"><span class="bidi-ltr">{{ number_format($acc->debit, 3) }}</span></td>
+                            <td class="p-2 border-e font-mono text-center font-bold text-gray-900"><span class="bidi-ltr">{{ number_format($acc->credit, 3) }}</span></td>
+                            <td class="p-2 font-mono text-center font-bold {{ $acc->net >= 0 ? 'text-emerald-700' : 'text-rose-700' }}"><span class="bidi-ltr">{{ number_format($acc->net, 3) }}</span></td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="p-6 text-center text-gray-500">{{ t('لا توجد حركة مرحّلة في هذه الفترة.') }}</td>
+                            <td colspan="6" class="p-6 text-center text-slate-500">{{ t('لا توجد حركة مرحّلة في هذه الفترة.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
-                <tfoot class="bg-[#1F2E4A] text-white font-bold border-t-2">
+                <tfoot class="bg-[#1F2E4A] text-white font-bold border-t-2 print-avoid-break">
                     <tr>
-                        <td colspan="3" class="p-2.5 text-right font-black">{{ t('إجمالي مجاميع ميزان المراجعة (حالة التوازن):') }}</td>
-                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumDebit, 3) }}</td>
-                        <td class="p-2.5 font-mono text-center text-sm">{{ number_format($sumCredit, 3) }}</td>
+                        <td colspan="3" class="p-2.5 text-start font-black">{{ t('إجمالي مجاميع ميزان المراجعة (حالة التوازن):') }}</td>
+                        <td class="p-2.5 font-mono text-center text-sm"><span class="bidi-ltr">{{ number_format($sumDebit, 3) }}</span></td>
+                        <td class="p-2.5 font-mono text-center text-sm"><span class="bidi-ltr">{{ number_format($sumCredit, 3) }}</span></td>
                         <td class="p-2.5 font-mono text-center text-xs {{ $balanced ? 'text-emerald-400' : 'text-rose-300' }}">
                             {{ $balanced ? t('متوازن (مدين = دائن)') : t('غير متوازن') . ' — ' . number_format($sumDebit - $sumCredit, 3) }}
                         </td>

@@ -58,18 +58,18 @@
                         };
                     @endphp
                     <tr class="hover:bg-gray-50 transition {{ $isReversed ? 'opacity-75 bg-rose-50/30' : '' }}">
-                        <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $inv->invoice_no }}</td>
+                        <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]"><span class="bidi-ltr">{{ $inv->invoice_no }}</span></td>
                         <td class="py-3.5 px-4">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $inv->type === 'sale' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
                                 {{ $invTypeLabel }}
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-bold text-gray-800">{{ $inv->contact_name }}</td>
-                        <td class="py-3.5 px-4 text-gray-500">{{ $inv->date }}</td>
+                        <td class="py-3.5 px-4 text-slate-600"><span class="font-mono bidi-ltr">{{ $inv->date }}</span></td>
                         <td class="py-3.5 px-4">
                             {{ $payMethodLabels[$inv->payment_method ?? 'credit'] ?? ($inv->payment_method ?? t('آجل على الحساب')) }}
                         </td>
-                        <td class="py-3.5 px-4 font-bold text-gray-900">{{ number_format((float) $inv->grand_total, 3) }} {{ $tenant->currency }}</td>
+                        <td class="py-3.5 px-4 font-bold text-gray-900"><span class="font-mono bidi-ltr">{{ number_format((float) $inv->grand_total, 3) }} {{ $tenant->currency }}</span></td>
                         <td class="py-3.5 px-4">
                             @if($isReversed)
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
@@ -182,31 +182,39 @@
 <!-- MODAL 1: A4 CORPORATE INVOICE PRINT PREVIEW -->
 <div id="modalA4Invoice" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-8 shadow-2xl space-y-5 my-8">
-        <div id="printableA4Area" class="bg-white p-6 space-y-5">
+        <div id="printableA4Area" class="relative bg-white p-6 space-y-5 overflow-hidden">
+            <div id="a4VoidWatermark" class="hidden pointer-events-none select-none absolute inset-0 flex items-center justify-center z-10">
+                <span class="text-6xl font-black tracking-widest text-rose-600/15 border-8 border-rose-600/20 px-8 py-3 rounded-2xl uppercase -rotate-12">VOID / REVERSED</span>
+            </div>
+            <div id="a4VoidBanner" class="hidden relative z-20 p-3 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 text-center font-black text-sm">
+                <div>{{ t('فاتورة ملغاة / معكوسة (VOID / REVERSED)') }}</div>
+                <div id="a4VoidReason" class="text-xs font-bold mt-0.5"></div>
+            </div>
+
             <div class="flex justify-between items-start pb-4 border-b-2 border-[#1F2E4A]">
                 <div>
                     <h2 class="text-xl font-black text-[#1F2E4A]">{{ $tenant->name }}</h2>
-                    <p class="text-xs text-gray-500 font-semibold">{{ $tenant->name_en }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ $tenant->address }} {{ t('- هاتف:') }} {{ $tenant->phone }}</p>
+                    <p class="text-xs text-slate-600 font-semibold">{{ $tenant->name_en }}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">{{ $tenant->address }} {{ t('- هاتف:') }} <span class="font-mono bidi-ltr">{{ $tenant->phone }}</span></p>
                     <div class="flex gap-4 mt-1.5 text-xs font-bold text-[#1F2E4A]">
-                        <span>{{ t('الرقم الضريبي:') }} {{ $tenant->tax_number }}</span>
-                        <span>{{ t('السجل التجاري:') }} {{ $tenant->commercial_record }}</span>
+                        <span>{{ t('الرقم الضريبي:') }} <span class="font-mono bidi-ltr">{{ $tenant->tax_number }}</span></span>
+                        <span>{{ t('السجل التجاري:') }} <span class="font-mono bidi-ltr">{{ $tenant->commercial_record }}</span></span>
                     </div>
                 </div>
-                <div class="text-left font-mono">
-                    <span class="inline-block px-3 py-1 bg-[#1F2E4A] text-white text-xs font-bold rounded mb-1">{{ t('فاتورة ضريبية رسمية (A4)') }}</span>
-                    <p id="a4InvNo" class="text-base font-black text-gray-800"></p>
-                    <p id="a4InvDate" class="text-xs text-gray-400"></p>
+                <div class="text-end font-mono">
+                    <span id="a4DocTitleBadge" class="inline-block px-3 py-1 bg-[#1F2E4A] text-white text-xs font-bold font-sans rounded mb-1">{{ t('فاتورة ضريبية رسمية (A4)') }}</span>
+                    <p id="a4InvNo" class="text-base font-black text-gray-800 bidi-ltr"></p>
+                    <p id="a4InvDate" class="text-xs text-slate-600 bidi-ltr"></p>
                 </div>
             </div>
 
-            <div class="bg-[#CED4DA] p-3.5 rounded-xl flex justify-between items-center text-xs">
+            <div class="bg-[#F8F9FA] border border-gray-200 p-3.5 rounded-xl flex justify-between items-center text-xs">
                 <div>
-                    <span class="text-gray-500 block font-semibold">{{ t('صادرة إلى السيد / الشركة:') }}</span>
+                    <span class="text-slate-600 block font-semibold">{{ t('صادرة إلى السيد / الشركة:') }}</span>
                     <h4 id="a4ContactName" class="text-sm font-bold text-[#1F2E4A] mt-0.5"></h4>
                 </div>
-                <div class="text-left">
-                    <span class="text-gray-500 block font-semibold">{{ t('طريقة السداد المعتمدة:') }}</span>
+                <div class="text-end">
+                    <span class="text-slate-600 block font-semibold">{{ t('طريقة السداد المعتمدة:') }}</span>
                     <p id="a4PayMethod" class="font-bold text-gray-800 text-sm"></p>
                 </div>
             </div>
@@ -226,26 +234,26 @@
                 </tbody>
             </table>
 
-            <div class="flex justify-between items-start pt-4 border-t border-gray-200 text-xs">
+            <div class="flex justify-between items-start pt-4 border-t border-gray-200 text-xs print-totals print-avoid-break">
                 <div class="space-y-2 max-w-sm">
-                    <div class="text-[11px] text-gray-500 leading-relaxed">
+                    <div class="text-[11px] text-slate-600 leading-relaxed">
                         <span class="font-bold text-gray-700 block mb-0.5">{{ t('الشروط وسياسة الضمان:') }}</span>
                         {{ $tenant->invoice_notes }}
                     </div>
                 </div>
 
                 <div class="w-60 bg-gray-50 p-3 rounded-xl border text-start space-y-1.5">
-                    <div class="flex justify-between text-gray-600">
+                    <div class="flex justify-between text-slate-600">
                         <span>{{ t('المجموع الصافي:') }}</span>
-                        <span id="a4Subtotal" class="font-mono font-bold"></span>
+                        <span id="a4Subtotal" class="font-mono font-bold bidi-ltr"></span>
                     </div>
-                    <div class="flex justify-between text-gray-600">
-                        <span>{{ t('ضريبة المبيعات (') }}{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}%):</span>
-                        <span id="a4Tax" class="font-mono font-bold"></span>
+                    <div class="flex justify-between text-slate-600">
+                        <span id="a4TaxLabel">{{ t('ضريبة المبيعات:') }}</span>
+                        <span id="a4Tax" class="font-mono font-bold bidi-ltr"></span>
                     </div>
                     <div class="flex justify-between text-base font-black text-[#1F2E4A] pt-2 border-t">
                         <span>{{ t('الصافي المطلوب:') }}</span>
-                        <span id="a4Grand" class="font-mono"></span>
+                        <span id="a4Grand" class="font-mono bidi-ltr"></span>
                     </div>
                 </div>
             </div>
@@ -253,7 +261,7 @@
 
         <div class="flex justify-end gap-2 pt-4 border-t no-print">
             <a id="a4OfficialPrintLink" href="{{ route('erp.invoices') }}" class="px-4 py-2 text-xs font-bold text-[#1F2E4A] bg-gray-100 rounded-lg">{{ t('صفحة الطباعة الرسمية') }}</a>
-            <button onclick="document.getElementById('modalA4Invoice').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إغلاق') }}</button>
+            <button onclick="document.getElementById('modalA4Invoice').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-gray-100 rounded-lg">{{ t('إغلاق') }}</button>
             <button onclick="printA4()" class="px-6 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">
                 {{ t('طباعة فورية على طابعة A4') }}
             </button>
@@ -261,58 +269,71 @@
     </div>
 </div>
 
-<!-- MODAL 2: THERMAL RECEIPT 80MM PRINT PREVIEW -->
+<!-- MODAL 2: THERMAL RECEIPT 80MM PRINT PREVIEW (QA-012 VOID + QA-117 Dynamic Title) -->
 <div id="modalThermalInvoice" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-8">
         <div class="flex justify-between items-center pb-2 border-b no-print">
             <h3 class="text-xs font-bold text-[#1F2E4A]">{{ t('معاينة إيصال الرول الحراري (Thermal 80mm)') }}</h3>
-            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="text-gray-400 font-bold">&times;</button>
+            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 font-bold text-lg leading-none">&times;</button>
         </div>
 
-        <div id="printableThermalArea" class="bg-white p-2 text-xs font-mono space-y-2 border border-dashed border-gray-400 rounded">
-            <div class="text-center pb-2 border-b border-dashed border-gray-400">
-                <h4 class="font-black text-sm text-gray-900">{{ $tenant->name }}</h4>
-                <p class="text-[10px] text-gray-500">{{ $tenant->address }}</p>
-                <p class="text-[10px] text-gray-600 font-bold">{{ t('رقم ضريبي:') }} {{ $tenant->tax_number }}</p>
-                <span class="inline-block px-2 py-0.5 bg-gray-100 text-[9px] font-bold rounded mt-1">{{ t('فاتورة مبيعات كاشير مبسطة') }}</span>
+        <div id="printableThermalArea" class="relative bg-white p-2.5 text-xs font-sans space-y-2 border border-dashed border-gray-400 rounded overflow-hidden" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+            <!-- QA-012: Prominent VOID / REVERSED Watermark & Banner inside Thermal Modal -->
+            <div id="thVoidWatermark" class="hidden pointer-events-none select-none absolute inset-0 flex items-center justify-center z-10">
+                <span class="text-3xl font-black tracking-widest text-rose-600/20 border-4 border-rose-600/25 px-3 py-1 rounded uppercase -rotate-12">VOID</span>
+            </div>
+            <div id="thVoidBanner" class="hidden relative z-20 p-2 rounded border-2 border-rose-600 bg-rose-50 text-rose-800 text-center font-black text-[11px]">
+                <div>{{ t('فاتورة ملغاة / معكوسة (VOID / REVERSED)') }}</div>
+                <div id="thVoidReason" class="text-[9.5px] font-bold mt-0.5"></div>
             </div>
 
-            <div class="text-[10px] space-y-0.5 text-gray-700 pb-1 border-b border-dashed border-gray-300">
-                <div class="flex justify-between"><span>{{ t('رقم الفاتورة:') }}</span><span id="thInvNo" class="font-bold"></span></div>
-                <div class="flex justify-between"><span>{{ t('التاريخ:') }}</span><span id="thDate"></span></div>
-                <div class="flex justify-between"><span>{{ t('الطرف الثاني:') }}</span><span id="thContact"></span></div>
-                <div class="flex justify-between"><span>{{ t('وسيلة السداد:') }}</span><span id="thPayMethod"></span></div>
+            <div class="text-center pb-2 border-b border-dashed border-gray-400">
+                <h4 class="font-black text-sm text-gray-900">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : $tenant->name }}</h4>
+                @if(!empty($tenant->address))
+                    <p class="text-[10px] text-slate-600">{{ $tenant->address }}</p>
+                @endif
+                @if(!empty($tenant->tax_number))
+                    <p class="text-[10px] text-slate-700 font-bold">{{ t('رقم ضريبي:') }} <span class="font-mono bidi-ltr">{{ $tenant->tax_number }}</span></p>
+                @endif
+                <span id="thDocTitleBadge" class="inline-block px-2 py-0.5 bg-gray-100 text-[10px] font-black rounded mt-1">{{ t('فاتورة مبيعات') }}</span>
+            </div>
+
+            <div class="text-[10px] space-y-0.5 text-gray-800 pb-1.5 border-b border-dashed border-gray-400">
+                <div class="flex justify-between gap-2"><span>{{ t('رقم الفاتورة:') }}</span><span id="thInvNo" class="font-mono font-bold bidi-ltr"></span></div>
+                <div class="flex justify-between gap-2"><span>{{ t('التاريخ:') }}</span><span id="thDate" class="font-mono bidi-ltr"></span></div>
+                <div class="flex justify-between gap-2"><span>{{ t('الطرف الثاني:') }}</span><span id="thContact" class="font-bold text-end"></span></div>
+                <div class="flex justify-between gap-2"><span>{{ t('وسيلة السداد:') }}</span><span id="thPayMethod" class="font-bold"></span></div>
             </div>
 
             <table class="w-full text-start text-[10px] py-1 border-b border-dashed border-gray-400">
                 <thead>
-                    <tr class="border-b border-gray-300">
-                        <th class="py-1">{{ t('الصنف') }}</th>
-                        <th class="py-1 text-center">{{ t('الكمية') }}</th>
-                        <th class="py-1 text-end">{{ t('المبلغ') }}</th>
+                    <tr class="border-b border-gray-400 font-black">
+                        <th class="py-1 text-start">{{ t('الصنف') }}</th>
+                        <th class="py-1 text-center num-cell">{{ t('الكمية') }}</th>
+                        <th class="py-1 text-end num-cell">{{ t('المبلغ') }}</th>
                     </tr>
                 </thead>
                 <tbody id="thItemsBody">
                 </tbody>
             </table>
 
-            <div class="space-y-1 text-[11px] pt-1">
-                <div class="flex justify-between"><span>{{ t('الصافي:') }}</span><span id="thSubtotal"></span></div>
-                <div class="flex justify-between"><span>{{ t('الضريبة (') }}{{ rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.') }}%):</span><span id="thTax"></span></div>
-                <div class="flex justify-between text-sm font-black pt-1 border-t border-gray-800">
+            <div class="space-y-1 text-[10.5px] pt-1 print-totals print-avoid-break">
+                <div class="flex justify-between gap-2"><span>{{ t('الصافي:') }}</span><span id="thSubtotal" class="font-mono num-cell bidi-ltr"></span></div>
+                <div class="flex justify-between gap-2"><span id="thTaxLabel">{{ t('الضريبة:') }}</span><span id="thTax" class="font-mono num-cell bidi-ltr"></span></div>
+                <div class="flex justify-between gap-2 text-xs font-black pt-1 border-t border-gray-800">
                     <span>{{ t('الإجمالي المستحق:') }}</span>
-                    <span id="thGrand"></span>
+                    <span id="thGrand" class="font-mono num-cell bidi-ltr"></span>
                 </div>
             </div>
 
-            <div class="text-center text-[9px] text-gray-400 pt-2 border-t border-dashed border-gray-400">
+            <div class="text-center text-[9.5px] text-slate-600 pt-2 border-t border-dashed border-gray-400">
                 {{ t('شكراً لزيارتكم - البضاعة المباعة تخضع للشروط المعتمدة') }}
             </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-2 no-print">
             <a id="thOfficialPrintLink" href="{{ route('erp.invoices') }}" class="px-3 py-1.5 text-xs font-bold text-[#1F2E4A] bg-gray-100 rounded-lg">{{ t('طباعة رسمية') }}</a>
-            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="px-3 py-1.5 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إلغاء') }}</button>
+            <button onclick="document.getElementById('modalThermalInvoice').classList.add('hidden')" class="px-3 py-1.5 text-xs font-bold text-slate-600 bg-gray-100 rounded-lg">{{ t('إلغاء') }}</button>
             <button onclick="printThermal()" class="px-5 py-1.5 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">
                 {{ t('طباعة على الطابعة الحرارية') }}
             </button>
@@ -449,12 +470,41 @@
         document.getElementById('reverseInvoiceModal').classList.remove('hidden');
     }
 
+    const invoiceTypeTitles = {
+        sale: @json(t('فاتورة مبيعات')),
+        purchase: @json(t('فاتورة مشتريات')),
+        return_sale: @json(t('مردودات مبيعات')),
+        sale_return: @json(t('مردودات مبيعات')),
+        return_purchase: @json(t('مردودات مشتريات')),
+        purchase_return: @json(t('مردودات مشتريات')),
+    };
+
+    function invoiceEffectiveTaxLabel(inv, prefixLabel) {
+        const sub = parseFloat(inv.subtotal || 0);
+        const tx = parseFloat(inv.tax_total || 0);
+        let pct = taxRate;
+        if (sub > 0.0005) {
+            pct = tx > 0.0005 ? Math.round((tx / sub) * 10000) / 100 : 0;
+        }
+        return prefixLabel + ' (' + pct + '%):';
+    }
+
     function openA4Preview(inv) {
+        const isRev = Boolean(inv.reversed_at || inv.status === 'reversed' || inv.document_status === 'reversed');
+        document.getElementById('a4VoidWatermark')?.classList.toggle('hidden', !isRev);
+        document.getElementById('a4VoidBanner')?.classList.toggle('hidden', !isRev);
+        const a4ReasonEl = document.getElementById('a4VoidReason');
+        if (a4ReasonEl) a4ReasonEl.textContent = inv.reversal_reason ? (@json(t('السبب: ')) + inv.reversal_reason) : '';
+
+        const a4TitleEl = document.getElementById('a4DocTitleBadge');
+        if (a4TitleEl) a4TitleEl.textContent = invoiceTypeTitles[inv.type] || @json(t('فاتورة ضريبية رسمية (A4)'));
+
         document.getElementById('a4InvNo').innerText = inv.invoice_no;
         document.getElementById('a4InvDate').innerText = @json(t('التاريخ: ')) + inv.date;
         document.getElementById('a4ContactName').innerText = inv.contact_name;
         document.getElementById('a4PayMethod').innerText = paymentLabelsMap[inv.payment_method] || paymentLabelsMap.credit;
         document.getElementById('a4Subtotal').innerText = parseFloat(inv.subtotal).toFixed(3) + ' ' + currency;
+        document.getElementById('a4TaxLabel').innerText = invoiceEffectiveTaxLabel(inv, @json(t('ضريبة المبيعات')));
         document.getElementById('a4Tax').innerText = parseFloat(inv.tax_total).toFixed(3) + ' ' + currency;
         document.getElementById('a4Grand').innerText = parseFloat(inv.grand_total).toFixed(3) + ' ' + currency;
 
@@ -462,7 +512,7 @@
         if (a4Link) a4Link.href = '/invoices/' + encodeURIComponent(inv.id) + '/print';
 
         const items = Array.isArray(inv.items) && inv.items.length ? inv.items : [{
-            item_name: inv.notes || @json(t('فاتورة')),
+            item_name: inv.notes || (invoiceTypeTitles[inv.type] || @json(t('فاتورة'))),
             unit: defaultUnitLabel,
             quantity: 1,
             unit_price: parseFloat(inv.subtotal || 0),
@@ -474,8 +524,8 @@
                 <td class="py-2.5 px-3 font-bold text-gray-800">${escHtml(it.item_name)}</td>
                 <td class="py-2.5 px-3 text-center">${escHtml(it.unit || defaultUnitLabel)}</td>
                 <td class="py-2.5 px-3 text-center font-bold">${Number(it.quantity || 1)}</td>
-                <td class="py-2.5 px-3 text-center font-mono">${parseFloat(it.unit_price || 0).toFixed(3)}</td>
-                <td class="py-2.5 px-3 text-end font-mono font-bold">${parseFloat(it.total || 0).toFixed(3)}</td>
+                <td class="py-2.5 px-3 text-center font-mono"><span class="bidi-ltr">${parseFloat(it.unit_price || 0).toFixed(3)}</span></td>
+                <td class="py-2.5 px-3 text-end font-mono font-bold"><span class="bidi-ltr">${parseFloat(it.total || 0).toFixed(3)}</span></td>
             </tr>
         `).join('');
 
@@ -483,11 +533,21 @@
     }
 
     function openThermalPreview(inv) {
+        const isRev = Boolean(inv.reversed_at || inv.status === 'reversed' || inv.document_status === 'reversed');
+        document.getElementById('thVoidWatermark')?.classList.toggle('hidden', !isRev);
+        document.getElementById('thVoidBanner')?.classList.toggle('hidden', !isRev);
+        const thReasonEl = document.getElementById('thVoidReason');
+        if (thReasonEl) thReasonEl.textContent = inv.reversal_reason ? (@json(t('السبب: ')) + inv.reversal_reason) : '';
+
+        const thTitleEl = document.getElementById('thDocTitleBadge');
+        if (thTitleEl) thTitleEl.textContent = invoiceTypeTitles[inv.type] || @json(t('فاتورة مبيعات'));
+
         document.getElementById('thInvNo').innerText = inv.invoice_no;
         document.getElementById('thDate').innerText = inv.date;
         document.getElementById('thContact').innerText = inv.contact_name;
         document.getElementById('thPayMethod').innerText = paymentLabelsMap[inv.payment_method] || inv.payment_method;
         document.getElementById('thSubtotal').innerText = parseFloat(inv.subtotal).toFixed(3) + ' ' + currency;
+        document.getElementById('thTaxLabel').innerText = invoiceEffectiveTaxLabel(inv, @json(t('الضريبة')));
         document.getElementById('thTax').innerText = parseFloat(inv.tax_total).toFixed(3) + ' ' + currency;
         document.getElementById('thGrand').innerText = parseFloat(inv.grand_total).toFixed(3) + ' ' + currency;
 
@@ -495,15 +555,15 @@
         if (thLink) thLink.href = '/invoices/' + encodeURIComponent(inv.id) + '/print?format=thermal';
 
         const items = Array.isArray(inv.items) && inv.items.length ? inv.items : [{
-            item_name: inv.notes || @json(t('فاتورة')),
+            item_name: inv.notes || (invoiceTypeTitles[inv.type] || @json(t('فاتورة'))),
             quantity: 1,
             total: parseFloat(inv.grand_total || inv.subtotal || 0),
         }];
         document.getElementById('thItemsBody').innerHTML = items.map(it => `
             <tr>
                 <td class="py-1 font-bold">${escHtml(it.item_name)}</td>
-                <td class="py-1 text-center">${Number(it.quantity || 1)}</td>
-                <td class="py-1 text-end font-bold">${parseFloat(it.total || 0).toFixed(3)}</td>
+                <td class="py-1 text-center font-mono num-cell">${Number(it.quantity || 1)}</td>
+                <td class="py-1 text-end font-mono font-bold num-cell"><span class="bidi-ltr">${parseFloat(it.total || 0).toFixed(3)}</span></td>
             </tr>
         `).join('');
 

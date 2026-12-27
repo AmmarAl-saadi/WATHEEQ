@@ -4,6 +4,10 @@
 
 @section('content')
 <div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('تقرير تواريخ الصلاحية وأرقام التشغيلات'),
+        'subtitle' => t('التنبيه خلال (يوم)') . ': ' . ($days ?? 30),
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200">{{ t('الصيدليات والمواد الغذائية والتوزيع') }}</span>
@@ -41,7 +45,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th class="p-2.5">{{ t('الرمز') }}</th>
@@ -63,8 +67,8 @@
                         <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $p->code }}</td>
                         <td class="p-2.5 font-bold text-gray-800">{{ $p->name }}</td>
                         <td class="p-2.5 font-mono text-center font-bold">{{ $p->quantity }}</td>
-                        <td class="p-2.5 font-mono text-center">{{ $p->batch_no ?? '—' }}</td>
-                        <td class="p-2.5 font-mono text-center font-bold">{{ $p->expiry_date ?? '—' }}</td>
+                        <td class="p-2.5 font-mono text-center"><span class="bidi-ltr">{{ $p->batch_no ?? '—' }}</span></td>
+                        <td class="p-2.5 font-mono text-center font-bold"><span class="bidi-ltr">{{ $p->expiry_date ?? '—' }}</span></td>
                         <td class="p-2.5 text-center">
                             @if($isExp)
                                 <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">{{ t('منتهي الصلاحية') }}</span>

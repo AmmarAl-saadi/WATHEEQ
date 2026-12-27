@@ -4,6 +4,9 @@
 
 @section('content')
 <div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('سجل التدقيق المحاسبي وأرشيف الحركات'),
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -28,7 +31,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th class="p-2.5">#</th>
@@ -45,7 +48,7 @@
                 @forelse($logs as $log)
                     <tr class="hover:bg-gray-50">
                         <td class="p-2 font-mono text-gray-400">{{ $log->id }}</td>
-                        <td class="p-2 font-mono text-gray-600 whitespace-nowrap">{{ $log->created_at }}</td>
+                        <td class="p-2 font-mono text-slate-600 whitespace-nowrap"><span class="bidi-ltr">{{ $log->created_at }}</span></td>
                         <td class="p-2 font-bold text-gray-900">{{ $log->user_name ?? 'System' }}</td>
                         <td class="p-2"><span class="px-2 py-0.5 rounded bg-blue-50 text-[#1F2E4A] font-mono font-bold text-[10px]">{{ $log->action }}</span></td>
                         <td class="p-2 font-mono text-gray-700">{{ $log->auditable_type }} #{{ $log->auditable_id }}</td>
@@ -56,7 +59,7 @@
                             }, $rawDetail);
                         @endphp
                         <td class="p-2 text-gray-600 max-w-xs truncate" title="{{ $cleanDetail }}">{{ $cleanDetail }}</td>
-                        <td class="p-2 font-mono text-center text-gray-500">{{ $log->ip ?? '—' }}</td>
+                        <td class="p-2 font-mono text-center text-slate-600"><span class="bidi-ltr">{{ $log->ip ?? '—' }}</span></td>
                         <td class="p-2 font-mono text-center text-[10px] text-emerald-700" title="{{ $log->row_hash ?? '' }}">{{ $log->row_hash ? substr($log->row_hash, 0, 10) . '…' : '—' }}</td>
                     </tr>
                 @empty

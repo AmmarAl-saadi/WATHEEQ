@@ -69,6 +69,18 @@
             color: inherit !important;
         }
 
+        /* ── BiDi LTR Isolation Utility (QA-085) ── */
+        .bidi-ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+            display: inline-block;
+        }
+
+        /* Print-only helper (works reliably in both window.print() & iframe print engine) */
+        .watheeq-print-only {
+            display: none;
+        }
+
         /* ── Tabular Numbers ── */
         .font-mono, td.font-mono, span.font-mono {
             font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
@@ -136,14 +148,9 @@
                 visibility: hidden !important;
             }
 
-            /* 3. Expand Main Workspace to 100% Paper Width */
+            /* 3. Expand Main Workspace to 100% Paper Width (QA-015: scoped to main containers only so inner cards keep borders/padding) */
             main,
-            .max-w-7xl,
-            .max-w-4xl,
-            .max-w-xl,
-            .max-w-2xl,
-            .space-y-6,
-            .space-y-4 {
+            main > div {
                 max-width: 100% !important;
                 width: 100% !important;
                 margin: 0 !important;
@@ -151,6 +158,23 @@
                 border: none !important;
                 box-shadow: none !important;
                 overflow: visible !important;
+            }
+            .max-w-7xl,
+            .max-w-4xl,
+            .max-w-xl,
+            .max-w-2xl {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+
+            /* Print-only letterhead visibility */
+            .watheeq-print-only,
+            .hidden.print\:block {
+                display: block !important;
             }
 
             /* 4. Multi-Page Table & Accounting Ledger Formatting */
@@ -177,6 +201,52 @@
                 color: #0f172a !important;
                 font-weight: 700 !important;
             }
+            /* QA-014: Prevent unreadable black-on-navy tfoot totals in printed reports */
+            tfoot,
+            tfoot tr,
+            tfoot td,
+            tfoot th {
+                background-color: #f1f5f9 !important;
+                color: #0f172a !important;
+                font-weight: 800 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            tfoot td *,
+            tfoot th * {
+                color: #0f172a !important;
+            }
+
+            /* QA-015: Pagination guards for totals, QR blocks, signatures & cards */
+            .print-avoid-break,
+            .print-totals,
+            .print-qr-block,
+            .print-signatures,
+            tfoot,
+            figure {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            /* QA-031: Flatten form inputs/selects into clean paper text when printed */
+            .print-flatten-inputs input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+            .print-flatten-inputs select,
+            .print-flatten-inputs textarea {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                padding: 0 !important;
+                color: #000000 !important;
+                font-weight: 600 !important;
+                resize: none !important;
+                overflow: visible !important;
+            }
+            .print-flatten-inputs select::-ms-expand {
+                display: none !important;
+            }
 
             /* Remove shadows, flatten rounded corners for crisp ink */
             * {
@@ -190,60 +260,7 @@
                 border-color: #cbd5e1 !important;
             }
 
-            /* 5. Isolated Print Target Mode (Triggered by watheeqPrint) */
-            body.watheeq-printing-active > *:not(#watheeqPrintHost) {
-                display: none !important;
-                visibility: hidden !important;
-            }
-            body.watheeq-printing-active #watheeqPrintHost {
-                display: block !important;
-                visibility: visible !important;
-                position: static !important;
-                margin: 0 auto !important;
-                padding: 0 !important;
-                background: #ffffff !important;
-                width: 100% !important;
-            }
-            body.watheeq-printing-active #watheeqPrintHost * {
-                visibility: visible !important;
-            }
-            /* Hide any internal action buttons inside cloned content */
-            body.watheeq-printing-active #watheeqPrintHost button,
-            body.watheeq-printing-active #watheeqPrintHost .no-print {
-                display: none !important;
-            }
-
-            /* 80mm POS Thermal Receipt Styling */
-            body.watheeq-print-thermal #watheeqPrintHost {
-                width: 76mm !important;
-                max-width: 76mm !important;
-                margin: 0 auto !important;
-                font-family: 'Almarai', 'Segoe UI', Tahoma, monospace !important;
-                font-size: 9.5pt !important;
-                line-height: 1.35 !important;
-            }
-            body.watheeq-print-thermal #watheeqPrintHost table {
-                border: none !important;
-            }
-            body.watheeq-print-thermal #watheeqPrintHost th,
-            body.watheeq-print-thermal #watheeqPrintHost td {
-                border-top: 1px dashed #64748b !important;
-                border-bottom: 1px dashed #64748b !important;
-                border-left: none !important;
-                border-right: none !important;
-                padding: 3px 0 !important;
-                background: transparent !important;
-            }
-
-            /* Barcode / QR Label Sticker Styling */
-            body.watheeq-print-label #watheeqPrintHost {
-                width: 65mm !important;
-                max-width: 65mm !important;
-                margin: 0 auto !important;
-                text-align: center !important;
-            }
-
-            /* 6. Standard Print Page Margins */
+            /* 5. Standard Print Page Margins */
             @page {
                 size: auto;
                 margin: 8mm 10mm 8mm 10mm;
@@ -253,13 +270,14 @@
 </head>
 <body class="min-h-screen flex flex-col text-gray-800 font-sans">
 
-    <!-- Top Utility Ribbon in Legal Eminence Palette (Clean, Uncluttered) -->
-    <header class="w-full text-white shadow-md z-30 sticky top-0 no-print" style="background-color: {{ $tenant->primary_color ?? '#1F2E4A' }};">
+    <!-- Sticky Header Wrapper (Includes Top Utility Ribbon, Brand Header & Nested Mega-Menu Nav — QA-080 zero overlap) -->
+    <header class="w-full shadow-md z-30 sticky top-0 no-print">
+        <div class="w-full text-white" style="background-color: {{ $tenant->primary_color ?? '#1F2E4A' }};">
         <div class="bg-[#18243A] text-white text-xs py-1.5 px-3 sm:px-8 flex flex-wrap justify-between items-center gap-x-3 gap-y-1 border-b border-[#2A3B5C]/60">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#CED4DA] min-w-0">
                 <span class="font-medium text-white/90 truncate">{{ t('منظومة وثيق السحابية لإدارة الأعمال') }}</span>
                 <span class="text-white/30">•</span>
-                <span>{{ date('Y-m-d') }}</span>
+                <span class="bidi-ltr font-mono">{{ date('Y-m-d') }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] min-w-0">
                 @php
@@ -268,11 +286,11 @@
                 @endphp
                 <span class="text-[#CED4DA]">{{ t('العملة:') }} <strong class="text-white font-mono">{{ $tenant->currency ?? 'JOD' }}</strong> ({{ $fmtTaxRate }}% {{ t('ض.م') }})</span>
                 <span class="text-white/30">|</span>
-                <span class="text-[#CED4DA]">{{ t('الرقم الضريبي:') }} <strong class="text-white font-mono">{{ $tenant->tax_number ?? '—' }}</strong></span>
+                <span class="text-[#CED4DA]">{{ t('الرقم الضريبي:') }} <strong class="text-white font-mono bidi-ltr">{{ $tenant->tax_number ?? '—' }}</strong></span>
             </div>
         </div>
 
-        <!-- Corporate Brand Header (Pure Executive Typography, Zero Icons) -->
+        <!-- Corporate Brand Header (Pure Executive Typography, Clean Bootstrap Icons) -->
         <div class="w-full px-3 sm:px-8 py-2.5 flex flex-wrap gap-2 justify-between items-center">
             <!-- Brand Identity: Watheeq | وثيق -->
             <a href="{{ route('erp.dashboard') }}" class="block min-w-0 max-w-full flex-1 sm:flex-initial">
@@ -286,9 +304,9 @@
             <!-- User Account Profile Dropdown & Responsive Actions -->
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
 
-                <!-- Mobile Navigation Drawer Toggle (< md) -->
-                <button type="button" id="mobileNavToggleBtn" onclick="window.watheeqToggleMobileNav()" aria-expanded="false" aria-controls="watheeqMobileNavDrawer" class="md:hidden flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition cursor-pointer">
-                    <span></span>
+                <!-- Mobile Navigation Drawer Toggle (< md) (QA-036) -->
+                <button type="button" id="mobileNavToggleBtn" onclick="window.watheeqToggleMobileNav()" aria-expanded="false" aria-controls="watheeqMobileNavDrawer" class="md:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition cursor-pointer">
+                    <i class="bi bi-list text-lg leading-none" aria-hidden="true"></i>
                     <span>{{ t('القائمة') }}</span>
                 </button>
 
@@ -307,14 +325,14 @@
                         @if(($currentUser->role ?? '') === 'admin')
                             <div class="px-3.5 py-2 border-b border-gray-100 flex justify-between items-center bg-gray-50/70">
                                 <span class="font-bold text-gray-700">{{ t('تبديل الحساب (للمشرف فقط)') }}</span>
-                                <span class="text-[10px] text-gray-400">{{ t('تخصيص الواجهة') }}</span>
+                                <span class="text-[10px] text-slate-600">{{ t('تخصيص الواجهة') }}</span>
                             </div>
                             <div class="max-h-60 overflow-y-auto divide-y divide-gray-50">
                                 @foreach($allUsers as $u)
                                     <a href="{{ route('erp.users.switch', $u->id) }}" data-no-instant class="flex items-center justify-between px-3.5 py-2.5 hover:bg-gray-100 transition {{ ($currentUser->id ?? null) == $u->id ? 'bg-blue-50 font-bold' : '' }}">
                                         <div>
                                             <div class="text-gray-900 font-bold">{{ $u->name }}</div>
-                                            <div class="text-[10px] text-gray-500">{{ t($u->role_name_ar) }}</div>
+                                            <div class="text-[10px] text-slate-600">{{ t($u->role_name_ar) }}</div>
                                         </div>
                                         @if(($currentUser->id ?? null) == $u->id)
                                             <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">{{ t('الحالي') }}</span>
@@ -325,7 +343,7 @@
                         @else
                             <div class="px-3.5 py-2 border-b border-gray-100 bg-gray-50/70">
                                 <div class="font-bold text-gray-800">{{ $currentUser && $currentUser->name ? t($currentUser->name) : t('المستخدم') }}</div>
-                                <div class="text-[10px] text-gray-500">{{ t($currentUser->role_name_ar ?? t('مدير')) }}</div>
+                                <div class="text-[10px] text-slate-600">{{ t($currentUser->role_name_ar ?? t('مدير')) }}</div>
                             </div>
                         @endif
                         <div class="border-t border-gray-100 p-2 bg-gray-50 space-y-1.5">
@@ -355,13 +373,13 @@
                     </div>
                 </div>
 
-                <!-- Live Operational Notifications Bell -->
+                <!-- Live Operational Notifications Bell (QA-036) -->
                 @if(($erpAlerts['total'] ?? 0) >= 0 && $currentUser)
                 <div class="relative" data-header-dropdown>
-                    <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('التنبيهات التشغيلية المباشرة') }}">
-                        <span></span>
+                    <button type="button" onclick="window.watheeqToggleHeaderMenu('erpAlertsMenu', event)" class="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition cursor-pointer" title="{{ t('التنبيهات التشغيلية المباشرة') }}" aria-label="{{ t('التنبيهات التشغيلية المباشرة') }}">
+                        <i class="bi bi-bell text-sm leading-none" aria-hidden="true"></i>
                         @if(($erpAlerts['total'] ?? 0) > 0)
-                            <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black animate-pulse">{{ $erpAlerts['total'] }}</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-mono font-black leading-none animate-pulse">{{ $erpAlerts['total'] }}</span>
                         @endif
                     </button>
                     <div id="erpAlertsMenu" data-header-menu class="hidden absolute end-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white text-gray-800 rounded-xl shadow-2xl border border-gray-200 py-2 z-50 text-xs">
@@ -375,7 +393,7 @@
                                     <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
                                     <span>{{ t('طلبات تسجيل شركات جديدة') }}</span>
                                 </span>
-                                <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['pending_signups'] ?? 0) > 0 ? 'bg-rose-600 text-white' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['pending_signups'] ?? 0 }}</span>
+                                <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['pending_signups'] ?? 0) > 0 ? 'bg-rose-600 text-white' : 'bg-gray-100 text-slate-600' }}">{{ $erpAlerts['pending_signups'] ?? 0 }}</span>
                             </a>
                         @endif
                         <a href="{{ route('erp.products') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
@@ -383,29 +401,29 @@
                                 <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold">{{ t('هام') }}</span>
                                 <span>{{ t('أصناف وصلت حد الطلب') }}</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['low_stock'] ?? 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['low_stock'] ?? 0 }}</span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['low_stock'] ?? 0) > 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-slate-600' }}">{{ $erpAlerts['low_stock'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('erp.cheques') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
                             <span class="flex items-center gap-1.5">
                                 <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
                                 <span>{{ t('شيكات مستحقة خلال 7 أيام') }}</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['due_cheques'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['due_cheques'] ?? 0 }}</span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['due_cheques'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-slate-600' }}">{{ $erpAlerts['due_cheques'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('erp.reports.expiry') }}" class="flex justify-between items-center px-3.5 py-2 hover:bg-gray-50">
                             <span class="flex items-center gap-1.5">
                                 <span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold">{{ t('هام') }}</span>
                                 <span>{{ t('أصناف تقارب انتهاء الصلاحية') }}</span>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['expiring'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-500' }}">{{ $erpAlerts['expiring'] ?? 0 }}</span>
+                            <span class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold {{ ($erpAlerts['expiring'] ?? 0) > 0 ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-slate-600' }}">{{ $erpAlerts['expiring'] ?? 0 }}</span>
                         </a>
                     </div>
                 </div>
                 @endif
 
-                <!-- Language Switcher (AR / EN) — server-side locale (§16-02) -->
-                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
-                    <span class="text-xs"></span>
+                <!-- Language Switcher (AR / EN) — server-side locale (§16-02, QA-036) -->
+                <a href="{{ route('erp.language.switch', app()->getLocale() === 'en' ? 'ar' : 'en') }}" id="langToggleBtn" data-no-instant class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-white font-bold text-xs border border-white/15 transition" title="{{ t('تبديل اللغة / Switch Language') }}" rel="nofollow">
+                    <i class="bi bi-globe text-xs leading-none" aria-hidden="true"></i>
                     <span id="langLabel">{{ app()->getLocale() === 'en' ? t('العربية') : 'English' }}</span>
                 </a>
 
@@ -416,7 +434,7 @@
                     </a>
                 @endif
 
-                <!-- Logout Direct Button (POST CSRF Protected) -->
+                <!-- Logout Direct Button (POST CSRF Protected — QA-077) -->
                 <form method="POST" action="{{ route('logout') }}" class="m-0">
                     @csrf
                     <button type="submit" class="flex items-center px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-bold text-xs border border-white/20 hover:border-rose-500 transition cursor-pointer" title="{{ t('تسجيل الخروج') }}">
@@ -425,19 +443,17 @@
                 </form>
             </div>
         </div>
-    </header>
+        </div>
 
-    @php
-        $can = $canPerm ?? static fn (string $p): bool => true;
-        $hasMod = isset($hasModule) && is_callable($hasModule) ? $hasModule : static fn (string $m): bool => true;
-        $isAdmin = ($currentUser->role ?? '') === 'admin';
-    @endphp
+        @php
+            $can = $canPerm ?? static fn (string $p): bool => true;
+            $hasMod = isset($hasModule) && is_callable($hasModule) ? $hasModule : static fn (string $m): bool => true;
+            $isAdmin = ($currentUser->role ?? '') === 'admin';
+            $navBtnPad = $watheeqLocale === 'en' ? 'px-2.5 py-1.5 text-[12px] whitespace-nowrap' : 'px-3 py-2 text-xs md:text-[13px] whitespace-nowrap';
+        @endphp
 
-    <!-- Master Navigation Mega-Menu (Strictly Separated by Department Role & RBAC Permissions) -->
-    @php
-        $navBtnPad = $watheeqLocale === 'en' ? 'px-2.5 py-1.5 text-[12px] whitespace-nowrap' : 'px-3 py-2 text-xs md:text-[13px] whitespace-nowrap';
-    @endphp
-    <nav class="hidden md:block bg-white border-b border-[#E6E7E9] shadow-sm sticky top-[76px] z-20 no-print">
+        <!-- Master Navigation Mega-Menu (Nested inside sticky <header> for zero scroll overlap — QA-080) -->
+        <nav class="hidden md:block bg-white text-gray-800 border-b border-[#E6E7E9]">
         <div class="w-full px-4 sm:px-6">
             <div class="flex flex-wrap items-center gap-0.5 py-1.5 font-semibold">
                 @if($can('dashboard.view'))
@@ -678,6 +694,7 @@
             </div>
         </div>
     </nav>
+    </header>
 
     <!-- Mobile Navigation & Quick-Actions Drawer (< md) -->
     <div id="watheeqMobileNavDrawer" class="hidden md:hidden bg-white border-b border-[#E6E7E9] shadow-lg no-print max-h-[75vh] overflow-y-auto px-3 py-3 space-y-2 text-xs">
@@ -926,7 +943,7 @@
                     @if($hasMod('pos') && $can('pos.view'))
                         <a href="{{ route('erp.pos') }}" class="block p-1.5 rounded font-bold text-white bg-[#1F2E4A] hover:bg-[#343A40] transition flex justify-between items-center">
                             <span>{{ t('شاشة الكاشير (POS)') }}</span>
-                            <span class="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono">POS</span>
+                            <span class="text-[9px] bg-white/20 px-1.5 py-0.5 rounded font-mono">POS</span>
                         </a>
                         <a href="{{ route('erp.pos.shifts') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('ورديات الكاشير') }}</a>
                         <a href="{{ route('erp.pos.reports') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition font-bold">{{ t('سجل فواتير والمبيعات (POS)') }}</a>
@@ -944,13 +961,13 @@
                     @if($hasMod('accounting') && $can('jofotara.view'))
                         <a href="{{ route('erp.jofotara.hub') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-[#1F2E4A]/5 hover:bg-[#CED4DA] transition flex justify-between items-center">
                             <span>{{ t('الفوترة الوطنية (JoFotara)') }}</span>
-                            <span class="text-[9px] bg-[#1F2E4A] text-white px-1.5 py-0.2 rounded font-mono">ISTD</span>
+                            <span class="text-[9px] bg-[#1F2E4A] text-white px-1.5 py-0.5 rounded font-mono">ISTD</span>
                         </a>
                     @endif
                     @if($hasMod('accounting') && $can('taxes.view'))
                         <a href="{{ route('erp.taxes') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] hover:bg-[#CED4DA] transition flex justify-between items-center">
                             <span>{{ t('الضرائب والإقرار') }}</span>
-                            <span class="text-[9px] bg-emerald-700 text-white px-1.5 py-0.2 rounded font-mono">16%</span>
+                            <span class="text-[9px] bg-emerald-700 text-white px-1.5 py-0.5 rounded font-mono">16%</span>
                         </a>
                     @endif
                     @if($hasMod('accounting') && $can('invoicing.create'))
@@ -972,7 +989,7 @@
                     @endif
 
                     @if(($hasMod('hotels') && $can('hotels.view')) || ($hasMod('inventory') && $can('purchasing.view')) || ($hasMod('accounting') && ($can('assets.view') || $can('accounting.view'))))
-                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('العمليات المتخصصة') }}</div>
+                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-slate-600 px-1.5">{{ t('العمليات المتخصصة') }}</div>
                         @if($hasMod('hotels') && $can('hotels.view'))
                             <a href="{{ route('erp.hotels') }}" class="block p-1.5 rounded font-bold text-[#1F2E4A] bg-blue-50/70 hover:bg-blue-100 transition">{{ t(' إدارة الفنادق') }}</a>
                         @endif
@@ -988,7 +1005,7 @@
                     @endif
 
                     @if($can('accounting.view') || $can('settings.view') || $can('hotels.view') || $can('ai.view') || $isAdmin)
-                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-gray-400 px-1.5">{{ t('الإعدادات والأدوات') }}</div>
+                        <div class="pt-2 mt-2 border-t border-gray-100 text-[10px] font-bold text-slate-600 px-1.5">{{ t('الإعدادات والأدوات') }}</div>
                         @if($hasMod('accounting') && $can('accounting.view'))
                             <a href="{{ route('erp.fiscal.index') }}" class="block p-1.5 rounded hover:bg-[#CED4DA] hover:text-[#1F2E4A] transition">{{ t('الفترات المحاسبية وإقفال السنة') }}</a>
                         @endif
@@ -1037,9 +1054,6 @@
         </div>
     </footer>
 
-    <!-- Dedicated Host for Isolated Document / Receipt / Voucher Printing -->
-    <div id="watheeqPrintHost" class="hidden"></div>
-
     <script>
         /**
          * Header Dropdown Mutual Exclusion + Outside Click & Escape Dismissal
@@ -1083,65 +1097,231 @@
         });
 
         /**
-         * Watheeq Universal Enterprise Print Function
-         * Clones any target element (modal, invoice, receipt, voucher) into an isolated
-         * top-level host before printing, avoiding any modal backdrop or overflow issues.
+         * Watheeq Universal Isolated Hidden <iframe> Print Engine (v15.0)
+         * Fixes QA-010, QA-014, QA-015, QA-031, QA-032, QA-033:
+         * - Zero screen flash (no visible print host on parent document)
+         * - Syncs live DOM <input>/<select>/<textarea> values before printing
+         * - Strips duplicate id attributes and .no-print interactive chrome
+         * - Injects self-hosted /css/fonts.css + active page stylesheets + mode-specific @page rules
+         *   ('a4', 'a4-landscape', 'thermal' 80mm, 'label' 65mmx40mm)
+         * - Waits on iframe document.fonts.ready (with safe fallback timeout) before printing
          */
-        window.watheeqPrint = function(target, mode = 'a4') {
-            var el = typeof target === 'string' ? document.getElementById(target) : target;
+        window.watheeqPrint = function(target, mode) {
+            mode = (mode || 'a4').toLowerCase();
+            var el = null;
+            if (typeof target === 'string') {
+                el = document.getElementById(target);
+                // Backwards-compatible resolution if a legacy caller targets 'printableZReport'
+                if (!el && target === 'printableZReport') {
+                    el = document.getElementById(mode === 'thermal' ? 'printableZReportThermal' : 'printableZReportA4');
+                }
+            } else {
+                el = target;
+            }
             if (!el) {
                 window.print();
                 return;
             }
 
-            var printHost = document.getElementById('watheeqPrintHost');
-            if (!printHost) {
-                printHost = document.createElement('div');
-                printHost.id = 'watheeqPrintHost';
-                document.body.appendChild(printHost);
+            // 1. Clone target node and sync LIVE DOM form control values before inserting into iframe
+            var clone = el.cloneNode(true);
+            var srcInputs = el.querySelectorAll('input');
+            var clnInputs = clone.querySelectorAll('input');
+            for (var i = 0; i < srcInputs.length && i < clnInputs.length; i++) {
+                var sIn = srcInputs[i];
+                var cIn = clnInputs[i];
+                var t = (sIn.type || '').toLowerCase();
+                if (t === 'checkbox' || t === 'radio') {
+                    cIn.checked = sIn.checked;
+                    if (sIn.checked) {
+                        cIn.setAttribute('checked', 'checked');
+                    } else {
+                        cIn.removeAttribute('checked');
+                    }
+                } else if (t !== 'file' && t !== 'password') {
+                    cIn.value = sIn.value;
+                    cIn.setAttribute('value', sIn.value);
+                }
             }
 
-            // Clone target node cleanly and unhide
-            printHost.innerHTML = '';
-            var clone = el.cloneNode(true);
+            var srcTextareas = el.querySelectorAll('textarea');
+            var clnTextareas = clone.querySelectorAll('textarea');
+            for (var j = 0; j < srcTextareas.length && j < clnTextareas.length; j++) {
+                clnTextareas[j].value = srcTextareas[j].value;
+                clnTextareas[j].textContent = srcTextareas[j].value;
+            }
+
+            var srcSelects = el.querySelectorAll('select');
+            var clnSelects = clone.querySelectorAll('select');
+            for (var k = 0; k < srcSelects.length && k < clnSelects.length; k++) {
+                var sSel = srcSelects[k];
+                var cSel = clnSelects[k];
+                var selectedIdx = sSel.selectedIndex;
+                var selectedText = '';
+                if (selectedIdx >= 0 && sSel.options[selectedIdx]) {
+                    selectedText = sSel.options[selectedIdx].textContent || sSel.options[selectedIdx].text || '';
+                }
+                for (var o = 0; o < cSel.options.length; o++) {
+                    if (o === selectedIdx) {
+                        cSel.options[o].selected = true;
+                        cSel.options[o].setAttribute('selected', 'selected');
+                    } else {
+                        cSel.options[o].selected = false;
+                        cSel.options[o].removeAttribute('selected');
+                    }
+                }
+                // Render visible <select> controls cleanly as flat text in print output
+                if (!cSel.classList.contains('hidden') && !cSel.closest('.no-print')) {
+                    var span = document.createElement('span');
+                    span.className = 'watheeq-print-select-text';
+                    span.style.display = 'inline-block';
+                    span.style.fontWeight = '600';
+                    span.textContent = selectedText.trim();
+                    if (cSel.parentNode) {
+                        cSel.parentNode.replaceChild(span, cSel);
+                    }
+                }
+            }
+
+            // 2. Strip duplicate IDs, scripts, and .no-print interactive controls
+            clone.removeAttribute('id');
+            clone.querySelectorAll('[id]').forEach(function(node) {
+                node.removeAttribute('id');
+            });
+            clone.querySelectorAll('script, .no-print, button, .btn, input[type="button"], input[type="submit"]').forEach(function(node) {
+                node.remove();
+            });
             clone.classList.remove('hidden');
             clone.style.display = 'block';
-            printHost.appendChild(clone);
-            printHost.classList.remove('hidden');
 
-            // Apply mode classes to body
-            document.body.classList.remove('watheeq-print-thermal', 'watheeq-print-label', 'watheeq-print-a4');
-            document.body.classList.add('watheeq-printing-active');
-            if (mode === 'thermal') {
-                document.body.classList.add('watheeq-print-thermal');
+            // 3. Collect page stylesheets + self-hosted /css/fonts.css + inline <style> (Tailwind runtime utilities)
+            var originBase = window.location.origin || '';
+            var headParts = [
+                '<meta charset="UTF-8">',
+                '<base href="' + originBase + '/">',
+                '<link rel="stylesheet" href="/css/fonts.css">'
+            ];
+            var seenHrefs = { '/css/fonts.css': true, [originBase + '/css/fonts.css']: true };
+            document.querySelectorAll('head link[rel="stylesheet"]').forEach(function(lnk) {
+                var href = lnk.getAttribute('href') || lnk.href || '';
+                if (!href || seenHrefs[href] || seenHrefs[lnk.href]) return;
+                seenHrefs[href] = true;
+                seenHrefs[lnk.href] = true;
+                headParts.push('<link rel="stylesheet" href="' + href.replace(/"/g, '&quot;') + '">');
+            });
+            document.querySelectorAll('head style').forEach(function(st) {
+                headParts.push('<style>' + st.textContent + '</style>');
+            });
+
+            // 4. Mode-specific @page & paper CSS
+            var modeCss = '';
+            if (mode === 'a4-landscape') {
+                modeCss = '@page { size: A4 landscape; margin: 8mm; }' +
+                    'html, body { width: 100% !important; margin: 0 !important; padding: 0 !important; font-size: 9.5pt !important; line-height: 1.35 !important; }';
+            } else if (mode === 'thermal') {
+                modeCss = '@page { size: 80mm auto; margin: 2mm; }' +
+                    'html, body { width: 76mm !important; max-width: 76mm !important; margin: 0 auto !important; padding: 0 !important; font-family: "Plus Jakarta Sans", "Cairo", sans-serif !important; font-size: 9pt !important; line-height: 1.35 !important; box-sizing: border-box !important; }' +
+                    '*, *::before, *::after { box-sizing: border-box !important; }' +
+                    'body > div { width: 76mm !important; max-width: 76mm !important; margin: 0 auto !important; padding: 1mm !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }' +
+                    'table { width: 100% !important; border-collapse: collapse !important; }' +
+                    'th, td { padding: 3px 3px !important; font-size: 8.5pt !important; border-top: 1px dashed #64748b !important; border-bottom: 1px dashed #64748b !important; border-left: none !important; border-right: none !important; background: transparent !important; color: #000000 !important; }' +
+                    '.num-cell, td:last-child, th:last-child { white-space: nowrap !important; }' +
+                    'img { max-width: 100% !important; }';
             } else if (mode === 'label') {
-                document.body.classList.add('watheeq-print-label');
+                modeCss = '@page { size: 65mm 40mm; margin: 1.5mm; }' +
+                    'html, body { width: 62mm !important; max-width: 62mm !important; height: 37mm !important; max-height: 37mm !important; margin: 0 auto !important; padding: 0 !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important; font-family: "Plus Jakarta Sans", "Cairo", sans-serif !important; text-align: center !important; box-sizing: border-box !important; }' +
+                    '*, *::before, *::after { box-sizing: border-box !important; }' +
+                    'body > div { width: 62mm !important; max-width: 62mm !important; max-height: 37mm !important; overflow: hidden !important; margin: 0 auto !important; padding: 1mm !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 1mm !important; }' +
+                    'img, svg { max-height: 18mm !important; max-width: 56mm !important; width: auto !important; margin: 0 auto !important; }' +
+                    'p, div, span, h1, h2, h3, h4 { margin: 0 !important; line-height: 1.2 !important; }';
             } else {
-                document.body.classList.add('watheeq-print-a4');
+                modeCss = '@page { size: A4 portrait; margin: 10mm; }' +
+                    'html, body { width: 100% !important; margin: 0 !important; padding: 0 !important; font-size: 10pt !important; line-height: 1.4 !important; }';
             }
 
-            // Cleanup handler - fires strictly when print dialog closes or completes
-            var cleanup = function() {
-                document.body.classList.remove('watheeq-printing-active', 'watheeq-print-thermal', 'watheeq-print-label', 'watheeq-print-a4');
-                if (printHost) {
-                    printHost.classList.add('hidden');
-                    printHost.innerHTML = '';
-                }
-                window.removeEventListener('afterprint', cleanup);
-            };
-            window.addEventListener('afterprint', cleanup, { once: true });
+            var sharedPrintCss =
+                'html, body { background: #ffffff !important; color: #000000 !important; font-family: "Plus Jakarta Sans", "Cairo", sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                '.bidi-ltr { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block; }' +
+                '.watheeq-print-only, .hidden.print\\:block { display: block !important; }' +
+                '.no-print, button, .btn { display: none !important; }' +
+                '.print-avoid-break, .print-totals, .print-qr-block, .print-signatures, tfoot { break-inside: avoid !important; page-break-inside: avoid !important; }' +
+                'tfoot, tfoot tr, tfoot td, tfoot th { background-color: #f1f5f9 !important; color: #0f172a !important; font-weight: 800 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                'tfoot td *, tfoot th * { color: #0f172a !important; }' +
+                '.print-flatten-inputs input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), .print-flatten-inputs select, .print-flatten-inputs textarea { border: none !important; background: transparent !important; box-shadow: none !important; appearance: none !important; -webkit-appearance: none !important; padding: 0 !important; color: #000000 !important; font-weight: 600 !important; }' +
+                '* { box-shadow: none !important; text-shadow: none !important; }' +
+                modeCss;
 
-            // Reflow frame check before triggering print dialog
-            requestAnimationFrame(function() {
-                requestAnimationFrame(function() {
+            headParts.push('<style>' + sharedPrintCss + '</style>');
+
+            // 5. Mount hidden off-screen iframe (NEVER visible on screen)
+            var oldFrame = document.getElementById('watheeqPrintIframe');
+            if (oldFrame) {
+                oldFrame.remove();
+            }
+            var iframe = document.createElement('iframe');
+            iframe.id = 'watheeqPrintIframe';
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;visibility:hidden;';
+            document.body.appendChild(iframe);
+
+            var docLang = document.documentElement.getAttribute('lang') || 'ar';
+            var docDir = el.getAttribute('dir') || document.documentElement.getAttribute('dir') || (docLang === 'en' ? 'ltr' : 'rtl');
+            var iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            iframeDoc.open();
+            iframeDoc.write('<!DOCTYPE html><html lang="' + docLang + '" dir="' + docDir + '"><head>' + headParts.join('') + '</head><body></body></html>');
+            iframeDoc.close();
+            iframeDoc.body.appendChild(iframeDoc.importNode(clone, true));
+
+            var printed = false;
+            var cleanup = function() {
+                if (iframe && iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            };
+            var triggerPrint = function() {
+                if (printed) return;
+                printed = true;
+                try {
+                    var win = iframe.contentWindow;
+                    if (!win) {
+                        cleanup();
+                        return;
+                    }
+                    win.addEventListener('afterprint', cleanup, { once: true });
+                    win.focus();
+                    win.print();
+                    setTimeout(cleanup, 60000);
+                } catch (err) {
+                    cleanup();
                     window.print();
-                });
-            });
+                }
+            };
+
+            // 6. Wait for self-hosted fonts inside iframe (with safe timeout fallback)
+            var fallbackTimer = setTimeout(triggerPrint, 900);
+            try {
+                if (iframeDoc.fonts && iframeDoc.fonts.ready) {
+                    iframeDoc.fonts.ready.then(function() {
+                        clearTimeout(fallbackTimer);
+                        setTimeout(triggerPrint, 60);
+                    }).catch(function() {
+                        clearTimeout(fallbackTimer);
+                        triggerPrint();
+                    });
+                } else {
+                    clearTimeout(fallbackTimer);
+                    setTimeout(triggerPrint, 120);
+                }
+            } catch (_) {
+                clearTimeout(fallbackTimer);
+                setTimeout(triggerPrint, 120);
+            }
         };
 
         window.openJournalEntryModal = async function(sourceType, sourceId, docLabel) {
             var modal = document.getElementById('watheeqJournalEntryModal');
             var titleEl = document.getElementById('watheeqJeModalTitle');
+            var printTitleEl = document.getElementById('watheeqJePrintTitle');
             var bodyEl = document.getElementById('watheeqJeModalBody');
             if (!modal || !bodyEl) return;
             var esc = function(v) {
@@ -1152,8 +1332,10 @@
                     .replace(/"/g, '&quot;')
                     .replace(/'/g, '&#39;');
             };
-            titleEl.textContent = @json(t('القيد المحاسبي المرحّل')) + (docLabel ? (' — ' + docLabel) : '');
-            bodyEl.innerHTML = '<div class="p-6 text-center text-xs text-gray-500">' + esc(@json(t('جاري تحميل سطور القيد المحاسبي...'))) + '</div>';
+            var fullTitle = @json(t('القيد المحاسبي المرحّل')) + (docLabel ? (' — ' + docLabel) : '');
+            titleEl.textContent = fullTitle;
+            if (printTitleEl) printTitleEl.textContent = fullTitle;
+            bodyEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-600">' + esc(@json(t('جاري تحميل سطور القيد المحاسبي...'))) + '</div>';
             modal.classList.remove('hidden');
             try {
                 var res = await fetch('/accounting/source-entry/' + encodeURIComponent(sourceType) + '/' + encodeURIComponent(sourceId), {
@@ -1324,14 +1506,36 @@
         <div><kbd class="px-1.5 py-0.5 bg-white/15 rounded font-mono">?</kbd> {{ t('إظهار / إخفاء الاختصارات') }}</div>
     </div>
 
-    <!-- Global 1-Click Accounting Journal Entry Viewer Modal (Hesabate manage/3x.php parity) -->
+    <!-- Global 1-Click Accounting Journal Entry Viewer Modal (Hesabate manage/3x.php parity + QA-082 Print) -->
     <div id="watheeqJournalEntryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-2xl space-y-3 border border-gray-200 max-h-[85vh] overflow-y-auto" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
-            <div class="flex justify-between items-center border-b pb-2.5">
+            <div class="flex justify-between items-center border-b pb-2.5 gap-2 no-print">
                 <h3 id="watheeqJeModalTitle" class="font-black text-sm text-[#1F2E4A]">{{ t('القيد المحاسبي المرحّل') }}</h3>
-                <button type="button" onclick="document.getElementById('watheeqJournalEntryModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="watheeqPrint('jeModalPrintArea', 'a4')" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer">
+                        <i class="bi bi-printer" aria-hidden="true"></i>
+                        <span>{{ t('طباعة القيد') }}</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('watheeqJournalEntryModal').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 text-xl font-bold leading-none px-1 cursor-pointer" aria-label="{{ t('إغلاق') }}">&times;</button>
+                </div>
             </div>
-            <div id="watheeqJeModalBody"></div>
+            <div id="jeModalPrintArea" class="space-y-3" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+                <div class="hidden print:block watheeq-print-only pb-3 mb-3 border-b-2 border-[#1F2E4A]">
+                    <div class="flex justify-between items-start gap-4">
+                        <div>
+                            <div class="text-lg font-black text-[#1F2E4A]">{{ $headerTenantName ?? ($tenant->name ?? t('وثيق لإدارة الأعمال')) }}</div>
+                            @if(!empty($tenant->tax_number))
+                                <div class="text-[11px] text-slate-700">{{ t('الرقم الضريبي:') }} <strong class="font-mono bidi-ltr">{{ $tenant->tax_number }}</strong></div>
+                            @endif
+                        </div>
+                        <div class="text-end">
+                            <div id="watheeqJePrintTitle" class="inline-block px-3 py-1 bg-[#1F2E4A] text-white font-bold text-xs rounded">{{ t('القيد المحاسبي المرحّل') }}</div>
+                            <div class="text-[10px] text-slate-600 mt-1">{{ t('تاريخ الطباعة:') }} <span class="font-mono bidi-ltr">{{ date('Y-m-d H:i') }}</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="watheeqJeModalBody"></div>
+            </div>
         </div>
     </div>
 </body>

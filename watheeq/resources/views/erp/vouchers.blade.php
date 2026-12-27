@@ -3,22 +3,38 @@
 @section('title', 'القبض والصرف وإدارة محفظة الشيكات | وثيق ERP')
 
 @section('content')
+@php
+    $vCurrency = $tenant->currency ?? 'JOD';
+    $vRawLogo = $tenant->logo ?? ($tenant->logo_url ?? ($tenant->logo_path ?? null));
+    $vLogoSrc = null;
+    if (!empty($vRawLogo)) {
+        $vRawLogoStr = trim((string) $vRawLogo);
+        $vLogoSrc = preg_match('/^(https?:\/\/|\/|data:image\/)/i', $vRawLogoStr)
+            ? $vRawLogoStr
+            : '/storage/' . ltrim($vRawLogoStr, '/');
+    }
+    $vCompanyName = (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال'));
+@endphp
 <div class="space-y-6">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('يومية سندات القبض والصرف'),
+    ])
+
     <!-- Top Action Bar -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-xl border border-gray-200 shadow-sm no-print">
         <div>
             <h2 class="text-xl font-bold text-[#1F2E4A]">{{ t('سندات القبض والصرف وإدارة محفظة الشيكات') }}</h2>
-            <p class="text-xs text-gray-500">{{ t('توثيق المقبوضات النقدية والبنكية والشيكات برسم التحصيل والمدفوعات') }}</p>
+            <p class="text-xs text-slate-600">{{ t('توثيق المقبوضات النقدية والبنكية والشيكات برسم التحصيل والمدفوعات') }}</p>
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
-            <button onclick="document.getElementById('newVoucherModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap">
-                <span>+</span> {{ t('تحرير سند مالي جديد') }}
+            <button onclick="document.getElementById('newVoucherModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+                <i class="bi bi-plus-lg"></i> {{ t('تحرير سند مالي جديد') }}
             </button>
-            <button onclick="document.getElementById('treasuryTransferModal').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow transition whitespace-nowrap">
-                ⇄ {{ t('تحويل بين الصناديق / البنوك') }}
+            <button onclick="document.getElementById('treasuryTransferModal').classList.remove('hidden')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow transition whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">
+                <i class="bi bi-arrow-left-right"></i> {{ t('تحويل بين الصناديق / البنوك') }}
             </button>
-            <button onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
-                <span></span> {{ t('طباعة اليومية') }}
+            <button onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                <i class="bi bi-printer"></i> {{ t('طباعة اليومية') }}
             </button>
         </div>
     </div>
@@ -82,11 +98,17 @@
                     @foreach($vouchers as $v)
                     @php
                         $vReversed = !empty($v->reversed_at) || ($v->document_status ?? '') === 'reversed';
+                        $vPayload = (array) $v;
+                        $vPayload['amount_in_words'] = \App\Services\Platform\PrintTemplateService::amountInWords(
+                            (float) ($v->amount ?? 0),
+                            (string) ($v->currency ?? $vCurrency),
+                            app()->getLocale()
+                        );
                     @endphp
                     <tr class="hover:bg-gray-50 transition voucher-row {{ $vReversed ? 'opacity-75 bg-rose-50/30' : '' }}" data-type="{{ $v->type }}">
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">
-                            <div>{{ $v->voucher_no }}</div>
-                            <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[9px] font-sans font-bold {{ $vReversed ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                            <div class="bidi-ltr">{{ $v->voucher_no }}</div>
+                            <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[9px] font-sans font-bold {{ $vReversed ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
                                 {{ $vReversed ? t('معكوس') : t('مرحّل') }}
                             </span>
                         </td>
@@ -96,30 +118,30 @@
                             </span>
                         </td>
                         <td class="py-3.5 px-4 font-bold text-gray-800">{{ $v->contact_name }}</td>
-                        <td class="py-3.5 px-4 text-gray-500">{{ $v->date }}</td>
+                        <td class="py-3.5 px-4 text-slate-600"><span class="font-mono bidi-ltr">{{ $v->date }}</span></td>
                         <td class="py-3.5 px-4">
                             @if($v->payment_type === 'cash')
                                 <span class="px-2 py-0.5 bg-gray-100 rounded text-gray-700 font-semibold">{{ t('نقداً (كاش)') }}</span>
                             @elseif($v->payment_type === 'cheque')
-                                <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-bold">{{ t('شيك #') }}{{ $v->cheque_no }} ({{ $v->bank_name ?? t('البنك العربي') }})</span>
+                                <span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded font-bold">{{ t('شيك #') }}<span class="font-mono bidi-ltr">{{ $v->cheque_no }}</span> ({{ $v->bank_name ?? t('البنك العربي') }})</span>
                             @else
                                 <span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded font-bold">{{ t('حوالة بنكية') }}</span>
                             @endif
                         </td>
                         <td class="py-3.5 px-4 font-mono font-black text-sm text-gray-900">
-                            {{ number_format((float) $v->amount, 3) }} {{ $v->currency }}
+                            <span class="bidi-ltr">{{ number_format((float) $v->amount, 3) }} {{ $v->currency }}</span>
                         </td>
-                        <td class="py-3.5 px-4 text-gray-600 max-w-xs truncate">{{ $v->statement }}</td>
+                        <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate">{{ $v->statement }}</td>
                         <td class="py-3.5 px-4 text-center no-print">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick='openVoucherPrint(@json($v))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
-                                     {{ t('طباعة') }}
+                                <button type="button" onclick='openVoucherPrint(@json($vPayload))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer">
+                                    <i class="bi bi-printer"></i> {{ t('طباعة') }}
                                 </button>
-                                <button type="button" onclick="openJournalEntryModal('voucher', {{ $v->id }}, '{{ $v->voucher_no }}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white border border-emerald-200 rounded text-[11px] font-bold transition">
-                                     {{ t('عرض القيد') }}
+                                <button type="button" onclick='openJournalEntryModal("voucher", {{ (int) $v->id }}, @json($v->voucher_no))' class="px-2.5 py-1 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white border border-emerald-200 rounded text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer">
+                                    <i class="bi bi-journal-text"></i> {{ t('عرض القيد') }}
                                 </button>
                                 @if(!$vReversed)
-                                    <button type="button" onclick='openReverseVoucherModal({{ (int) $v->id }}, @json($v->voucher_no))' class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-700 hover:text-white border border-rose-200 rounded text-[11px] font-bold transition">
+                                    <button type="button" onclick='openReverseVoucherModal({{ (int) $v->id }}, @json($v->voucher_no))' class="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-700 hover:text-white border border-rose-200 rounded text-[11px] font-bold transition cursor-pointer">
                                         {{ t('عكس') }}
                                     </button>
                                 @endif
@@ -171,7 +193,7 @@
                 </select>
             </div>
             <div>
-                <label class="block font-semibold mb-1">{{ t('المبلغ (JOD)') }}</label>
+                <label class="block font-semibold mb-1">{{ t('المبلغ') }} ({{ $vCurrency }})</label>
                 <input type="number" step="0.001" min="0.001" name="amount" required placeholder="0.000" class="w-full p-2 border rounded-lg bg-gray-50 font-mono font-bold">
             </div>
             <div>
@@ -254,56 +276,93 @@
     </div>
 </div>
 
-<!-- Modal: Printable Voucher Preview -->
+<!-- Modal: Printable Voucher Preview (QA-012 VOID + QA-029 Tafqeet & Cheque Bank/Due Date + QA-085 BiDi) -->
 <div id="voucherPrintModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-8">
-        <div id="printableVoucherArea" class="space-y-4">
-            <div class="flex justify-between items-start pb-3 border-b-2 border-[#1F2E4A]">
-                <div>
-                    <h3 class="text-base font-black text-[#1F2E4A]">{{ $tenant->name }}</h3>
-                    <p class="text-[11px] text-gray-500">{{ $tenant->address }}</p>
-                    <span id="vpTypeBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1"></span>
+        <div id="printableVoucherArea" class="relative space-y-4 p-2 overflow-hidden" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+            <div id="vpVoidWatermark" class="hidden pointer-events-none select-none absolute inset-0 flex items-center justify-center z-10">
+                <span class="text-5xl font-black tracking-widest text-rose-600/15 border-8 border-rose-600/20 px-6 py-2 rounded-2xl uppercase -rotate-12">VOID / REVERSED</span>
+            </div>
+            <div id="vpVoidBanner" class="hidden relative z-20 p-2.5 rounded-xl border-2 border-rose-600 bg-rose-50 text-rose-800 text-center font-black text-xs print-avoid-break">
+                <div>{{ t('سند مالي ملغى / معكوس (VOID / REVERSED)') }}</div>
+                <div id="vpVoidReason" class="text-[11px] font-bold mt-0.5"></div>
+            </div>
+
+            <div class="flex justify-between items-start pb-3 border-b-2 border-[#1F2E4A] gap-3 print-avoid-break">
+                <div class="flex items-start gap-2.5">
+                    @if($vLogoSrc)
+                        <img src="{{ $vLogoSrc }}" alt="{{ $vCompanyName }}" class="h-12 w-auto max-w-[100px] object-contain shrink-0">
+                    @endif
+                    <div>
+                        <h3 class="text-base font-black text-[#1F2E4A]">{{ $vCompanyName }}</h3>
+                        @if(!empty($tenant->tax_number))
+                            <p class="text-[10px] text-slate-600">{{ t('الرقم الضريبي:') }} <span class="font-mono font-bold bidi-ltr">{{ $tenant->tax_number }}</span></p>
+                        @endif
+                        @if(!empty($tenant->address))
+                            <p class="text-[10px] text-slate-600">{{ $tenant->address }}</p>
+                        @endif
+                        <span id="vpTypeBadge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1"></span>
+                    </div>
                 </div>
-                <div class="text-end font-mono">
-                    <p id="vpNo" class="text-sm font-black text-gray-800"></p>
-                    <p id="vpDate" class="text-xs text-gray-400"></p>
+                <div class="text-end font-mono shrink-0">
+                    <p id="vpNo" class="text-sm font-black text-gray-800 bidi-ltr"></p>
+                    <p id="vpDate" class="text-xs text-slate-600 bidi-ltr"></p>
                 </div>
             </div>
 
             <div class="space-y-2 text-xs">
-                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                    <span class="text-gray-500 font-semibold" id="vpLabelContact"></span>
+                <div class="p-2.5 bg-gray-50 rounded border border-gray-200 flex justify-between gap-2">
+                    <span class="text-slate-600 font-semibold" id="vpLabelContact"></span>
                     <strong id="vpContact" class="text-gray-900"></strong>
                 </div>
-                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                    <span class="text-gray-500 font-semibold">{{ t('المبلغ المالي:') }}</span>
-                    <span id="vpAmount" class="font-mono font-black text-sm text-[#1F2E4A]"></span>
+                <div class="p-2.5 bg-gray-50 rounded border border-gray-200 space-y-1 print-totals print-avoid-break">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 font-semibold">{{ t('المبلغ المالي:') }}</span>
+                        <span id="vpAmount" class="font-mono font-black text-sm text-[#1F2E4A] bidi-ltr"></span>
+                    </div>
+                    <div id="vpAmountWords" class="text-[11px] font-bold text-slate-700 border-t border-gray-200 pt-1"></div>
                 </div>
-                <div class="p-2.5 bg-gray-50 rounded flex justify-between">
-                    <span class="text-gray-500 font-semibold">{{ t('طريقة القبض / الصرف:') }}</span>
+                <div class="p-2.5 bg-gray-50 rounded border border-gray-200 flex justify-between gap-2">
+                    <span class="text-slate-600 font-semibold">{{ t('طريقة القبض / الصرف:') }}</span>
                     <span id="vpMethod" class="font-bold"></span>
                 </div>
-                <div class="p-2.5 bg-gray-50 rounded">
-                    <span class="text-gray-500 font-semibold block mb-1">{{ t('وذلك لقاء / البيان:') }}</span>
+                <div id="vpChequeDetails" class="hidden p-2.5 bg-blue-50/70 rounded border border-blue-200 grid grid-cols-3 gap-2 text-[11px] print-avoid-break">
+                    <div>
+                        <span class="text-slate-600 block text-[10px]">{{ t('اسم البنك') }}</span>
+                        <strong id="vpChequeBank" class="text-gray-900"></strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-600 block text-[10px]">{{ t('رقم الشيك') }}</span>
+                        <strong id="vpChequeNo" class="font-mono text-gray-900 bidi-ltr"></strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-600 block text-[10px]">{{ t('تاريخ الاستحقاق') }}</span>
+                        <strong id="vpChequeDueDate" class="font-mono text-gray-900 bidi-ltr"></strong>
+                    </div>
+                </div>
+                <div class="p-2.5 bg-gray-50 rounded border border-gray-200">
+                    <span class="text-slate-600 font-semibold block mb-1">{{ t('وذلك لقاء / البيان:') }}</span>
                     <p id="vpStatement" class="text-gray-800 leading-relaxed"></p>
                 </div>
             </div>
 
-            <div class="flex justify-between items-center pt-6 border-t text-xs text-center text-gray-500 font-semibold">
+            <div class="flex justify-between items-center pt-6 border-t text-xs text-center text-slate-600 font-semibold print-signatures print-avoid-break">
                 <div>
                     <p class="mb-4">{{ t('توقيع أمين الصندوق / المحاسب') }}</p>
-                    <p class="border-t border-dashed w-32 mx-auto"></p>
+                    <p class="border-t border-dashed border-gray-400 w-36 mx-auto"></p>
                 </div>
                 <div>
                     <p class="mb-4">{{ t('توقيع المستلم / العميل') }}</p>
-                    <p class="border-t border-dashed w-32 mx-auto"></p>
+                    <p class="border-t border-dashed border-gray-400 w-36 mx-auto"></p>
                 </div>
             </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-3 border-t no-print">
-            <button type="button" onclick="document.getElementById('voucherPrintModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-gray-500 bg-gray-100 rounded-lg">{{ t('إغلاق') }}</button>
-            <button type="button" onclick="watheeqPrint('printableVoucherArea', 'a4')" class="px-5 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow">{{ t('طباعة السند') }}</button>
+            <button type="button" onclick="document.getElementById('voucherPrintModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-600 bg-gray-100 rounded-lg cursor-pointer">{{ t('إغلاق') }}</button>
+            <button type="button" onclick="watheeqPrint('printableVoucherArea', 'a4')" class="px-5 py-2 text-xs font-bold text-white bg-[#1F2E4A] rounded-lg shadow inline-flex items-center gap-1.5 cursor-pointer">
+                <i class="bi bi-printer"></i> {{ t('طباعة السند') }}
+            </button>
         </div>
     </div>
 </div>
@@ -367,16 +426,47 @@
     }
 
     function openVoucherPrint(v) {
-        document.getElementById('vpNo').innerText = v.voucher_no;
-        document.getElementById('vpDate').innerText = @json(t('التاريخ: ')) + v.date;
-        document.getElementById('vpContact').innerText = v.contact_name;
+        const isRev = Boolean(v.reversed_at || v.document_status === 'reversed');
+        document.getElementById('vpVoidWatermark')?.classList.toggle('hidden', !isRev);
+        document.getElementById('vpVoidBanner')?.classList.toggle('hidden', !isRev);
+        const reasonEl = document.getElementById('vpVoidReason');
+        if (reasonEl) reasonEl.textContent = v.reversal_reason ? (@json(t('السبب: ')) + v.reversal_reason) : '';
+
+        document.getElementById('vpNo').innerText = v.voucher_no || '';
+        document.getElementById('vpDate').innerText = v.date || '';
+        document.getElementById('vpContact').innerText = v.contact_name || '';
         document.getElementById('vpLabelContact').innerText = v.type === 'receipt' ? @json(t('وصلنا من السيد / الشركة:')) : @json(t('صُرف إلى السيد / الشركة:'));
-        document.getElementById('vpAmount').innerText = parseFloat(v.amount).toFixed(3) + ' ' + v.currency;
-        document.getElementById('vpMethod').innerText = v.payment_type === 'cash' ? @json(t('نقداً (كاش)')) : (v.payment_type === 'cheque' ? (@json(t('شيك رقم ')) + (v.cheque_no || '—')) : @json(t('حوالة بنكية')));
-        document.getElementById('vpStatement').innerText = v.statement;
+        document.getElementById('vpAmount').innerText = parseFloat(v.amount || 0).toFixed(3) + ' ' + (v.currency || @json($vCurrency));
+
+        const wordsEl = document.getElementById('vpAmountWords');
+        if (wordsEl) {
+            wordsEl.textContent = v.amount_in_words || '';
+            wordsEl.style.display = v.amount_in_words ? 'block' : 'none';
+        }
+
+        document.getElementById('vpMethod').innerText = v.payment_type === 'cash'
+            ? @json(t('نقداً (كاش)'))
+            : (v.payment_type === 'cheque' ? (@json(t('شيك رقم ')) + (v.cheque_no || '—')) : @json(t('حوالة بنكية')));
+
+        const chequeBox = document.getElementById('vpChequeDetails');
+        if (chequeBox) {
+            if (v.payment_type === 'cheque') {
+                chequeBox.classList.remove('hidden');
+                document.getElementById('vpChequeBank').textContent = v.bank_name || '—';
+                document.getElementById('vpChequeNo').textContent = v.cheque_no || '—';
+                document.getElementById('vpChequeDueDate').textContent = v.cheque_due_date || '—';
+            } else {
+                chequeBox.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('vpStatement').innerText = v.statement || '';
 
         const badge = document.getElementById('vpTypeBadge');
-        if (v.type === 'receipt') {
+        if (isRev) {
+            badge.innerText = @json(t('ملغى / معكوس (VOID)'));
+            badge.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 bg-rose-100 text-rose-800 border border-rose-300';
+        } else if (v.type === 'receipt') {
             badge.innerText = @json(t('سند قبض مالي معتمد'));
             badge.className = 'inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 bg-emerald-100 text-emerald-800';
         } else {

@@ -4,6 +4,11 @@
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('قائمة التدفقات النقدية (Cash Flow Statement)'),
+        'dateFrom' => $from ?? null,
+        'dateTo' => $to ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -28,22 +33,22 @@
         </form>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 print-avoid-break">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">{{ t('رصيد النقدية الافتتاحي') }}</span>
-            <h3 class="text-base font-black text-[#1F2E4A] mt-1">{{ number_format($statement['opening'], 3) }}</h3>
+            <span class="text-[11px] font-bold text-slate-600">{{ t('رصيد النقدية الافتتاحي') }}</span>
+            <h3 class="text-base font-black text-[#1F2E4A] mt-1 font-mono bidi-ltr">{{ number_format($statement['opening'], 3) }}</h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">{{ t('صافي التغيّر النقدي') }}</span>
-            <h3 class="text-base font-black {{ $statement['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">{{ number_format($statement['net'], 3) }}</h3>
+            <span class="text-[11px] font-bold text-slate-600">{{ t('صافي التغيّر النقدي') }}</span>
+            <h3 class="text-base font-black font-mono bidi-ltr {{ $statement['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">{{ number_format($statement['net'], 3) }}</h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">{{ t('رصيد النقدية الختامي') }}</span>
-            <h3 class="text-base font-black text-[#1F2E4A] mt-1">{{ number_format($statement['closing'], 3) }}</h3>
+            <span class="text-[11px] font-bold text-slate-600">{{ t('رصيد النقدية الختامي') }}</span>
+            <h3 class="text-base font-black text-[#1F2E4A] mt-1 font-mono bidi-ltr">{{ number_format($statement['closing'], 3) }}</h3>
         </div>
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <span class="text-[11px] font-bold text-gray-500">{{ t('الفترة') }}</span>
-            <h3 class="text-xs font-black text-gray-700 mt-2">{{ $from }} {{ app()->getLocale() === 'en' ? '→' : '←' }} {{ $to }}</h3>
+            <span class="text-[11px] font-bold text-slate-600">{{ t('الفترة') }}</span>
+            <h3 class="text-xs font-black text-gray-700 mt-2 font-mono bidi-ltr">{{ $from }} &rarr; {{ $to }}</h3>
         </div>
     </div>
 
@@ -62,10 +67,10 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($statement[$section['key']] as $row)
                     <tr class="hover:bg-gray-50">
-                        <td class="py-2.5 px-4 text-gray-500 w-28">{{ $row['date'] }}</td>
-                        <td class="py-2.5 px-4 font-mono text-gray-500 w-28">{{ $row['entry_no'] }}</td>
+                        <td class="py-2.5 px-4 text-slate-600 w-28"><span class="font-mono bidi-ltr">{{ $row['date'] }}</span></td>
+                        <td class="py-2.5 px-4 font-mono text-slate-600 w-28"><span class="bidi-ltr">{{ $row['entry_no'] }}</span></td>
                         <td class="py-2.5 px-4">{{ $row['narration'] }}</td>
-                        <td class="py-2.5 px-4 text-end font-bold {{ $row['amount'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($row['amount'], 3) }}</td>
+                        <td class="py-2.5 px-4 text-end font-mono font-bold {{ $row['amount'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}"><span class="bidi-ltr">{{ number_format($row['amount'], 3) }}</span></td>
                     </tr>
                     @empty
                     <tr><td colspan="4" class="py-6 text-center text-gray-400">{{ t('لا توجد حركة نقدية في هذه الفئة خلال الفترة.') }}</td></tr>

@@ -4,6 +4,11 @@
 
 @section('content')
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('قائمة الدخل (الأرباح والخسائر)'),
+        'dateFrom' => $from ?? null,
+        'dateTo' => $to ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -81,9 +86,9 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-wrap justify-between items-center gap-2">
-        <span class="text-sm font-black text-[#1F2E4A]">{{ t('صافي الربح / (الخسارة) عن الفترة') }} {{ $from }} {{ app()->getLocale() === 'en' ? '→' : '←' }} {{ $to }}</span>
-        <span class="text-lg font-black {{ $statement['totals']['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-wrap justify-between items-center gap-2 print-totals print-avoid-break">
+        <span class="text-sm font-black text-[#1F2E4A]">{{ t('صافي الربح / (الخسارة) عن الفترة') }} <span class="font-mono bidi-ltr">{{ $from }} &rarr; {{ $to }}</span></span>
+        <span class="text-lg font-black font-mono bidi-ltr {{ $statement['totals']['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
             {{ number_format($statement['totals']['net'], 3) }} {{ $tenant->currency ?? 'JOD' }}
         </span>
     </div>

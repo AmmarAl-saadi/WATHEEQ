@@ -5,6 +5,11 @@
 @section('content')
 @php $currency = $tenant->currency ?? 'JOD'; @endphp
 <div class="space-y-5 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @include('erp.partials.print_report_header', [
+        'reportTitle' => t('تقرير أرباح المبيعات وهوامش الربح'),
+        'dateFrom' => $from ?? null,
+        'dateTo' => $to ?? null,
+    ])
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
         <div>
             <div class="flex items-center gap-2">
@@ -49,7 +54,7 @@
     </div>
 
     <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto">
-        <table class="w-full text-xs border-collapse">
+        <table class="w-full text-start text-xs border-collapse">
             <thead class="bg-[#1F2E4A] text-white font-bold">
                 <tr>
                     <th class="p-2.5">{{ t('رقم الفاتورة') }}</th>
@@ -65,13 +70,13 @@
             <tbody class="divide-y">
                 @forelse($rows as $r)
                     <tr class="hover:bg-gray-50">
-                        <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $r->invoice_no }}</td>
-                        <td class="p-2.5 font-mono text-gray-500">{{ $r->date }}</td>
+                        <td class="p-2.5 font-mono font-bold text-[#1F2E4A]"><span class="bidi-ltr">{{ $r->invoice_no }}</span></td>
+                        <td class="p-2.5 font-mono text-slate-600"><span class="bidi-ltr">{{ $r->date }}</span></td>
                         <td class="p-2.5 font-bold text-gray-800">{{ $r->contact_name }}</td>
-                        <td class="p-2.5 font-mono text-center font-bold">{{ number_format($r->net, 3) }}</td>
-                        <td class="p-2.5 font-mono text-center text-amber-700">{{ number_format($r->cost, 3) }}</td>
-                        <td class="p-2.5 font-mono text-center font-black {{ $r->profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ number_format($r->profit, 3) }}</td>
-                        <td class="p-2.5 font-mono text-center font-bold">{{ number_format($r->margin, 1) }}%</td>
+                        <td class="p-2.5 font-mono text-center font-bold"><span class="bidi-ltr">{{ number_format($r->net, 3) }}</span></td>
+                        <td class="p-2.5 font-mono text-center text-amber-700"><span class="bidi-ltr">{{ number_format($r->cost, 3) }}</span></td>
+                        <td class="p-2.5 font-mono text-center font-black {{ $r->profit >= 0 ? 'text-emerald-700' : 'text-rose-700' }}"><span class="bidi-ltr">{{ number_format($r->profit, 3) }}</span></td>
+                        <td class="p-2.5 font-mono text-center font-bold"><span class="bidi-ltr">{{ number_format($r->margin, 1) }}%</span></td>
                         <td class="p-2.5 text-center no-print">
                             <a href="{{ route('erp.invoices.print', $r->id) }}" class="px-2 py-0.5 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[10px] font-bold">A4</a>
                             <button type="button" onclick="openJournalEntryModal('invoice', {{ $r->id }}, '{{ $r->invoice_no }}')" class="px-2 py-0.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-700 hover:text-white rounded text-[10px] font-bold">{{ t('عرض القيد') }}</button>
