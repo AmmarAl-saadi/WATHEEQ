@@ -8,7 +8,7 @@
     $showFinancialDashboard = $can('accounting.view') || $can('reports.view');
     $dashTenantName = (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '');
 @endphp
-<div class="space-y-6">
+<div class="space-y-6 min-w-0 max-w-full overflow-x-hidden">
 
 @if(!$showFinancialDashboard)
     {{-- Department-Focused Workspace Launcher (POS / HR / Sales / Warehouse / Hospitality) --}}
@@ -81,9 +81,9 @@
             <h1 class="text-lg font-black text-[#1F2E4A]">{{ __('dashboard.title') }}</h1>
             <p class="text-[11px] text-gray-500 mt-0.5"><span dir="auto">{{ $dashTenantName }}</span> · <span dir="ltr" class="inline-block">{{ now()->translatedFormat('d F Y') }}</span></p>
         </div>
-        <div class="flex items-center gap-2 text-[11px] font-bold">
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
             <span class="px-2.5 py-1 rounded bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ __('dashboard.currency_note', ['currency' => $currency]) }}</span>
-            <span class="px-2.5 py-1 rounded bg-[#F8F9FA] text-gray-600 border border-[#CED4DA]">{{ __('dashboard.updated') }}: {{ now()->format('H:i') }}</span>
+            <span class="px-2.5 py-1 rounded bg-[#F8F9FA] text-gray-600 border border-[#CED4DA]">{{ __('dashboard.updated') }}: <span dir="ltr" class="inline-block">{{ now()->format('H:i') }}</span></span>
         </div>
     </div>
 
@@ -171,11 +171,15 @@
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">{{ $upcomingCheques->count() }}</span>
                 </div>
                 @forelse($upcomingCheques as $chq)
-                    <a href="{{ route('erp.cheques') }}" class="flex items-center justify-between gap-2 text-[11px] p-2 rounded-lg border border-gray-100 hover:bg-gray-50 transition">
-                        <span class="truncate min-w-0 font-bold text-gray-700" title="{{ $chq->cheque_no }} · {{ $chq->drawer_name }}"><span class="font-mono text-[#1F2E4A]">{{ $chq->cheque_no }}</span> · {{ $chq->drawer_name }}</span>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="font-mono font-bold text-[#1F2E4A] whitespace-nowrap" dir="ltr">{{ number_format($chq->amount, 3) }}</span>
-                            <span class="font-mono text-[10px] text-gray-500 whitespace-nowrap bg-gray-100 px-1.5 py-0.5 rounded" dir="ltr">{{ $chq->due_date }}</span>
+                    {{-- QA-120: Prevent 1-char Arabic drawer truncation by stacking drawer name cleanly over cheque metadata --}}
+                    <a href="{{ route('erp.cheques') }}" class="block text-[11px] p-2 rounded-lg border border-gray-100 hover:bg-gray-50 transition space-y-1">
+                        <div class="font-bold text-gray-800 break-words leading-snug">{{ $chq->drawer_name }}</div>
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="font-mono text-[10px] font-bold text-[#1F2E4A]">{{ $chq->cheque_no }}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="font-mono font-bold text-[#1F2E4A] whitespace-nowrap" dir="ltr">{{ number_format($chq->amount, 3) }}</span>
+                                <span class="font-mono text-[10px] text-gray-600 whitespace-nowrap bg-gray-100 px-1.5 py-0.5 rounded" dir="ltr">{{ $chq->due_date }}</span>
+                            </div>
                         </div>
                     </a>
                 @empty
@@ -303,14 +307,14 @@
         </a>
     </div>
 
-    {{-- Financial comparison --}}
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
-        <div class="flex justify-between items-center border-b pb-3">
+    {{-- Financial comparison (QA-040: true net purchases instead of Accounts Payable!) --}}
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
             <div>
                 <h3 class="text-sm font-bold text-[#1F2E4A]">{{ __('dashboard.compare.title') }}</h3>
-                <p class="text-xs text-gray-400">{{ __('dashboard.compare.subtitle') }}</p>
+                <p class="text-xs text-gray-500">{{ __('dashboard.compare.subtitle') }}</p>
             </div>
-            <div class="flex items-center gap-4 text-xs font-bold">
+            <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
                 <span class="flex items-center gap-1.5 text-blue-600"><span class="w-3 h-3 rounded-sm bg-blue-500 inline-block"></span> {{ __('dashboard.kpi.sales') }}</span>
                 <span class="flex items-center gap-1.5 text-amber-600"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> {{ __('dashboard.compare.expenses') }}</span>
                 <span class="flex items-center gap-1.5 text-purple-600"><span class="w-3 h-3 rounded-sm bg-purple-600 inline-block"></span> {{ __('dashboard.compare.purchases') }}</span>
@@ -318,10 +322,11 @@
         </div>
 
         @php
-            $maxMetric = max(1, (float) $totalSales, (float) ($totalExpenses ?? 0), (float) $totalPayables);
-            $salesPct = round(((float) $totalSales / $maxMetric) * 100, 1);
-            $expensesPct = round(((float) ($totalExpenses ?? 0) / $maxMetric) * 100, 1);
-            $payablesPct = round(((float) $totalPayables / $maxMetric) * 100, 1);
+            $netPurchasesVal = (float) ($totalPurchases ?? 0);
+            $maxMetric = max(1, max(0.0, (float) $totalSales), max(0.0, (float) ($totalExpenses ?? 0)), max(0.0, $netPurchasesVal));
+            $salesPct = max(0, min(100, round(((float) $totalSales / $maxMetric) * 100, 1)));
+            $expensesPct = max(0, min(100, round(((float) ($totalExpenses ?? 0) / $maxMetric) * 100, 1)));
+            $purchasesPct = max(0, min(100, round(($netPurchasesVal / $maxMetric) * 100, 1)));
         @endphp
         <div class="space-y-4 pt-2">
             <div>
@@ -347,10 +352,10 @@
             <div>
                 <div class="flex justify-between text-xs font-bold mb-1">
                     <span class="text-purple-700">{{ __('dashboard.compare.purchases') }}</span>
-                    <span class="font-mono" dir="ltr">{{ number_format($totalPayables, 3) }} {{ $currency }}</span>
+                    <span class="font-mono" dir="ltr">{{ number_format($netPurchasesVal, 3) }} {{ $currency }}</span>
                 </div>
                 <div class="w-full bg-gray-100 rounded-full h-3.5 overflow-hidden">
-                    <div class="bg-purple-600 h-3.5 rounded-full" style="width: {{ $payablesPct }}%"></div>
+                    <div class="bg-purple-600 h-3.5 rounded-full" style="width: {{ $purchasesPct }}%"></div>
                 </div>
             </div>
         </div>

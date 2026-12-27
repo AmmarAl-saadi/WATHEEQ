@@ -12,10 +12,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button onclick="document.getElementById('newJournalModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                <span></span> {{ t('تحرير سند قيد يدوي') }}
+                <i class="bi bi-journal-plus"></i> {{ t('تحرير سند قيد يدوي') }}
             </button>
             <button onclick="document.getElementById('newAccountModal').classList.remove('hidden')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#243b2a] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5">
-                <span>+</span> {{ t('إضافة حساب فرعي') }}
+                <i class="bi bi-plus-lg"></i> {{ t('إضافة حساب فرعي') }}
             </button>
         </div>
     </div>
@@ -54,7 +54,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="py-3.5 px-4 font-mono font-bold text-[#1F2E4A]">{{ $acc->code }}</td>
                         <td class="py-3.5 px-4 font-bold text-gray-800 flex items-center gap-2">
-                            <span></span> {{ $acc->name }}
+                            <i class="bi bi-folder2 text-slate-400"></i> {{ $acc->name }}
                         </td>
                         <td class="py-3.5 px-4">
                             @if($acc->type === 'asset')
@@ -128,7 +128,7 @@
                                 <button type="button" onclick='openJournalEntryModal("journal", {{ (int) $jv->id }}, @json($jv->entry_no))' class="px-2.5 py-1 bg-gray-100 hover:bg-[#1F2E4A] hover:text-white rounded text-[11px] font-bold transition">
                                      {{ t('تفاصيل القيد') }}
                                 </button>
-                                @if(empty($jv->reversed_at) && ($jv->status ?? '') !== 'reversed' && in_array($jv->source_type ?? '', ['', 'manual'], true))
+                                @if(empty($jv->reversed_at) && empty($jv->reversal_of_id) && ($jv->status ?? '') !== 'reversed' && in_array($jv->source_type ?? '', ['', 'manual'], true))
                                     <form method="POST" action="{{ route('erp.journals.reverse', $jv->id) }}" class="inline m-0" onsubmit="const r = prompt(@js(t('أدخل سبب عكس القيد المحاسبي (5 أحرف على الأقل):'))); if (!r || r.trim().length < 5) return false; this.querySelector('input[name=reason]').value = r.trim(); return true;">
                                         @csrf
                                         <input type="hidden" name="reason" value="">
@@ -184,9 +184,11 @@
                 <input type="text" name="name" required placeholder="{{ t('مثال: مصاريف الدعاية والإعلان، بنك الإسكان...') }}" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50">
             </div>
 
-            <div>
-                <label class="block text-xs font-semibold mb-1">{{ t('الرصيد الافتتاحي') }}</label>
-                <input type="number" step="0.001" name="balance" value="0.000" class="w-full text-xs p-2.5 border rounded-lg bg-gray-50 font-mono font-bold text-[#1F2E4A]">
+            {{-- QA-087: New accounts start at 0.000; opening balances must be posted via a balanced Journal Entry --}}
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+                <i class="bi bi-info-circle me-1 text-[#1F2E4A]"></i>
+                {{ t('يبدأ الحساب الجديد برصيد صفري (0.000) حفاظاً على توازن القيد المزدوج؛ لإدخال رصيد افتتاحي استخدم') }}
+                <a href="{{ route('erp.journals.editor') }}" class="font-bold text-[#1F2E4A] underline">{{ t('سند القيد الافتتاحي') }}</a>.
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -351,7 +353,7 @@
             submitBtn.disabled = false;
             submitBtn.classList.remove('opacity-40');
         } else {
-            status.innerHTML = @json(t('<span></span> القيد غير متوازن: يجب أن يتساوى المدين مع الدائن'));
+            status.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i> ' + escAccHtml(@json(t('القيد غير متوازن: يجب أن يتساوى المدين مع الدائن')));
             status.className = 'font-bold flex items-center gap-1.5 text-red-600';
             submitBtn.disabled = true;
             submitBtn.classList.add('opacity-40');

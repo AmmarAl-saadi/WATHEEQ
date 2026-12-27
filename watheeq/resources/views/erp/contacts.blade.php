@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', t('العملاء والذمم المدينة والدائنة | وثيق ERP'))
 
@@ -15,7 +15,7 @@
                 <span>+</span> {{ t('إضافة عميل / مورد جديد') }}
             </button>
             <button type="button" onclick="window.print()" class="px-3 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1 whitespace-nowrap">
-                <span></span> {{ t('طباعة كشف الذمم') }}
+                <i class="bi bi-printer"></i> {{ t('طباعة كشف الذمم') }}
             </button>
         </div>
     </div>

@@ -1,15 +1,43 @@
 @extends('layouts.app')
 
-@section('title', ($type === 'purchase' ? 'فاتورة مشتريات' : ($type === 'return_sale' ? 'مردودات مبيعات' : ($type === 'return_purchase' ? 'مردودات مشتريات' : 'فاتورة مبيعات'))) . ' | وثيق ERP')
+@section('title', ($type === 'purchase' ? t('فاتورة مشتريات') : ($type === 'return_sale' ? t('مردودات مبيعات') : ($type === 'return_purchase' ? t('مردودات مشتريات') : t('فاتورة مبيعات')))) . ' | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<style>
+@media print {
+    #watheeqInvoiceForm input,
+    #watheeqInvoiceForm select,
+    #watheeqInvoiceForm textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 1px 2px !important;
+    }
+}
+</style>
+<div class="space-y-3 font-sans text-xs min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+
+    <!-- Clean Print Letterhead (QA-031) -->
+    <div class="hidden print:block border-b-2 border-[#1F2E4A] pb-3 mb-3">
+        <div class="flex justify-between items-start">
+            <div>
+                <div class="text-base font-black text-[#1F2E4A]">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                <div class="text-[11px] text-gray-600">{{ t('الرقم الضريبي:') }} <span dir="ltr" class="inline-block font-mono">{{ $tenant->tax_number ?? '—' }}</span></div>
+            </div>
+            <div class="text-end">
+                <div class="text-sm font-black text-[#1F2E4A]">{{ $type === 'purchase' ? t('فاتورة مشتريات') : ($type === 'return_sale' ? t('مردودات مبيعات') : ($type === 'return_purchase' ? t('مردودات مشتريات') : t('فاتورة مبيعات ضريبية'))) }}</div>
+                <div class="text-[11px] text-gray-500 font-mono" dir="ltr">{{ date('Y-m-d H:i') }}</div>
+            </div>
+        </div>
+    </div>
 
     <form method="POST" action="{{ route('erp.invoices.store') }}" id="watheeqInvoiceForm">
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
-        <input type="hidden" name="settlement_type" id="hiddenSettlementType" value="credit">
-        <input type="hidden" name="settlement_data" id="hiddenSettlementData" value="">
+        <input type="hidden" name="settlement_type" id="hiddenSettlementType" value="{{ old('settlement_type', 'credit') }}">
+        <input type="hidden" name="settlement_data" id="hiddenSettlementData" value="{{ old('settlement_data', '') }}">
 
         <!-- Top Tool Command Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -76,69 +104,76 @@
         </div>
 
         <!-- Master Document Header Meta Box -->
-        <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2.5">
+        @php
+            $editorWarehouses = ($warehouses ?? collect());
+            if ($editorWarehouses->isEmpty()) {
+                $editorWarehouses = collect([t('المستودع الرئيسي')]);
+            }
+            $fmtEditorTax = rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.');
+        @endphp
+        <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2.5 min-w-0">
             <!-- Row 1: رقم الفاتورة، التاريخ، العميل/المورد -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('رقم الفاتورة:') }}</span>
-                    <input type="text" name="invoice_no" id="invoiceNoInput" value="INV-{{ date('Ymd') }}-{{ sprintf('%03d', $nextInvoiceNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-24 shrink-0 font-bold text-gray-600 text-end">{{ t('رقم الفاتورة:') }}</span>
+                    <input type="text" name="invoice_no" id="invoiceNoInput" value="{{ $nextInvoiceNoPreview ?? ('INV-' . date('Y') . '-' . sprintf('%06d', $nextInvoiceNo)) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
                 </div>
 
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">{{ t('تاريخها:') }}</span>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('تاريخها:') }}</span>
+                    <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
                 </div>
 
-                <div class="md:col-span-6 flex items-center gap-1.5 min-w-0">
-                    <span class="w-16 shrink-0 font-bold text-gray-600">{{ $type === 'purchase' ? t('المورد:') : t('العميل:') }}</span>
+                <div class="md:col-span-6 flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+                    <span class="w-16 shrink-0 font-bold text-gray-600">{{ in_array($type, ['purchase', 'return_purchase'], true) ? t('المورد:') : t('العميل:') }}</span>
                     <select name="contact_id" id="contactSelect" onchange="updateContactBalance()" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                         @foreach($contacts as $c)
-                            <option value="{{ $c->id }}" data-balance="{{ $c->balance }}">{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            <option value="{{ $c->id }}" data-balance="{{ $c->balance }}" @selected((string) old('contact_id') === (string) $c->id)>{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
                         @endforeach
                     </select>
-                    <button type="button" onclick="openQuickContactModal('invoice')" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0">+</button>
-                    <button type="button" onclick="openSelectedContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0"></button>
+                    <button type="button" onclick="openQuickContactModal('invoice')" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0 no-print">+</button>
+                    <button type="button" onclick="openSelectedContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0 no-print"><i class="bi bi-file-earmark-text"></i></button>
                     <input type="text" id="contactBalanceField" placeholder="{{ t('الرصيد القائم...') }}" readonly class="w-28 shrink-0 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
                 </div>
             </div>
 
             <!-- Row 2: دفتر السندات، العملة، سعر الصرف، سند يدوي، المستودع -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('دفتر السندات:') }}</span>
-                    <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
-                        <option>{{ t('الدفتر الرئيسي المعتمد') }}</option>
-                        <option>{{ t('دفتر المبيعات الخارجية') }}</option>
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-24 shrink-0 font-bold text-gray-600 text-end">{{ t('دفتر السندات:') }}</span>
+                    <select name="voucher_book" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                        <option value="main">{{ t('الدفتر الرئيسي المعتمد') }}</option>
+                        <option value="export">{{ t('دفتر المبيعات الخارجية') }}</option>
                     </select>
                 </div>
 
-                <div class="md:col-span-2 flex items-center gap-1.5">
-                    <span class="font-bold text-gray-600">{{ t('العملة:') }}</span>
-                    <select name="currency_code" id="currencySelect" onchange="updateExchangeRate()" class="flex-1 bg-white border border-gray-300 rounded px-1.5 py-1 font-bold font-mono">
-                        <option value="JOD" data-rate="1.000">JOD</option>
-                        <option value="USD" data-rate="0.709">USD</option>
-                        <option value="EUR" data-rate="0.770">EUR</option>
-                        <option value="SAR" data-rate="0.189">SAR</option>
-                        <option value="AED" data-rate="0.193">AED</option>
+                <div class="md:col-span-2 flex items-center gap-1.5 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('العملة:') }}</span>
+                    <select name="currency_code" id="currencySelect" onchange="updateExchangeRate()" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-1.5 py-1 font-bold font-mono">
+                        <option value="JOD" data-rate="1.000" @selected(old('currency_code', $tenant->currency ?? 'JOD') === 'JOD')>JOD</option>
+                        <option value="USD" data-rate="0.709" @selected(old('currency_code') === 'USD')>USD</option>
+                        <option value="EUR" data-rate="0.770" @selected(old('currency_code') === 'EUR')>EUR</option>
+                        <option value="SAR" data-rate="0.189" @selected(old('currency_code') === 'SAR')>SAR</option>
+                        <option value="AED" data-rate="0.193" @selected(old('currency_code') === 'AED')>AED</option>
                     </select>
                 </div>
 
-                <div class="md:col-span-2 flex items-center gap-1.5">
-                    <span class="font-bold text-gray-600">{{ t('سعر الصرف:') }}</span>
-                    <input type="number" step="0.0001" name="exchange_rate" id="exchangeRateInput" value="1.0000" class="w-24 bg-white border border-gray-300 rounded px-1.5 py-1 font-mono font-bold text-center">
+                <div class="md:col-span-2 flex items-center gap-1.5 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('سعر الصرف:') }}</span>
+                    <input type="number" step="0.0001" name="exchange_rate" id="exchangeRateInput" value="{{ old('exchange_rate', '1.0000') }}" class="flex-1 min-w-0 w-20 bg-white border border-gray-300 rounded px-1.5 py-1 font-mono font-bold text-center">
                 </div>
 
-                <div class="md:col-span-2 flex items-center gap-2">
-                    <span class="font-bold text-gray-600">{{ t('سند يدوي:') }}</span>
-                    <input type="text" placeholder="{{ t('رقم دفتري') }}" class="w-24 bg-white border border-gray-300 rounded px-2 py-1 font-mono">
+                <div class="md:col-span-2 flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('سند يدوي:') }}</span>
+                    <input type="text" name="manual_no" value="{{ old('manual_no') }}" placeholder="{{ t('رقم دفتري') }}" class="flex-1 min-w-0 w-20 bg-white border border-gray-300 rounded px-2 py-1 font-mono">
                 </div>
 
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="font-bold text-gray-600">{{ t('المستودع الرئيسي:') }}</span>
-                    <select name="warehouse_id" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
-                        <option value="1">{{ t('المستودع الرئيسي - عمان') }}</option>
-                        <option value="2">{{ t('مستودع المعرض / صالة العرض') }}</option>
-                        <option value="3">{{ t('مستودع فرع إربد') }}</option>
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('المستودع الرئيسي:') }}</span>
+                    <select name="warehouse" id="headerWarehouseSelect" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                        @foreach($editorWarehouses as $wh)
+                            <option value="{{ $wh }}" @selected(old('warehouse') === $wh)>{{ $wh }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
@@ -147,32 +182,32 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-4 flex items-center gap-2 min-w-0">
                     <span class="shrink-0 font-bold text-gray-600">{{ t('مركز التكلفة:') }}</span>
-                    <select name="cost_center_id" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
+                    <select name="cost_center_id" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1">
                         <option value="">{{ t('بدون مركز تكلفة محدد') }}</option>
                         @foreach($costCenters as $cc)
-                            <option value="{{ $cc->id }}">{{ $cc->name }} ({{ $cc->code }})</option>
+                            <option value="{{ $cc->id }}" @selected((string) old('cost_center_id') === (string) $cc->id)>{{ $cc->name }} ({{ $cc->code }})</option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="md:col-span-4 flex items-center gap-2 min-w-0">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
                     <span class="shrink-0 font-bold text-gray-600">{{ t('المندوب:') }}</span>
-                    <input type="text" placeholder="{{ t('اسم المندوب أو البائع') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1">
+                    <input type="text" name="sales_rep" value="{{ old('sales_rep') }}" placeholder="{{ t('اسم المندوب أو البائع') }}" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1">
                 </div>
 
-                <div class="md:col-span-4 flex items-center justify-between gap-3 bg-white p-1.5 rounded-lg border">
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-gray-600">{{ t('التصنيف:') }}</span>
-                        <select class="bg-gray-50 border border-gray-300 rounded px-2 py-0.5 font-bold text-[11px]">
-                            <option>{{ t('خاضع للضريبة العامة 16%') }}</option>
-                            <option>{{ t('معفى ضريبياً') }}</option>
-                            <option>{{ t('نسبة الصفر 0%') }}</option>
+                <div class="md:col-span-5 flex flex-wrap items-center justify-between gap-2 bg-white p-1.5 rounded-lg border min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                        <span class="shrink-0 font-bold text-gray-600">{{ t('التصنيف:') }}</span>
+                        <select name="tax_classification" id="headerTaxClassSelect" onchange="applyHeaderTaxClass()" class="flex-1 min-w-0 max-w-full bg-gray-50 border border-gray-300 rounded px-2 py-0.5 font-bold text-[11px]">
+                            <option value="standard" @selected(old('tax_classification', 'standard') === 'standard')>{{ t('خاضع للضريبة العامة') }} {{ $fmtEditorTax }}%</option>
+                            <option value="exempt" @selected(old('tax_classification') === 'exempt')>{{ t('معفى ضريبياً') }}</option>
+                            <option value="zero_rated" @selected(old('tax_classification') === 'zero_rated')>{{ t('نسبة الصفر 0%') }}</option>
                         </select>
                     </div>
 
                     <!-- Hesabate Tax Inclusive Checkbox -->
-                    <label class="flex items-center gap-1.5 text-emerald-800 font-black cursor-pointer bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 text-[11px]">
-                        <input type="checkbox" name="is_tax_inclusive" id="isTaxInclusive" onchange="calculateTotals()" class="w-3.5 h-3.5 text-emerald-600 rounded">
+                    <label class="flex items-center gap-1.5 shrink-0 text-emerald-800 font-black cursor-pointer bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 text-[11px]">
+                        <input type="checkbox" name="is_tax_inclusive" id="isTaxInclusive" value="1" @checked(old('is_tax_inclusive')) onchange="calculateTotals()" class="w-3.5 h-3.5 text-emerald-600 rounded">
                         <span>{{ t('شامل الضريبة') }}</span>
                     </label>
                 </div>
@@ -199,10 +234,9 @@
         </div>
 
         <!-- Master Line Items Table -->
-        @php $fmtEditorTax = rtrim(rtrim(number_format((float) ($tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.'); @endphp
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs" id="itemsTable">
+                <table class="w-full text-start text-xs" id="itemsTable">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2 px-2 text-center w-8">#</th>
@@ -213,34 +247,35 @@
                             <th class="py-2 px-2 w-20 text-center">{{ t('الكمية') }}</th>
                             <th class="py-2 px-2 w-24 text-center font-mono">{{ t('التاريخ') }}</th>
                             <th class="py-2 px-2 w-20 text-center font-mono">Batch</th>
-                            <th class="py-2 px-2 w-24 text-left font-mono">{{ t('السعر') }}</th>
-                            <th class="py-2 px-2 w-20 text-left font-mono">{{ t('الخصم') }}</th>
-                            <th class="py-2 px-2 w-28 min-w-[110px] text-left font-mono">{{ t('الضريبة %') }}</th>
-                            <th class="py-2 px-3 w-28 text-left font-mono">{{ t('المجموع') }}</th>
-                            <th class="py-2 px-2 text-center w-10">{{ t('حذف') }}</th>
+                            <th class="py-2 px-2 w-24 text-end font-mono">{{ t('السعر') }}</th>
+                            <th class="py-2 px-2 w-20 text-end font-mono">{{ t('الخصم %') }}</th>
+                            <th class="py-2 px-2 w-28 min-w-[110px] text-end font-mono">{{ t('الضريبة %') }}</th>
+                            <th class="py-2 px-3 w-28 text-end font-mono">{{ t('المجموع') }}</th>
+                            <th class="py-2 px-2 text-center w-10 no-print">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium" id="invoiceRows">
                         <!-- Dynamic Item Row 0 -->
                         <tr class="hover:bg-gray-50/80 transition" id="row_0">
-                            <td class="py-1.5 px-2 text-center font-mono text-gray-400">1</td>
+                            <td class="py-1.5 px-2 text-center font-mono text-gray-400 row-seq">1</td>
                             <td class="py-1.5 px-2">
                                 <div class="relative flex items-center">
                                     <input type="text" name="items[0][code]" id="code_0" placeholder="{{ t('رقم المادة') }}" onchange="fillFromCode(this)" class="w-full bg-white border border-gray-300 rounded px-1.5 pe-7 py-1 font-mono text-[11px]">
-                                    <button type="button" onclick="openProductSelector(0)" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}"></button>
+                                    <button type="button" onclick="openProductSelector(0)" class="absolute end-1.5 text-gray-500 hover:text-[#1F2E4A] no-print" title="{{ t('بحث عن صنف') }}"><i class="bi bi-search text-[11px]"></i></button>
                                 </div>
                             </td>
                             <td class="py-1.5 px-2">
                                 <input type="text" name="items[0][name]" id="name_0" placeholder="{{ t('اسم المادة') }}" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                             </td>
                             <td class="py-1.5 px-2">
-                                <select name="items[0][warehouse_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                                    <option value="1">{{ t('الرئيسي') }}</option>
-                                    <option value="2">{{ t('المعرض') }}</option>
+                                <select name="items[0][warehouse]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
+                                    @foreach($editorWarehouses as $wh)
+                                        <option value="{{ $wh }}">{{ $wh }}</option>
+                                    @endforeach
                                 </select>
                             </td>
                             <td class="py-1.5 px-2">
-                                <select name="items[0][unit]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
+                                <select name="items[0][unit]" id="unit_0" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
                                     <option value="قطعة">{{ t('قطعة') }}</option>
                                     <option value="صندوق">{{ t('صندوق') }}</option>
                                     <option value="كيلو">{{ t('كيلو') }}</option>
@@ -248,7 +283,7 @@
                                 </select>
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="number" step="1" name="items[0][qty]" id="qty_0" value="1" min="1" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-center font-mono font-bold">
+                                <input type="number" step="0.001" name="items[0][qty]" id="qty_0" value="1" min="0.001" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-center font-mono font-bold">
                             </td>
                             <td class="py-1.5 px-2">
                                 <input type="date" name="items[0][expiry_date]" value="" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
@@ -257,13 +292,13 @@
                                 <input type="text" name="items[0][batch_no]" placeholder="B-101" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="number" step="0.001" name="items[0][price]" id="price_0" value="0.000" min="0" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono font-bold">
+                                <input type="number" step="0.001" name="items[0][price]" id="price_0" value="0.000" min="0" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono font-bold">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="number" step="0.5" id="disc_0" value="0.0" min="0" max="100" oninput="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono">
+                                <input type="number" step="0.01" name="items[0][discount_pct]" id="disc_0" value="0.0" min="0" max="100" oninput="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono">
                             </td>
                             <td class="py-1.5 px-2">
-                                <select name="items[0][tax_rate]" oninput="calculateTotals()" onchange="calculateTotals()" class="w-full min-w-[105px] bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px] font-mono">
+                                <select name="items[0][tax_rate]" id="tax_0" oninput="calculateTotals()" onchange="calculateTotals()" class="w-full min-w-[105px] bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px] font-mono">
                                     <option value="">{{ t('افتراضي') }} ({{ $fmtEditorTax }}%)</option>
                                     <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
                                 </select>
@@ -271,7 +306,7 @@
                             <td class="py-1.5 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_0">
                                 0.000
                             </td>
-                            <td class="py-1.5 px-2 text-center">
+                            <td class="py-1.5 px-2 text-center no-print">
                                 <button type="button" onclick="removeRow(0)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
                             </td>
                         </tr>
@@ -319,8 +354,8 @@
                         <option value="cheque">{{ t('شيك بنكي') }}</option>
                         <option value="bank_transfer">{{ t('تحويل بنكي') }}</option>
                     </select>
-                    <button type="button" onclick="openSettlementModal()" class="w-full py-2 px-4 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
-                        <span></span>
+                    <button type="button" onclick="openSettlementModal()" class="w-full py-2 px-4 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 no-print">
+                        <i class="bi bi-credit-card"></i>
                         <span>{{ t('طرق التسديد') }}</span>
                     </button>
                     <div id="settlementStatusBadge" class="text-[11px] font-bold text-gray-500">
@@ -348,7 +383,7 @@
                     </div>
 
                     <div class="flex justify-between items-center text-xs">
-                        <span class="font-bold text-gray-600">{{ t('قيمة الضريبة (16% ISTD):') }}</span>
+                        <span class="font-bold text-gray-600">{{ t('قيمة الضريبة') }} ({{ $fmtEditorTax }}% ISTD):</span>
                         <input type="hidden" name="tax_total" id="inputTax" value="0.000">
                         <span class="font-mono font-bold text-[#1F2E4A]" id="dispTax">0.000</span>
                     </div>
@@ -374,7 +409,7 @@
     <div class="bg-white rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-3">
             <div class="flex items-center gap-2">
-                <span class="text-xl"></span>
+                <i class="bi bi-credit-card text-lg text-[#1F2E4A]"></i>
                 <h4 class="font-bold text-sm text-[#1F2E4A]">{{ t('طرق تسديد الفاتورة') }}</h4>
             </div>
             <button type="button" onclick="closeSettlementModal()" class="text-gray-400 hover:text-gray-700 font-bold text-sm">✕</button>
@@ -509,14 +544,114 @@
     </div>
 </div>
 
+<!-- Modal: Invoice Camera Barcode / QR Scanner (QA-037) -->
+<div id="invoiceCameraModal" onclick="if(event.target === this) closeInvoiceCameraModal()" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+        <div class="flex justify-between items-center border-b pb-2">
+            <h4 class="font-bold text-sm text-[#1F2E4A]"><i class="bi bi-camera me-1"></i>{{ t('مسح رمز QR أو الباركود بكاميرا الجهاز') }}</h4>
+            <button type="button" onclick="closeInvoiceCameraModal()" class="text-gray-500 hover:text-gray-700 font-bold text-xs">{{ t('[إغلاق]') }}</button>
+        </div>
+        <div class="bg-black rounded-xl overflow-hidden min-h-[240px] flex items-center justify-center p-1">
+            <div id="invoiceCameraVideo" class="w-full"></div>
+        </div>
+        <p class="text-[11px] text-gray-500 text-center">{{ t('وجّه الكاميرا نحو باركود أو رمز QR الصنف لإدراجه تلقائياً في الفاتورة.') }}</p>
+        <div class="flex justify-end pt-2 border-t">
+            <button type="button" onclick="closeInvoiceCameraModal()" class="px-4 py-1.5 bg-gray-100 font-bold text-xs rounded-xl">{{ t('إلغاء') }}</button>
+        </div>
+    </div>
+</div>
+
 <script>
     let rowIndex = 1;
     let currentSettlementTab = 'credit';
+    const EDITOR_WAREHOUSES = @json($editorWarehouses->values());
+    const EDITOR_CURRENCY = @json($tenant->currency ?? 'JOD');
 
     document.addEventListener('DOMContentLoaded', function () {
         updateContactBalance();
         calculateTotals();
+
+        // QA-037: Wire hardware barcode scanner onto #invoiceBarcodeInput (preventing form submission on Enter)
+        if (typeof window.WatheeqScanner !== 'undefined') {
+            const initFn = window.WatheeqScanner.initHardwareScanner || window.WatheeqScanner.init;
+            if (typeof initFn === 'function') {
+                initFn(handleInvoiceBarcodeScan, 'invoiceBarcodeInput');
+            }
+        }
     });
+
+    function handleInvoiceBarcodeScan(product) {
+        if (!product) return;
+        const rows = Array.from(document.querySelectorAll('#invoiceRows tr'));
+        const codeUpper = String(product.code || product.barcode || '').trim().toUpperCase();
+
+        // 1. If product already exists in a row, increment qty
+        for (const tr of rows) {
+            const cEl = tr.querySelector('input[id^="code_"]');
+            if (cEl && cEl.value.trim().toUpperCase() === codeUpper && codeUpper !== '') {
+                const qEl = tr.querySelector('input[id^="qty_"]');
+                if (qEl) {
+                    qEl.value = ((parseFloat(qEl.value) || 0) + 1).toString();
+                }
+                if (window.WatheeqScanner) window.WatheeqScanner.playBeep('increment');
+                calculateTotals();
+                return;
+            }
+        }
+
+        // 2. Otherwise fill first empty row or append a new row
+        let targetRow = rows.find(tr => {
+            const nEl = tr.querySelector('input[id^="name_"]');
+            return nEl && !nEl.value.trim();
+        });
+        if (!targetRow) {
+            const newIdx = addNewRow();
+            targetRow = document.getElementById('row_' + newIdx);
+        }
+        if (targetRow) {
+            const cEl = targetRow.querySelector('input[id^="code_"]');
+            const nEl = targetRow.querySelector('input[id^="name_"]');
+            const pEl = targetRow.querySelector('input[id^="price_"]');
+            const qEl = targetRow.querySelector('input[id^="qty_"]');
+            if (cEl) cEl.value = codeUpper;
+            if (nEl) nEl.value = product.name || '';
+            if (pEl) pEl.value = Number(IS_PURCHASE_DOC ? (product.cost_price ?? product.cost ?? 0) : (product.sale_price ?? product.sale ?? 0)).toFixed(3);
+            if (qEl && (!qEl.value || parseFloat(qEl.value) <= 0)) qEl.value = '1';
+            if (window.WatheeqScanner) {
+                window.WatheeqScanner.playBeep('success');
+                window.WatheeqScanner.showToast(product.name || codeUpper, true);
+            }
+            calculateTotals();
+        }
+    }
+
+    function openInvoiceCameraModal() {
+        const modal = document.getElementById('invoiceCameraModal');
+        if (modal) modal.classList.remove('hidden');
+        if (typeof window.WatheeqScanner !== 'undefined' && typeof window.WatheeqScanner.startCamera === 'function') {
+            window.WatheeqScanner.startCamera('invoiceCameraVideo', function (product) {
+                handleInvoiceBarcodeScan(product);
+                closeInvoiceCameraModal();
+            });
+        }
+    }
+
+    function closeInvoiceCameraModal() {
+        if (typeof window.WatheeqScanner !== 'undefined' && typeof window.WatheeqScanner.stopCamera === 'function') {
+            window.WatheeqScanner.stopCamera('invoiceCameraVideo');
+        }
+        const modal = document.getElementById('invoiceCameraModal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function applyHeaderTaxClass() {
+        const cls = document.getElementById('headerTaxClassSelect')?.value || 'standard';
+        const targetRate = cls === 'standard' ? '' : '0';
+        document.querySelectorAll('#invoiceRows select[name$="[tax_rate]"]').forEach(sel => {
+            sel.value = targetRate;
+        });
+        calculateTotals();
+    }
 
     function updateContactBalance() {
         const select = document.getElementById('contactSelect');
@@ -674,73 +809,89 @@
 
     function addNewRow() {
         const tbody = document.getElementById('invoiceRows');
-        const count = tbody.querySelectorAll('tr').length;
+        const idx = rowIndex++;
+        const seqNum = tbody.querySelectorAll('tr').length + 1;
+        const headerWh = document.getElementById('headerWarehouseSelect')?.value || '';
+        const whOptions = EDITOR_WAREHOUSES.map(w => `<option value="${escEditorHtml(w)}" ${w === headerWh ? 'selected' : ''}>${escEditorHtml(w)}</option>`).join('');
+        const headerTaxCls = document.getElementById('headerTaxClassSelect')?.value || 'standard';
+        const defaultTaxVal = headerTaxCls === 'standard' ? '' : '0';
+
         const newRow = document.createElement('tr');
         newRow.className = "hover:bg-gray-50/80 transition";
-        newRow.id = "row_" + count;
+        newRow.id = "row_" + idx;
         newRow.innerHTML = `
-            <td class="py-1.5 px-2 text-center font-mono text-gray-400">${count + 1}</td>
+            <td class="py-1.5 px-2 text-center font-mono text-gray-400 row-seq">${seqNum}</td>
             <td class="py-1.5 px-2">
                 <div class="relative flex items-center">
-                    <input type="text" name="items[${count}][code]" id="code_${count}" placeholder="{{ t('رقم المادة') }}" onchange="fillFromCode(this)" class="w-full bg-white border border-gray-300 rounded px-1.5 pe-7 py-1 font-mono text-[11px]">
-                    <button type="button" onclick="openProductSelector(${count})" class="absolute end-1.5 text-gray-400 hover:text-gray-700" title="{{ t('بحث عن صنف') }}"></button>
+                    <input type="text" name="items[${idx}][code]" id="code_${idx}" placeholder="${escEditorHtml(@json(t('رقم المادة')))}" onchange="fillFromCode(this)" class="w-full bg-white border border-gray-300 rounded px-1.5 pe-7 py-1 font-mono text-[11px]">
+                    <button type="button" onclick="openProductSelector(${idx})" class="absolute end-1.5 text-gray-500 hover:text-[#1F2E4A] no-print" title="${escEditorHtml(@json(t('بحث عن صنف')))}"><i class="bi bi-search text-[11px]"></i></button>
                 </div>
             </td>
             <td class="py-1.5 px-2">
-                <input type="text" name="items[${count}][name]" id="name_${count}" placeholder="{{ t('اسم المادة') }}" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
+                <input type="text" name="items[${idx}][name]" id="name_${idx}" placeholder="${escEditorHtml(@json(t('اسم المادة')))}" required class="w-full bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
             </td>
             <td class="py-1.5 px-2">
-                <select name="items[${count}][warehouse_id]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                    <option value="1">{{ t('الرئيسي') }}</option>
-                    <option value="2">{{ t('المعرض') }}</option>
+                <select name="items[${idx}][warehouse]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
+                    ${whOptions}
                 </select>
             </td>
             <td class="py-1.5 px-2">
-                <select name="items[${count}][unit]" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
-                    <option value="${@json(t('قطعة'))}">{{ t('قطعة') }}</option>
-                    <option value="${@json(t('صندوق'))}">{{ t('صندوق') }}</option>
-                    <option value="${@json(t('كيلو'))}">{{ t('كيلو') }}</option>
-                    <option value="${@json(t('متر'))}">{{ t('متر') }}</option>
+                <select name="items[${idx}][unit]" id="unit_${idx}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px]">
+                    <option value="قطعة">${escEditorHtml(@json(t('قطعة')))}</option>
+                    <option value="صندوق">${escEditorHtml(@json(t('صندوق')))}</option>
+                    <option value="كيلو">${escEditorHtml(@json(t('كيلو')))}</option>
+                    <option value="متر">${escEditorHtml(@json(t('متر')))}</option>
                 </select>
             </td>
             <td class="py-1.5 px-2">
-                <input type="number" step="1" name="items[${count}][qty]" id="qty_${count}" value="1" min="1" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-center font-mono font-bold">
+                <input type="number" step="0.001" name="items[${idx}][qty]" id="qty_${idx}" value="1" min="0.001" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-center font-mono font-bold">
             </td>
             <td class="py-1.5 px-2">
-                <input type="date" name="items[${count}][expiry_date]" value="" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
+                <input type="date" name="items[${idx}][expiry_date]" value="" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
             </td>
             <td class="py-1.5 px-2">
-                <input type="text" name="items[${count}][batch_no]" placeholder="B-101" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
+                <input type="text" name="items[${idx}][batch_no]" placeholder="B-101" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
             </td>
             <td class="py-1.5 px-2">
-                <input type="number" step="0.001" name="items[${count}][price]" id="price_${count}" value="0.000" min="0" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono font-bold">
+                <input type="number" step="0.001" name="items[${idx}][price]" id="price_${idx}" value="0.000" min="0" oninput="calculateTotals()" required class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono font-bold">
             </td>
             <td class="py-1.5 px-2">
-                <input type="number" step="0.5" id="disc_${count}" value="0.0" min="0" max="100" oninput="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono">
+                <input type="number" step="0.01" name="items[${idx}][discount_pct]" id="disc_${idx}" value="0.0" min="0" max="100" oninput="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono">
             </td>
             <td class="py-1.5 px-2">
-                <select name="items[${count}][tax_rate]" onchange="calculateTotals()" class="w-full bg-white border border-gray-300 rounded px-1 py-1 text-[11px] font-mono">
-                    <option value="">${@json(t('افتراضي'))}</option>
-                    <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0">{{ t('0% (معفى/صفري)') }}</option>
+                <select name="items[${idx}][tax_rate]" id="tax_${idx}" onchange="calculateTotals()" class="w-full min-w-[105px] bg-white border border-gray-300 rounded px-1.5 py-1 text-[11px] font-mono">
+                    <option value="" ${defaultTaxVal === '' ? 'selected' : ''}>${escEditorHtml(@json(t('افتراضي')))} (${escEditorHtml(@json($fmtEditorTax))}%)</option>
+                    <option value="16">16%</option><option value="8">8%</option><option value="4">4%</option><option value="0" ${defaultTaxVal === '0' ? 'selected' : ''}>${escEditorHtml(@json(t('0% (معفى/صفري)')))}</option>
                 </select>
             </td>
-            <td class="py-1.5 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_${count}">
+            <td class="py-1.5 px-3 text-end font-mono font-black text-[#1F2E4A] bg-[#1F2E4A]/5" id="total_${idx}">
                 0.000
             </td>
-            <td class="py-1.5 px-2 text-center">
-                <button type="button" onclick="removeRow(${count})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
+            <td class="py-1.5 px-2 text-center no-print">
+                <button type="button" onclick="removeRow(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
             </td>
         `;
         tbody.appendChild(newRow);
-        document.getElementById('itemsCount').innerText = tbody.querySelectorAll('tr').length;
+        renumberInvoiceRows();
+        return idx;
+    }
+
+    function renumberInvoiceRows() {
+        const rows = document.querySelectorAll('#invoiceRows tr');
+        rows.forEach((tr, i) => {
+            const seq = tr.querySelector('.row-seq');
+            if (seq) seq.textContent = String(i + 1);
+        });
+        document.getElementById('itemsCount').innerText = rows.length;
     }
 
     function removeRow(idx) {
         const rows = document.querySelectorAll('#invoiceRows tr');
         if (rows.length > 1) {
-            document.getElementById('row_' + idx).remove();
+            const row = document.getElementById('row_' + idx);
+            if (row) row.remove();
+            renumberInvoiceRows();
             calculateTotals();
-            document.getElementById('itemsCount').innerText = document.querySelectorAll('#invoiceRows tr').length;
         } else {
             alert(@json(t('يجب الإبقاء على سطر مادة واحد على الأقل في الفاتورة.')));
         }
@@ -781,8 +932,9 @@
         } else if (method === 'bank_transfer') {
             badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-blue-700 font-bold">${@json(t('تحويل بنكي'))}</span>`;
         } else if (method === 'cheque') {
+            // QA-074: Escape user-supplied cheque number to prevent DOM XSS
             const chq = document.getElementById('chequeNoInput')?.value || @json(t('شيك بنكي'));
-            badge.innerHTML = `${@json(t('الحالة:'))} <span class="text-blue-700 font-bold">${@json(t('مسددة بشيك'))} (${chq})</span>`;
+            badge.innerHTML = `${escEditorHtml(@json(t('الحالة:')))} <span class="text-blue-700 font-bold">${escEditorHtml(@json(t('مسددة بشيك')))} (${escEditorHtml(chq)})</span>`;
         }
     }
 
@@ -809,6 +961,22 @@
         document.getElementById('hiddenSettlementType').value = currentSettlementTab;
         const sel = document.getElementById('paymentMethodSelect');
         if (sel) sel.value = currentSettlementTab;
+
+        // QA-089: Serialize settlement modal details into #hiddenSettlementData so backend persists due_date & cheque rows
+        const payload = {
+            type: currentSettlementTab,
+            due_date: document.getElementById('creditDueDate')?.value || null,
+            cash_received: parseFloat(document.getElementById('cashReceivedInput')?.value || '0') || 0,
+            cheque: currentSettlementTab === 'cheque' ? {
+                cheque_no: (document.getElementById('chequeNoInput')?.value || '').trim(),
+                bank_name: (document.getElementById('chequeBankInput')?.value || '').trim(),
+                due_date: document.getElementById('chequeDueDateInput')?.value || null,
+                amount: parseFloat(document.getElementById('chequeAmountInput')?.value || '0') || 0,
+            } : null,
+        };
+        const hiddenData = document.getElementById('hiddenSettlementData');
+        if (hiddenData) hiddenData.value = JSON.stringify(payload);
+
         updateSettlementBadge(currentSettlementTab);
         closeSettlementModal();
     }
@@ -856,8 +1024,9 @@
         const tbody = document.getElementById('invoiceRows');
         if (tbody && Array.isArray(inv.items) && inv.items.length) {
             tbody.innerHTML = '';
-            inv.items.forEach((it, idx) => {
-                addNewRow();
+            rowIndex = 0;
+            inv.items.forEach((it) => {
+                const idx = addNewRow();
                 const rCode = document.getElementById('code_' + idx);
                 const rName = document.getElementById('name_' + idx);
                 const rQty = document.getElementById('qty_' + idx);
@@ -867,7 +1036,9 @@
                 if (rName) rName.value = it.name || it.item_name || '';
                 if (rQty) rQty.value = it.qty || it.quantity || 1;
                 if (rPrice) rPrice.value = Number(it.price || it.unit_price || 0).toFixed(3);
-                if (rDisc) rDisc.value = Number(it.discount || 0).toFixed(3);
+                const gross = (parseFloat(it.qty || it.quantity || 1) || 0) * (parseFloat(it.price || it.unit_price || 0) || 0);
+                const discPct = gross > 0 && Number(it.discount || 0) > 0 ? ((Number(it.discount) / gross) * 100) : 0;
+                if (rDisc) rDisc.value = discPct.toFixed(2);
             });
             calculateTotals();
         }

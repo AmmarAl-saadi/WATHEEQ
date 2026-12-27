@@ -9,14 +9,6 @@
         @csrf
         <input type="hidden" name="type" value="{{ old('type', $type) }}">
 
-        @if($errors->any())
-            <div class="mb-3 p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-bold space-y-1 no-print">
-                @foreach($errors->all() as $err)
-                    <div>{{ $err }}</div>
-                @endforeach
-            </div>
-        @endif
-
         <!-- Top Tool Command Ribbon -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -64,7 +56,7 @@
 
                     <div class="md:col-span-3">
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرقم الضريبي / الوطني:') }}</label>
-                        <input type="text" name="tax_id" placeholder="{{ t('مثال: 1004829103') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
+                        <input type="text" name="tax_id" value="{{ old('tax_id') }}" placeholder="{{ t('مثال: 1004829103') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
                     </div>
                 </div>
             </div>
@@ -98,17 +90,17 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('سقف حد الدين الائتماني (Credit Limit):') }}</label>
-                        <input type="number" step="100" name="credit_limit" value="5000.00" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-rose-700">
+                        <input type="number" step="0.001" min="0" name="credit_limit" value="{{ old('credit_limit', '5000.000') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-rose-700">
                     </div>
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرصيد الافتتاحي القائم:') }}</label>
-                        <input type="number" step="0.001" name="balance" value="0.00" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-gray-800">
+                        <input type="number" step="0.001" name="balance" value="{{ old('balance', '0.000') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono font-bold text-gray-800">
                     </div>
 
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('فترة السماح بالسداد (بالأيام):') }}</label>
-                        <input type="number" value="30" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
+                        <input type="number" min="0" step="1" name="payment_terms_days" value="{{ old('payment_terms_days', '30') }}" class="w-full bg-white border border-gray-300 rounded px-2.5 py-1.5 font-mono">
                     </div>
                 </div>
             </div>

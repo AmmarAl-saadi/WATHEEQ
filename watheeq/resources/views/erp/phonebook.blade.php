@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', 'دليل الهاتف وسجل العناوين | وثيق ERP')
 

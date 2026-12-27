@@ -1,13 +1,45 @@
 @extends('layouts.app')
 
-@section('title', ($type === 'receipt' ? 'سند قبض مالي' : 'سند دفع وصرف') . ' | وثيق ERP')
+@section('title', ($type === 'receipt' ? t('سند قبض مالي') : t('سند دفع وصرف')) . ' | وثيق ERP')
 
 @section('content')
-<div class="space-y-3 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+@php
+    $vCurrency = $tenant->currency ?? 'JOD';
+@endphp
+<style>
+@media print {
+    #watheeqVoucherForm input,
+    #watheeqVoucherForm select,
+    #watheeqVoucherForm textarea {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 1px 2px !important;
+    }
+}
+</style>
+<div class="space-y-3 font-sans text-xs min-w-0 max-w-full" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+
+    <!-- Print Letterhead (QA-031) -->
+    <div class="hidden print:block border-b-2 border-[#1F2E4A] pb-3 mb-3">
+        <div class="flex justify-between items-start">
+            <div>
+                <div class="text-base font-black text-[#1F2E4A]">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                <div class="text-[11px] text-gray-600">{{ t('الرقم الضريبي:') }} <span dir="ltr" class="inline-block font-mono">{{ $tenant->tax_number ?? '—' }}</span></div>
+            </div>
+            <div class="text-end">
+                <div class="text-sm font-black text-[#1F2E4A]">{{ $type === 'receipt' ? t('سند قبض مالي (وارد)') : t('سند دفع وصرف (صادر)') }}</div>
+                <div class="text-[11px] text-gray-500 font-mono" dir="ltr">{{ date('Y-m-d H:i') }}</div>
+            </div>
+        </div>
+    </div>
 
     <form method="POST" action="{{ route('erp.vouchers.store') }}" id="watheeqVoucherForm">
         @csrf
         <input type="hidden" name="type" value="{{ $type }}">
+        <input type="hidden" name="contact_id" id="voucherContactIdInput" value="{{ old('contact_id', '') }}">
 
         <!-- Top Tool Command Ribbon (مطابق لحساباتي Frame 2_1i) -->
         <div class="bg-white p-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
@@ -54,62 +86,62 @@
         </div>
 
         <!-- Master Document Header Meta Box -->
-        <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2.5">
+        <div class="bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2.5 min-w-0">
             <!-- Row 1: رقم السند، التاريخ، الحساب/العميل -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('رقم السند:') }}</span>
-                    <input type="text" name="voucher_no" value="VCH-{{ date('Ymd') }}-{{ sprintf('%03d', $nextVoucherNo) }}" readonly class="flex-1 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-24 shrink-0 font-bold text-gray-600 text-end">{{ t('رقم السند:') }}</span>
+                    <input type="text" name="voucher_no" value="{{ old('voucher_no', $nextVoucherNoPreview ?? (($type === 'payment' ? 'PV-' : 'RV-') . date('Y') . '-' . sprintf('%06d', $nextVoucherNo))) }}" readonly class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2.5 py-1 font-mono font-bold text-gray-800">
                 </div>
 
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-16 font-bold text-gray-600 text-left">{{ t('تاريخه:') }}</span>
-                    <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-16 shrink-0 font-bold text-gray-600 text-end">{{ t('تاريخه:') }}</span>
+                    <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono text-gray-800">
                 </div>
 
-                <div class="md:col-span-6 flex items-center gap-1.5 min-w-0">
+                <div class="md:col-span-6 flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
                     <span class="w-20 shrink-0 font-bold text-gray-600">{{ $type === 'receipt' ? t('وصلنا من:') : t('ادفعوا إلى:') }}</span>
                     <select name="contact_name" id="voucherContactSelect" onchange="updateContactBalance()" required class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold text-gray-800">
                         @foreach($contacts as $c)
-                            <option value="{{ $c->name }}" data-id="{{ $c->id }}" data-balance="{{ $c->balance }}">{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $tenant->currency ?? 'JOD' }})</option>
+                            <option value="{{ $c->name }}" data-id="{{ $c->id }}" data-balance="{{ $c->balance }}" @selected(old('contact_name') === $c->name)>{{ $c->name }} {{ t('(رصيد:') }} {{ number_format($c->balance, 3) }} {{ $vCurrency }})</option>
                         @endforeach
                     </select>
-                    <button type="button" onclick="openVoucherQuickContact()" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0">+</button>
-                    <button type="button" onclick="openVoucherContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0"></button>
+                    <button type="button" onclick="openVoucherQuickContact()" title="{{ t('إضافة طرف جديد بسرعة') }}" class="px-2 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-black text-xs shrink-0 no-print">+</button>
+                    <button type="button" onclick="openVoucherContactStatement()" title="{{ t('كشف حساب العميل') }}" class="px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded font-bold text-xs shrink-0 no-print"><i class="bi bi-file-earmark-text"></i></button>
                     <input type="text" id="voucherContactBalance" placeholder="{{ t('الرصيد...') }}" readonly class="w-28 shrink-0 bg-gray-100 border border-gray-300 rounded px-2 py-1 font-mono text-[11px] text-gray-700 font-bold text-center">
                 </div>
             </div>
 
             <!-- Row 2: دفتر السندات، العملة، سعر الصرف، مركز التكلفة -->
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <div class="md:col-span-3 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('دفتر السندات:') }}</span>
-                    <select class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
-                        <option>{{ t('الدفتر المعتمد الرئيسي') }}</option>
-                        <option>{{ t('دفتر مقبوضات الشيكات') }}</option>
+                <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+                    <span class="w-24 shrink-0 font-bold text-gray-600 text-end">{{ t('دفتر السندات:') }}</span>
+                    <select name="voucher_book" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                        <option value="main">{{ t('الدفتر المعتمد الرئيسي') }}</option>
+                        <option value="cheques">{{ t('دفتر مقبوضات الشيكات') }}</option>
                     </select>
                 </div>
 
-                <div class="md:col-span-2 flex items-center gap-1.5">
-                    <span class="font-bold text-gray-600">{{ t('العملة:') }}</span>
-                    <select name="currency" id="voucherCurrencySelect" onchange="updateVoucherExchangeRate()" class="flex-1 bg-white border border-gray-300 rounded px-1.5 py-1 font-bold font-mono">
-                        <option value="JOD" data-rate="1.000">JOD</option>
-                        <option value="USD" data-rate="0.709">USD</option>
-                        <option value="EUR" data-rate="0.770">EUR</option>
+                <div class="md:col-span-2 flex items-center gap-1.5 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('العملة:') }}</span>
+                    <select name="currency" id="voucherCurrencySelect" onchange="updateVoucherExchangeRate()" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-1.5 py-1 font-bold font-mono">
+                        <option value="JOD" data-rate="1.0000" @selected(old('currency', $vCurrency) === 'JOD')>JOD</option>
+                        <option value="USD" data-rate="0.7090" @selected(old('currency') === 'USD')>USD</option>
+                        <option value="EUR" data-rate="0.7700" @selected(old('currency') === 'EUR')>EUR</option>
                     </select>
                 </div>
 
-                <div class="md:col-span-2 flex items-center gap-1.5">
-                    <span class="font-bold text-gray-600">{{ t('سعر الصرف:') }}</span>
-                    <input type="number" step="0.0001" id="voucherRateInput" value="1.0000" class="w-24 bg-white border border-gray-300 rounded px-1.5 py-1 font-mono font-bold text-center">
+                <div class="md:col-span-2 flex items-center gap-1.5 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('سعر الصرف:') }}</span>
+                    <input type="number" step="0.0001" min="0.0001" name="exchange_rate" id="voucherRateInput" value="{{ old('exchange_rate', '1.0000') }}" oninput="calculateVoucherTotal()" class="flex-1 min-w-0 w-20 bg-white border border-gray-300 rounded px-1.5 py-1 font-mono font-bold text-center">
                 </div>
 
-                <div class="md:col-span-5 flex items-center gap-2">
-                    <span class="w-24 font-bold text-gray-600 text-left">{{ t('مركز التكلفة:') }}</span>
-                    <select name="cost_center_id" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1">
+                <div class="md:col-span-5 flex items-center gap-2 min-w-0">
+                    <span class="w-24 shrink-0 font-bold text-gray-600 text-end">{{ t('مركز التكلفة:') }}</span>
+                    <select name="cost_center_id" class="flex-1 min-w-0 w-full bg-white border border-gray-300 rounded px-2 py-1">
                         <option value="">{{ t('بدون مركز تكلفة محدد') }}</option>
                         @foreach($costCenters as $cc)
-                            <option value="{{ $cc->id }}">{{ $cc->name }} ({{ $cc->code }})</option>
+                            <option value="{{ $cc->id }}" @selected((string) old('cost_center_id') === (string) $cc->id)>{{ $cc->name }} ({{ $cc->code }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -120,46 +152,47 @@
         <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm space-y-2">
             <div class="flex items-center justify-between border-b pb-2">
                 <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                    <span></span> {{ t('الدفع / القبض النقدي:') }}
+                    <i class="bi bi-cash-coin"></i> {{ t('الدفع / القبض النقدي:') }}
                 </span>
                 <span class="text-[11px] text-gray-500">{{ t('حساب الصندوق المباشر') }}</span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-                <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="font-bold text-gray-600">{{ t('المبلغ المقبوض/المدفوع كاش:') }}</span>
-                    <input type="number" step="0.001" name="amount" id="cashAmountInput" value="0.000" oninput="calculateVoucherTotal()" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-left text-sm text-[#1F2E4A]">
+                <div class="md:col-span-4 flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('المبلغ المقبوض/المدفوع كاش:') }}</span>
+                    <input type="number" step="0.001" min="0" name="amount" id="cashAmountInput" value="{{ old('amount', '0.000') }}" oninput="calculateVoucherTotal()" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-mono font-bold text-end text-sm text-[#1F2E4A]">
                 </div>
-                <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="font-bold text-gray-600">{{ t('الصندوق المعني:') }}</span>
-                    <select name="payment_type" class="flex-1 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
-                        <option value="cash">{{ t('الصندوق الرئيسي - عمان') }}</option>
-                        <option value="bank_transfer">{{ t('حساب البنك الجاري') }}</option>
+                <div class="md:col-span-4 flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('الصندوق المعني:') }}</span>
+                    <select name="payment_type" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1 font-bold">
+                        <option value="cash" @selected(old('payment_type', 'cash') === 'cash')>{{ t('الصندوق الرئيسي') }}</option>
+                        <option value="bank_transfer" @selected(old('payment_type') === 'bank_transfer')>{{ t('حساب البنك الجاري') }}</option>
                     </select>
                 </div>
-                <div class="md:col-span-4 flex items-center gap-2">
-                    <span class="font-bold text-gray-600">{{ t('المعادل بالعملة الرئيسية:') }}</span>
-                    <input type="text" id="cashBaseAmount" value="0.000 JOD" readonly class="w-32 bg-gray-100 border rounded px-2 py-1 font-mono font-bold text-center">
+                <div class="md:col-span-4 flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 font-bold text-gray-600">{{ t('المعادل بالعملة الرئيسية:') }}</span>
+                    <input type="text" id="cashBaseAmount" value="0.000 {{ $vCurrency }}" readonly class="flex-1 min-w-0 bg-gray-100 border rounded px-2 py-1 font-mono font-bold text-center">
                 </div>
             </div>
         </div>
 
         <!-- Section 2: الدفع والقبض بالشيكات (Hesabate Cheque Multi-grid) -->
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden space-y-2 p-3">
-            <div class="flex items-center justify-between border-b pb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                 <span class="font-black text-xs text-[#1F2E4A] flex items-center gap-1.5">
-                    <span></span> {{ t('الدفع / القبض بالشيكات (جدول الشيكات المتعددة):') }}
+                    <i class="bi bi-bank"></i> {{ t('الدفع / القبض بالشيكات (جدول الشيكات المتعددة):') }}
                 </span>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 no-print">
                     <button type="button" onclick="openInstallmentsModal()" class="px-2.5 py-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded font-bold text-[11px] transition">
                         {{ t('الأقساط') }}
                     </button>
+                    <button type="button" onclick="showChequeMaturitySummary()" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded font-bold text-[11px] transition">
                         {{ t('معدل تحصيل الشيكات') }}
                     </button>
                 </div>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-right text-xs" id="chequesTable">
+                <table class="w-full text-start text-xs" id="chequesTable">
                     <thead class="bg-[#1F2E4A] text-white font-bold text-[11px]">
                         <tr>
                             <th class="py-2 px-2 text-center w-8">#</th>
@@ -168,39 +201,40 @@
                             <th class="py-2 px-2 w-28">{{ t('رقم الحساب') }}</th>
                             <th class="py-2 px-2 w-28 font-mono text-center">{{ t('تاريخ الاستحقاق') }}</th>
                             <th class="py-2 px-2 w-20 font-mono text-center">{{ t('العملة') }}</th>
-                            <th class="py-2 px-2 w-24 font-mono text-left">{{ t('قيمة الشيك') }}</th>
+                            <th class="py-2 px-2 w-24 font-mono text-end">{{ t('قيمة الشيك') }}</th>
                             <th class="py-2 px-3 min-w-[150px]">{{ t('البيان / ملاحظة الشيك') }}</th>
-                            <th class="py-2 px-2 text-center w-10">{{ t('حذف') }}</th>
+                            <th class="py-2 px-2 text-center w-10 no-print">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 font-medium" id="chequeRows">
                         <tr class="hover:bg-gray-50/80 transition" id="chq_row_0">
-                            <td class="py-1.5 px-2 text-center font-mono text-gray-400">1</td>
+                            <td class="py-1.5 px-2 text-center font-mono text-gray-400 chq-seq">1</td>
                             <td class="py-1.5 px-2">
-                                <input type="text" name="cheques[0][no]" placeholder="{{ t('رقم الشيك') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
+                                <input type="text" name="cheques[0][no]" value="{{ old('cheques.0.no') }}" placeholder="{{ t('رقم الشيك') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="text" name="cheques[0][bank]" placeholder="{{ t('البنك العربي / بنك الإسكان') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                                <input type="text" name="cheques[0][bank]" value="{{ old('cheques.0.bank') }}" placeholder="{{ t('البنك العربي / بنك الإسكان') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="text" name="cheques[0][account]" placeholder="{{ t('رقم حساب الساحب') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
+                                <input type="text" name="cheques[0][account]" value="{{ old('cheques.0.account') }}" placeholder="{{ t('رقم حساب الساحب') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="date" name="cheques[0][due_date]" value="{{ date('Y-m-d', strtotime('+30 days')) }}" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
+                                <input type="date" name="cheques[0][due_date]" value="{{ old('cheques.0.due_date', date('Y-m-d', strtotime('+30 days'))) }}" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
                             </td>
                             <td class="py-1.5 px-2">
-                                <select name="cheques[0][currency]" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[11px]">
-                                    <option value="JOD">JOD</option>
-                                    <option value="USD">USD</option>
+                                <select name="cheques[0][currency]" onchange="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[11px]">
+                                    <option value="JOD" data-rate="1.0000" @selected(old('cheques.0.currency', $vCurrency) === 'JOD')>JOD</option>
+                                    <option value="USD" data-rate="0.7090" @selected(old('cheques.0.currency') === 'USD')>USD</option>
+                                    <option value="EUR" data-rate="0.7700" @selected(old('cheques.0.currency') === 'EUR')>EUR</option>
                                 </select>
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="number" step="0.001" name="cheques[0][amount]" value="0.000" oninput="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono font-bold">
+                                <input type="number" step="0.001" min="0" name="cheques[0][amount]" value="{{ old('cheques.0.amount', '0.000') }}" oninput="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono font-bold">
                             </td>
                             <td class="py-1.5 px-2">
-                                <input type="text" name="cheques[0][statement]" placeholder="{{ t('بيان الشيك...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-[11px]">
+                                <input type="text" name="cheques[0][statement]" value="{{ old('cheques.0.statement') }}" placeholder="{{ t('بيان الشيك...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-[11px]">
                             </td>
-                            <td class="py-1.5 px-2 text-center">
+                            <td class="py-1.5 px-2 text-center no-print">
                                 <button type="button" onclick="removeChequeRow(0)" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
                             </td>
                         </tr>
@@ -212,7 +246,7 @@
                 <button type="button" onclick="addNewChequeRow()" class="px-3 py-1 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-xs font-bold transition">
                     {{ t('+ إضافة شيك جديد') }}
                 </button>
-                <span class="text-xs text-gray-500 font-mono">{{ t('مجموع مبالغ الشيكات:') }} <span id="dispChequesTotal" class="font-bold text-[#1F2E4A]">0.000 JOD</span></span>
+                <span class="text-xs text-gray-500 font-mono">{{ t('مجموع مبالغ الشيكات:') }} <span id="dispChequesTotal" class="font-bold text-[#1F2E4A]">0.000 {{ $vCurrency }}</span></span>
             </div>
         </div>
 
@@ -220,23 +254,23 @@
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                 <div class="md:col-span-6 space-y-1">
-                    <label class="block font-bold text-gray-700">{{ t('البيان العام للسند:') }}</label>
-                    <textarea name="statement" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs"></textarea>
+                    <label class="block font-bold text-gray-700">{{ t('البيان العام للسند:') }} <span class="text-rose-600">*</span></label>
+                    <textarea name="statement" rows="2" required placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full bg-gray-50 border border-gray-300 rounded-lg p-2 text-xs">{{ old('statement') }}</textarea>
                 </div>
 
                 <div class="md:col-span-6 bg-[#F8F9FA] p-3.5 rounded-xl border border-gray-200 space-y-2">
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('مجموع المقبوض نقداً (Cash):') }}</span>
-                        <span class="font-mono font-bold text-emerald-700" id="dispSummaryCash">0.000 JOD</span>
+                        <span class="font-mono font-bold text-emerald-700" id="dispSummaryCash">0.000 {{ $vCurrency }}</span>
                     </div>
                     <div class="flex justify-between items-center text-xs">
                         <span class="font-bold text-gray-600">{{ t('مجموع الشيكات المرفقة (Cheques):') }}</span>
-                        <span class="font-mono font-bold text-blue-700" id="dispSummaryCheques">0.000 JOD</span>
+                        <span class="font-mono font-bold text-blue-700" id="dispSummaryCheques">0.000 {{ $vCurrency }}</span>
                     </div>
                     <div class="border-t border-gray-300 pt-1.5 flex justify-between items-center text-sm">
                         <span class="font-black text-gray-900">{{ t('المجموع الكلي للسند:') }}</span>
                         <span class="font-mono font-black text-lg text-[#1F2E4A] bg-[#1F2E4A]/10 px-3 py-0.5 rounded-lg" id="dispVoucherGrandTotal">
-                            0.000 JOD
+                            0.000 {{ $vCurrency }}
                         </span>
                     </div>
                 </div>
@@ -249,6 +283,7 @@
 
 <script>
     let chqIndex = 1;
+    const VOUCHER_BASE_CURR = @json($vCurrency);
 
     document.addEventListener('DOMContentLoaded', function () {
         updateContactBalance();
@@ -259,13 +294,18 @@
         const select = document.getElementById('voucherContactSelect');
         const selected = select.options[select.selectedIndex];
         const balance = selected ? selected.getAttribute('data-balance') : 0;
-        document.getElementById('voucherContactBalance').value = Number(balance).toLocaleString('en-US', {minimumFractionDigits: 3, maximumFractionDigits: 3}) + ' JOD';
+        const cid = selected ? (selected.getAttribute('data-id') || '') : '';
+        const cidEl = document.getElementById('voucherContactIdInput');
+        if (cidEl) cidEl.value = cid;
+        document.getElementById('voucherContactBalance').value = Number(balance).toLocaleString('en-US', {minimumFractionDigits: 3, maximumFractionDigits: 3}) + ' ' + VOUCHER_BASE_CURR;
     }
 
     function updateVoucherExchangeRate() {
         const sel = document.getElementById('voucherCurrencySelect');
-        const rate = sel.options[sel.selectedIndex].getAttribute('data-rate');
-        document.getElementById('voucherRateInput').value = rate || 1.0000;
+        const opt = sel.options[sel.selectedIndex];
+        const curr = sel.value || VOUCHER_BASE_CURR;
+        const rate = curr === VOUCHER_BASE_CURR ? 1.0 : parseFloat(opt?.getAttribute('data-rate') || '1.0');
+        document.getElementById('voucherRateInput').value = rate.toFixed(4);
         calculateVoucherTotal();
     }
 
@@ -273,71 +313,109 @@
         const cash = parseFloat(document.getElementById('cashAmountInput').value) || 0;
         const rate = parseFloat(document.getElementById('voucherRateInput').value) || 1;
         const cashBase = cash * rate;
-        document.getElementById('cashBaseAmount').value = cashBase.toFixed(3) + ' JOD';
+        document.getElementById('cashBaseAmount').value = cashBase.toFixed(3) + ' ' + VOUCHER_BASE_CURR;
 
-        let chequesTotal = 0;
+        let chequesTotalBase = 0;
         const rows = document.querySelectorAll('#chequeRows tr');
         rows.forEach(function (row) {
             const amountInput = row.querySelector('input[name*="[amount]"]');
-            if (amountInput) {
-                chequesTotal += parseFloat(amountInput.value) || 0;
+            const currSel = row.querySelector('select[name*="[currency]"]');
+            const amt = amountInput ? (parseFloat(amountInput.value) || 0) : 0;
+            let chqRate = 1.0;
+            if (currSel && currSel.value !== VOUCHER_BASE_CURR) {
+                const cOpt = currSel.options[currSel.selectedIndex];
+                chqRate = parseFloat(cOpt?.getAttribute('data-rate') || String(rate)) || rate;
             }
+            chequesTotalBase += amt * chqRate;
         });
 
-        const grand = cash + chequesTotal;
-        document.getElementById('dispChequesTotal').innerText = chequesTotal.toFixed(3) + ' JOD';
-        document.getElementById('dispSummaryCash').innerText = cash.toFixed(3) + ' JOD';
-        document.getElementById('dispSummaryCheques').innerText = chequesTotal.toFixed(3) + ' JOD';
-        document.getElementById('dispVoucherGrandTotal').innerText = grand.toFixed(3) + ' JOD';
+        const grand = cashBase + chequesTotalBase;
+        document.getElementById('dispChequesTotal').innerText = chequesTotalBase.toFixed(3) + ' ' + VOUCHER_BASE_CURR;
+        document.getElementById('dispSummaryCash').innerText = cashBase.toFixed(3) + ' ' + VOUCHER_BASE_CURR;
+        document.getElementById('dispSummaryCheques').innerText = chequesTotalBase.toFixed(3) + ' ' + VOUCHER_BASE_CURR;
+        document.getElementById('dispVoucherGrandTotal').innerText = grand.toFixed(3) + ' ' + VOUCHER_BASE_CURR;
     }
 
     function addNewChequeRow() {
         const tbody = document.getElementById('chequeRows');
-        const count = tbody.querySelectorAll('tr').length;
+        const idx = chqIndex++;
+        const seqNum = tbody.querySelectorAll('tr').length + 1;
         const newRow = document.createElement('tr');
         newRow.className = "hover:bg-gray-50/80 transition";
-        newRow.id = "chq_row_" + count;
+        newRow.id = "chq_row_" + idx;
         newRow.innerHTML = `
-            <td class="py-1.5 px-2 text-center font-mono text-gray-400">${count + 1}</td>
+            <td class="py-1.5 px-2 text-center font-mono text-gray-400 chq-seq">${seqNum}</td>
             <td class="py-1.5 px-2">
-                <input type="text" name="cheques[${count}][no]" placeholder="{{ t('رقم الشيك') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
+                <input type="text" name="cheques[${idx}][no]" placeholder="{{ t('رقم الشيك') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
             </td>
             <td class="py-1.5 px-2">
-                <input type="text" name="cheques[${count}][bank]" placeholder="{{ t('اسم البنك') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
+                <input type="text" name="cheques[${idx}][bank]" placeholder="{{ t('اسم البنك') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1">
             </td>
             <td class="py-1.5 px-2">
-                <input type="text" name="cheques[${count}][account]" placeholder="{{ t('رقم الحساب') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
+                <input type="text" name="cheques[${idx}][account]" placeholder="{{ t('رقم الحساب') }}" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 font-mono text-[11px]">
             </td>
             <td class="py-1.5 px-2">
-                <input type="date" name="cheques[${count}][due_date]" value="{{ date('Y-m-d') }}" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
+                <input type="date" name="cheques[${idx}][due_date]" value="{{ date('Y-m-d') }}" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[10px]">
             </td>
             <td class="py-1.5 px-2">
-                <select name="cheques[${count}][currency]" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[11px]">
-                    <option value="JOD">JOD</option>
-                    <option value="USD">USD</option>
+                <select name="cheques[${idx}][currency]" onchange="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1 py-1 font-mono text-[11px]">
+                    <option value="JOD" data-rate="1.0000">JOD</option>
+                    <option value="USD" data-rate="0.7090">USD</option>
+                    <option value="EUR" data-rate="0.7700">EUR</option>
                 </select>
             </td>
             <td class="py-1.5 px-2">
-                <input type="number" step="0.001" name="cheques[${count}][amount]" value="0.000" oninput="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-left font-mono font-bold">
+                <input type="number" step="0.001" min="0" name="cheques[${idx}][amount]" value="0.000" oninput="calculateVoucherTotal()" class="w-full bg-white border border-gray-300 rounded px-1.5 py-1 text-end font-mono font-bold">
             </td>
             <td class="py-1.5 px-2">
-                <input type="text" name="cheques[${count}][statement]" placeholder="{{ t('بيان الشيك...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-[11px]">
+                <input type="text" name="cheques[${idx}][statement]" placeholder="{{ t('بيان الشيك...') }}" class="w-full bg-white border border-gray-300 rounded px-2 py-1 text-[11px]">
             </td>
-            <td class="py-1.5 px-2 text-center">
-                <button type="button" onclick="removeChequeRow(${count})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
+            <td class="py-1.5 px-2 text-center no-print">
+                <button type="button" onclick="removeChequeRow(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-0.5 rounded text-sm">×</button>
             </td>
         `;
         tbody.appendChild(newRow);
+        return idx;
+    }
+
+    function renumberChequeRows() {
+        document.querySelectorAll('#chequeRows tr').forEach((tr, i) => {
+            const seq = tr.querySelector('.chq-seq');
+            if (seq) seq.textContent = String(i + 1);
+        });
     }
 
     function removeChequeRow(idx) {
         const rows = document.querySelectorAll('#chequeRows tr');
         if (rows.length > 1) {
-            document.getElementById('chq_row_' + idx).remove();
+            const el = document.getElementById('chq_row_' + idx);
+            if (el) el.remove();
+            renumberChequeRows();
             calculateVoucherTotal();
         } else {
             alert(@json(t('يمكنك تصفير مبلغ الشيك إذا كان السند نقدي بالكامل.')));
         }
+    }
+
+    function showChequeMaturitySummary() {
+        const today = new Date();
+        let weightedDays = 0;
+        let totalAmt = 0;
+        document.querySelectorAll('#chequeRows tr').forEach(tr => {
+            const amt = parseFloat(tr.querySelector('input[name*="[amount]"]')?.value || '0') || 0;
+            const due = tr.querySelector('input[type="date"]')?.value;
+            if (amt > 0 && due) {
+                const diffDays = Math.max(0, Math.round((new Date(due) - today) / 86400000));
+                weightedDays += amt * diffDays;
+                totalAmt += amt;
+            }
+        });
+        if (totalAmt <= 0) {
+            alert(@json(t('أدخل قيمة شيك واحد على الأقل لحساب متوسط أيام الاستحقاق.')));
+            return;
+        }
+        const avg = Math.round(weightedDays / totalAmt);
+        alert(@json(t('متوسط أيام استحقاق الشيكات المرفقة:')) + ' ' + avg + ' ' + @json(t('يوم')));
     }
 
     function openInstallmentsModal() {
@@ -346,11 +424,12 @@
         const tbody = document.getElementById('chequeRows');
         const baseDate = new Date();
         tbody.innerHTML = '';
+        chqIndex = 0;
         for (let i = 0; i < count; i++) {
-            addNewChequeRow();
+            const idx = addNewChequeRow();
             const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + i + 1, baseDate.getDate());
             const iso = d.toISOString().slice(0, 10);
-            const row = document.getElementById('chq_row_' + i);
+            const row = document.getElementById('chq_row_' + idx);
             if (row) {
                 const dateInp = row.querySelector('input[type="date"]');
                 if (dateInp) dateInp.value = iso;

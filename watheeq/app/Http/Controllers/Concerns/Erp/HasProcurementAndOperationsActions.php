@@ -14,15 +14,75 @@ use App\Support\ErrorSanitizer;
 
 trait HasProcurementAndOperationsActions
 {
-    public function cheques()
+    public function cheques(Request $request)
     {
         $tenant = $this->getTenant();
-        $cheques = DB::table("cheques")->where("tenant_id", $this->getTenant()->id)->orderBy("id", "desc")->get();
-        $receivedSum = DB::table("cheques")->where("tenant_id", $this->getTenant()->id)->where("type", "received")->sum("amount");
-        $issuedSum = DB::table("cheques")->where("tenant_id", $this->getTenant()->id)->where("type", "issued")->sum("amount");
-        $underCollectionSum = DB::table("cheques")->where("tenant_id", $this->getTenant()->id)->where("status", "under_collection")->sum("amount");
+        $tenantId = (int) ($tenant->id ?? 1);
 
-        return view("erp.cheques", compact("tenant", "cheques", "receivedSum", "issuedSum", "underCollectionSum"));
+        // QA-090: Wire GET query filters (search, type, status, bank, due_date/due_from/due_to)
+        $search = trim((string) ($request->query('search', $request->query('q', ''))));
+        $type = trim((string) $request->query('type', ''));
+        $status = trim((string) $request->query('status', ''));
+        $bank = trim((string) $request->query('bank', ''));
+        $dueDate = trim((string) $request->query('due_date', ''));
+        $dueFrom = trim((string) $request->query('due_from', ''));
+        $dueTo = trim((string) $request->query('due_to', ''));
+
+        $q = DB::table('cheques')->where('tenant_id', $tenantId);
+        if ($search !== '') {
+            $q->where(function ($w) use ($search) {
+                $w->where('cheque_no', 'like', "%{$search}%")
+                    ->orWhere('bank_name', 'like', "%{$search}%")
+                    ->orWhere('drawer_name', 'like', "%{$search}%")
+                    ->orWhere('beneficiary', 'like', "%{$search}%")
+                    ->orWhere('notes', 'like', "%{$search}%");
+            });
+        }
+        if (in_array($type, ['received', 'issued'], true)) {
+            $q->where('type', $type);
+        }
+        if ($status !== '' && $status !== 'all') {
+            $q->where('status', $status);
+        }
+        if ($bank !== '' && $bank !== 'all') {
+            $q->where('bank_name', $bank);
+        }
+        if ($dueDate !== '') {
+            $q->whereDate('due_date', '<=', $dueDate);
+        }
+        if ($dueFrom !== '') {
+            $q->whereDate('due_date', '>=', $dueFrom);
+        }
+        if ($dueTo !== '') {
+            $q->whereDate('due_date', '<=', $dueTo);
+        }
+
+        $cheques = $q->orderBy('id', 'desc')->get();
+
+        $receivedSum = (float) DB::table('cheques')->where('tenant_id', $tenantId)->where('type', 'received')->sum('amount');
+        $issuedSum = (float) DB::table('cheques')->where('tenant_id', $tenantId)->where('type', 'issued')->sum('amount');
+        $underCollectionSum = (float) DB::table('cheques')->where('tenant_id', $tenantId)->where('status', 'under_collection')->sum('amount');
+        $bouncedTotal = (float) DB::table('cheques')->where('tenant_id', $tenantId)->whereIn('status', ['bounced', 'endorsed'])->sum('amount');
+        $bouncedSum = $bouncedTotal;
+        $banks = DB::table('cheques')->where('tenant_id', $tenantId)->whereNotNull('bank_name')->where('bank_name', '!=', '')->distinct()->orderBy('bank_name')->pluck('bank_name');
+
+        return view('erp.cheques', compact(
+            'tenant',
+            'cheques',
+            'receivedSum',
+            'issuedSum',
+            'underCollectionSum',
+            'bouncedTotal',
+            'bouncedSum',
+            'banks',
+            'search',
+            'type',
+            'status',
+            'bank',
+            'dueDate',
+            'dueFrom',
+            'dueTo'
+        ));
     }
 
 
@@ -185,7 +245,15 @@ trait HasProcurementAndOperationsActions
             'expense' => t('مصروفات'),
         ];
 
-        $callback = function() use ($accounts, $typeLabels) {
+        $sanitizeCsv = static function ($val): string {
+            $s = (string) $val;
+            if ($s !== '' && !preg_match('/^-?\d+(?:\.\d+)?$/', $s) && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'" . $s;
+            }
+            return $s;
+        };
+
+        $callback = function() use ($accounts, $typeLabels, $sanitizeCsv) {
             $file = fopen("php://output", "w");
             // Add UTF-8 BOM for Excel Arabic support
             fputs($file, "\xEF\xBB\xBF");
@@ -193,9 +261,9 @@ trait HasProcurementAndOperationsActions
             foreach ($accounts as $a) {
                 $bal = \App\Services\Accounting\Money::round((float) $a->balance);
                 fputcsv($file, [
-                    $a->code,
-                    $a->name,
-                    $typeLabels[(string) $a->type] ?? (string) $a->type,
+                    $sanitizeCsv($a->code),
+                    $sanitizeCsv($a->name),
+                    $sanitizeCsv($typeLabels[(string) $a->type] ?? (string) $a->type),
                     in_array($a->type, ["asset", "expense"]) ? t("مدين") : t("دائن"),
                     number_format($bal, 3, '.', ''),
                 ]);
@@ -232,10 +300,68 @@ trait HasProcurementAndOperationsActions
         $factor = ($validated["type"] === "increase") ? (1 + $validated["percentage"] / 100) : max(0.0, 1 - $validated["percentage"] / 100);
         $col = $validated["target"];
 
-        DB::table("products")->where("tenant_id", $tenantId)->update([
-            $col => DB::raw("ROUND($col * $factor, 3)"),
-            "updated_at" => now()
-        ]);
+        // QA-053: Whenever cost_price changes on products with quantity > 0, post a balanced
+        // Inventory Revaluation GL journal inside DB::transaction() so Stock-to-GL stays 0.000 drift!
+        try {
+            DB::transaction(function () use ($tenantId, $col, $factor, $validated): void {
+                if ($col === 'cost_price') {
+                    $products = DB::table('products')
+                        ->where('tenant_id', $tenantId)
+                        ->lockForUpdate()
+                        ->get(['id', 'cost_price', 'quantity']);
+
+                    $revalDelta = 0.0;
+                    foreach ($products as $p) {
+                        $oldCost = (float) $p->cost_price;
+                        $newCost = \App\Services\Accounting\Money::round($oldCost * $factor);
+                        $qty = (float) $p->quantity;
+                        if ($qty > 0 && abs($newCost - $oldCost) >= 0.0005) {
+                            $revalDelta = \App\Services\Accounting\Money::round($revalDelta + ($qty * ($newCost - $oldCost)));
+                        }
+                        DB::table('products')
+                            ->where('tenant_id', $tenantId)
+                            ->where('id', $p->id)
+                            ->update(['cost_price' => $newCost, 'updated_at' => now()]);
+                    }
+
+                    if (abs($revalDelta) >= 0.001) {
+                        $absVal = \App\Services\Accounting\Money::round(abs($revalDelta));
+                        $lines = $revalDelta > 0
+                            ? [
+                                ['role' => 'inventory', 'debit' => $absVal, 'description' => t('إعادة تقييم مخزون (+:pct%)', ['pct' => $validated['percentage']])],
+                                ['role' => 'cogs', 'credit' => $absVal, 'description' => t('فروقات إعادة تقييم تكلفة المخزون')],
+                            ]
+                            : [
+                                ['role' => 'cogs', 'debit' => $absVal, 'description' => t('تخفيض تقييم تكلفة المخزون (-:pct%)', ['pct' => $validated['percentage']])],
+                                ['role' => 'inventory', 'credit' => $absVal, 'description' => t('فروقات إعادة تقييم تكلفة المخزون')],
+                            ];
+
+                        app(JournalService::class)->post(
+                            $tenantId,
+                            date('Y-m-d'),
+                            t('قيد إعادة تقييم تكلفة المخزون الجماعي (:type :pct%)', [
+                                'type' => $validated['type'] === 'increase' ? '+' : '-',
+                                'pct' => $validated['percentage'],
+                            ]),
+                            $lines,
+                            [
+                                'source_type' => 'inventory_revaluation',
+                                'posting_key' => 'reval:' . $tenantId . ':' . uniqid('', true),
+                            ]
+                        );
+                    }
+                } else {
+                    DB::table("products")->where("tenant_id", $tenantId)->update([
+                        $col => DB::raw("ROUND($col * $factor, 3)"),
+                        "updated_at" => now()
+                    ]);
+                }
+            });
+        } catch (AccountingException $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        } catch (\Throwable $e) {
+            return back()->withErrors(['error' => ErrorSanitizer::message($e, 'price_lists.update')]);
+        }
 
         return redirect()->route("erp.price_lists")->with("success", t("تم تعديل وتطبيق فئات الأسعار على الأصناف بنجاح!"));
     }
@@ -319,49 +445,170 @@ trait HasProcurementAndOperationsActions
         $accounts = DB::table('accounts')->where('tenant_id', $tenantId)->orderBy('code')->get();
         $costCenters = DB::table('cost_centers')->where('tenant_id', $tenantId)->get();
         $contacts = DB::table('contacts')->where('tenant_id', $tenantId)->get();
-        $nextVoucherNo = DB::table('vouchers')->where('tenant_id', $tenantId)->where('type', 'payment')->count() + 1;
-        $cheques = DB::table('cheques')->where('tenant_id', $tenantId)->where('type', 'payable')->get();
 
-        return view('erp.vouchers.payment_editor', compact('tenant', 'accounts', 'costCenters', 'contacts', 'nextVoucherNo', 'cheques'));
+        // QA-045: Preview exact next sequential PV-YYYY-xxxxxx number from document_sequences
+        $year = (int) date('Y');
+        $seqNext = Schema::hasTable('document_sequences')
+            ? (int) (DB::table('document_sequences')
+                ->where('tenant_id', $tenantId)
+                ->where('doc_type', 'payment')
+                ->where('year', $year)
+                ->value('next_number') ?? 1)
+            : (DB::table('vouchers')->where('tenant_id', $tenantId)->where('type', 'payment')->count() + 1);
+        $nextVoucherNo = $seqNext;
+        $nextVoucherNoPreview = sprintf('PV-%d-%06d', $year, $seqNext);
+
+        // QA-041: Received cheques available in portfolio for endorsement to suppliers
+        $cheques = Schema::hasTable('cheques')
+            ? DB::table('cheques')
+                ->where('tenant_id', $tenantId)
+                ->where('type', 'received')
+                ->whereIn('status', ['under_collection', 'deposited', 'received', 'in_safe'])
+                ->orderBy('due_date')
+                ->get()
+            : collect();
+
+        $bankAccounts = $accounts->filter(fn ($a) => ($a->type ?? '') === 'asset' && (str_starts_with((string) $a->code, '102') || str_contains((string) $a->name, 'بنك') || stripos((string) $a->name, 'bank') !== false))->values();
+        if ($bankAccounts->isEmpty()) {
+            $bankAccounts = $accounts->where('type', 'asset')->values();
+        }
+
+        return view('erp.vouchers.payment_editor', compact(
+            'tenant', 'accounts', 'bankAccounts', 'costCenters', 'contacts', 'nextVoucherNo', 'nextVoucherNoPreview', 'cheques'
+        ));
     }
 
 
     public function storePaymentEditor(Request $request, \App\Services\Accounting\PostingService $postingService)
     {
+        $tenant = $this->getTenant();
+        $tenantId = (int) ($tenant->id ?? 1);
+
+        // QA-016 & QA-041: Accept real debit_account_id (or legacy expense_account label), split cash + card + cheques + endorsed cheques
         $validated = $request->validate([
-            'voucher_no' => 'required|string',
+            'voucher_no' => 'required|string|max:60',
             'date' => 'required|date',
-            'expense_account' => 'required|string',
+            'debit_account_id' => 'nullable|integer',
+            'expense_account' => 'nullable|string|max:200',
+            'contact_id' => 'nullable|integer',
+            'currency' => 'nullable|string|max:10',
+            'exchange_rate' => 'nullable|numeric|min:0.0001',
             'cash_amount' => 'nullable|numeric|min:0',
+            'card_amount' => 'nullable|numeric|min:0',
+            'card_type' => 'nullable|string|max:80',
+            'card_ref' => 'nullable|string|max:100',
+            'card_date' => 'nullable|date',
+            'card_bank_account_id' => 'nullable|integer',
             'cheque_amount' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string|max:500'
+            'cheques' => 'nullable|array',
+            'cheques.*.no' => 'nullable|string|max:50',
+            'cheques.*.bank' => 'nullable|string|max:120',
+            'cheques.*.acc' => 'nullable|string|max:80',
+            'cheques.*.amount' => 'nullable|numeric|min:0',
+            'cheques.*.due' => 'nullable|date',
+            'cheques.*.notes' => 'nullable|string|max:255',
+            'endorsed_cheque_ids' => 'nullable|array',
+            'endorsed_cheque_ids.*' => 'integer',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        $cash = (float) ($request->input('cash_amount') ?? 0);
-        $chequeAmount = (float) ($request->input('cheque_amount') ?? 0);
-        foreach ((array) $request->input('cheques', []) as $chqRow) {
-            if (is_array($chqRow)) {
-                $chequeAmount += max(0.0, (float) ($chqRow['amount'] ?? 0));
+        // Resolve real debit GL account in tenant chart of accounts (never blindly default to 201 Payable!)
+        $debitAccount = null;
+        if (!empty($validated['debit_account_id'])) {
+            $debitAccount = DB::table('accounts')
+                ->where('tenant_id', $tenantId)
+                ->where('id', (int) $validated['debit_account_id'])
+                ->first();
+            if (!$debitAccount) {
+                return back()->withInput()->withErrors(['debit_account_id' => t('حساب الصرف المحدد غير موجود في دليل حسابات المنشأة.')]);
+            }
+        } elseif (!empty($validated['expense_account'])) {
+            $label = trim((string) $validated['expense_account']);
+            if (preg_match('/^\[([^\]]+)\]/', $label, $m)) {
+                $debitAccount = DB::table('accounts')
+                    ->where('tenant_id', $tenantId)
+                    ->where('code', trim($m[1]))
+                    ->first();
+            }
+            if (!$debitAccount) {
+                $debitAccount = DB::table('accounts')
+                    ->where('tenant_id', $tenantId)
+                    ->where('name', $label)
+                    ->first();
+            }
+            if (!$debitAccount) {
+                $debitAccount = \App\Services\Accounting\AccountResolver::account($tenantId, 'general_expense');
+            }
+        } else {
+            return back()->withInput()->withErrors(['debit_account_id' => t('يرجى اختيار حساب الصرف.')]);
+        }
+
+        $accountLabel = !empty($validated['expense_account'])
+            ? trim((string) $validated['expense_account'])
+            : ('[' . $debitAccount->code . '] ' . $debitAccount->name);
+
+        $cash = max(0.0, (float) ($validated['cash_amount'] ?? 0));
+        $card = max(0.0, (float) ($validated['card_amount'] ?? 0));
+        $legacyChequeAmt = max(0.0, (float) ($validated['cheque_amount'] ?? 0));
+
+        $activeCheques = [];
+        $chequesSum = 0.0;
+        foreach ((array) ($validated['cheques'] ?? []) as $chqRow) {
+            if (is_array($chqRow) && (float) ($chqRow['amount'] ?? 0) > 0) {
+                $activeCheques[] = $chqRow;
+                $chequesSum += (float) $chqRow['amount'];
             }
         }
-        $rate = max(0.0001, (float) ($request->input('exchange_rate') ?? 1.0));
-        $totalAmount = round(($cash + $chequeAmount) * $rate, 3);
-
-        if ($totalAmount <= 0) {
-            return back()->withErrors(['cash_amount' => t('أدخل مبلغ الصرف (نقداً أو بشيك) قبل الحفظ.')])->withInput();
+        if (empty($activeCheques) && $legacyChequeAmt > 0) {
+            $activeCheques[] = [
+                'no' => '',
+                'bank' => t('بنك الشركة'),
+                'amount' => $legacyChequeAmt,
+                'due' => $validated['date'],
+                'notes' => $validated['notes'] ?? '',
+            ];
+            $chequesSum = $legacyChequeAmt;
         }
 
+        $endorsedIds = array_values(array_unique(array_filter(array_map('intval', (array) ($validated['endorsed_cheque_ids'] ?? [])))));
+        $endorsedSum = !empty($endorsedIds)
+            ? (float) DB::table('cheques')->where('tenant_id', $tenantId)->where('type', 'received')->whereIn('id', $endorsedIds)->sum('amount')
+            : 0.0;
+
+        $rate = max(0.0001, (float) ($validated['exchange_rate'] ?? 1.0));
+        $totalAmount = round((($cash + $card + $chequesSum) * $rate) + $endorsedSum, 3);
+
+        if ($totalAmount <= 0) {
+            return back()->withErrors(['cash_amount' => t('أدخل مبلغ الصرف (نقداً أو ببطاقة أو بشيك) قبل الحفظ.')])->withInput();
+        }
+
+        $statementParts = [$accountLabel];
+        if (!empty($validated['card_ref'])) {
+            $statementParts[] = 'Card Ref: ' . trim((string) $validated['card_ref']);
+        }
+        $statementParts[] = trim((string) ($validated['notes'] ?? '')) ?: t('سند صرف مصروفات');
+
         try {
-            $postingService->createVoucher($this->getTenant(), [
+            $postingService->createVoucher($tenant, [
                 'voucher_no' => $validated['voucher_no'],
                 'type' => 'payment',
                 'date' => $validated['date'],
-                'contact_name' => $validated['expense_account'],
-                'amount' => $totalAmount,
-                'payment_type' => $chequeAmount > 0 ? 'cheque' : 'cash',
-                'statement' => $validated['expense_account'] . ' - ' . ($validated['notes'] ?? t('سند صرف مصروفات')),
+                'contact_id' => !empty($validated['contact_id']) ? (int) $validated['contact_id'] : null,
+                'contact_name' => $accountLabel,
+                'debit_account_id' => (int) $debitAccount->id,
+                'currency' => $validated['currency'] ?? ($tenant->currency ?? 'JOD'),
+                'exchange_rate' => $rate,
+                'cash_amount' => $cash,
+                'card_amount' => $card,
+                'card_type' => $validated['card_type'] ?? null,
+                'card_ref' => $validated['card_ref'] ?? null,
+                'card_bank_account_id' => !empty($validated['card_bank_account_id']) ? (int) $validated['card_bank_account_id'] : null,
+                'cheques' => $activeCheques,
+                'endorsed_cheque_ids' => $endorsedIds,
+                'payment_type' => ($chequesSum > 0 || $endorsedSum > 0) ? 'cheque' : ($card > 0 && $cash <= 0 ? 'bank_transfer' : 'cash'),
+                'statement' => implode(' - ', $statementParts),
             ]);
-            return redirect()->route('erp.vouchers')->with('success', t('تم حفظ سند الصرف بنجاح في منظومة وثيق!'));
+            return redirect()->route('erp.vouchers')->with('success', t('تم حفظ سند الصرف وترحيل القيود والشيكات بنجاح في منظومة وثيق!'));
         } catch (\App\Services\Accounting\AccountingException $e) {
             return back()->withInput()->withErrors(['error' => \App\Support\ErrorSanitizer::message($e)]);
         }
@@ -374,7 +621,11 @@ trait HasProcurementAndOperationsActions
         $tenant = $this->getTenant();
         $tenantId = (int) ($tenant->id ?? 1);
         $products = DB::table('products')->where('tenant_id', $tenantId)->orderBy('code')->get();
-        $vouchers = DB::table('price_adjustment_vouchers')->orderBy('id', 'desc')->get();
+        // QA-008 & QA-022: Strictly scope price_adjustment_vouchers by tenant_id
+        $vouchers = DB::table('price_adjustment_vouchers')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id', 'desc')
+            ->get();
         $nextNo = $vouchers->count() + 1;
 
         return view('erp.inventory.price_adjustment', compact('tenant', 'products', 'vouchers', 'nextNo'));
@@ -387,7 +638,7 @@ trait HasProcurementAndOperationsActions
         $tenantId = (int) ($tenant->id ?? 1);
 
         $validated = $request->validate([
-            'voucher_no' => 'required|string',
+            'voucher_no' => 'required|string|max:60',
             'from_date' => 'required|date',
             'to_date' => 'required|date',
             'category' => 'nullable|string|max:100',
@@ -404,50 +655,108 @@ trait HasProcurementAndOperationsActions
         $val = isset($validated['adjustment_value']) ? (float) $validated['adjustment_value'] : null;
         $col = ($validated['price_target'] ?? 'sale_price') === 'cost_price' ? 'cost_price' : 'sale_price';
 
-        if ($mode !== null && $val !== null && $val > 0) {
-            $q = DB::table('products')->where('tenant_id', $tenantId);
-            if (!empty($validated['product_id'])) {
-                $q->where('id', (int) $validated['product_id']);
-            } elseif (!empty($validated['category'])) {
-                $q->where('category', $validated['category']);
-            }
-            $targets = $q->get(['id', $col]);
-            foreach ($targets as $prod) {
-                $curr = (float) $prod->{$col};
-                $next = match ($mode) {
-                    'percent_increase' => round($curr * (1 + ($val / 100)), 3),
-                    'percent_decrease' => max(0.0, round($curr * (1 - ($val / 100)), 3)),
-                    'fixed_increase' => round($curr + $val, 3),
-                    'fixed_decrease' => max(0.0, round($curr - $val, 3)),
-                    'set_price' => round($val, 3),
-                    default => $curr,
-                };
-                DB::table('products')
-                    ->where('tenant_id', $tenantId)
-                    ->where('id', $prod->id)
-                    ->update([$col => $next, 'updated_at' => now()]);
-                $affected++;
+        // QA-022: Apply category AND brand filters server-side; abort cleanly if 0 products match!
+        $q = DB::table('products')->where('tenant_id', $tenantId);
+        if (!empty($validated['product_id'])) {
+            $q->where('id', (int) $validated['product_id']);
+        }
+        if (!empty($validated['category'])) {
+            $q->where('category', trim((string) $validated['category']));
+        }
+        if (!empty($validated['brand'])) {
+            $brandVal = trim((string) $validated['brand']);
+            if (Schema::hasColumn('products', 'brand')) {
+                $q->where('brand', $brandVal);
+            } else {
+                // If brand column absent on an older schema, match nothing rather than mutating entire tenant!
+                $q->whereRaw('1 = 0');
             }
         }
 
-        $noteSummary = trim((string) ($validated['notes'] ?? ''));
-        if ($mode && $val !== null) {
-            $noteSummary = trim($noteSummary . " [{$mode}: {$val}, updated={$affected}]");
+        $targets = $q->get(['id', $col, 'quantity']);
+        if ($mode !== null && $val !== null && $val > 0 && $targets->isEmpty()) {
+            return back()->withInput()->withErrors([
+                'brand' => t('لا توجد أصناف مطابقة لمعايير التصفية المحددة (التصنيف/الماركة)؛ تم إيقاف العملية دون تعديل أي أسعار.'),
+            ]);
         }
 
-        DB::table('price_adjustment_vouchers')->insert([
-            'voucher_no' => $validated['voucher_no'],
-            'from_date' => $validated['from_date'],
-            'to_date' => $validated['to_date'],
-            'category' => $validated['category'] ?? null,
-            'brand' => $validated['brand'] ?? null,
-            'notes' => $noteSummary,
-            'status' => 'معتمد',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        try {
+            DB::transaction(function () use ($tenantId, $validated, $targets, $mode, $val, $col, &$affected): void {
+                $revalDelta = 0.0;
+                if ($mode !== null && $val !== null && $val > 0) {
+                    foreach ($targets as $prod) {
+                        $curr = (float) $prod->{$col};
+                        $next = match ($mode) {
+                            'percent_increase' => round($curr * (1 + ($val / 100)), 3),
+                            'percent_decrease' => max(0.0, round($curr * (1 - ($val / 100)), 3)),
+                            'fixed_increase' => round($curr + $val, 3),
+                            'fixed_decrease' => max(0.0, round($curr - $val, 3)),
+                            'set_price' => round($val, 3),
+                            default => $curr,
+                        };
+                        if ($col === 'cost_price' && (float) $prod->quantity > 0 && abs($next - $curr) >= 0.0005) {
+                            $revalDelta = \App\Services\Accounting\Money::round($revalDelta + ((float) $prod->quantity * ($next - $curr)));
+                        }
+                        DB::table('products')
+                            ->where('tenant_id', $tenantId)
+                            ->where('id', $prod->id)
+                            ->update([$col => $next, 'updated_at' => now()]);
+                        $affected++;
+                    }
 
-        return redirect()->route('erp.price_adjustment.editor')->with('success', t('تم حفظ وتطبيق سند تعديل أسعار البيع بنجاح!'));
+                    // Keep Stock-to-GL balanced when cost_price is adjusted via Price Adjustment Voucher
+                    if ($col === 'cost_price' && abs($revalDelta) >= 0.001) {
+                        $absVal = \App\Services\Accounting\Money::round(abs($revalDelta));
+                        $lines = $revalDelta > 0
+                            ? [
+                                ['role' => 'inventory', 'debit' => $absVal, 'description' => t('إعادة تقييم مخزون من سند تعديل الأسعار')],
+                                ['role' => 'cogs', 'credit' => $absVal, 'description' => $validated['voucher_no']],
+                            ]
+                            : [
+                                ['role' => 'cogs', 'debit' => $absVal, 'description' => t('تخفيض تقييم مخزون من سند تعديل الأسعار')],
+                                ['role' => 'inventory', 'credit' => $absVal, 'description' => $validated['voucher_no']],
+                            ];
+                        app(JournalService::class)->post(
+                            $tenantId,
+                            date('Y-m-d'),
+                            t('قيد إعادة تقييم مخزون — سند تعديل أسعار (:no)', ['no' => $validated['voucher_no']]),
+                            $lines,
+                            [
+                                'source_type' => 'inventory_revaluation',
+                                'posting_key' => 'price_adj:' . $tenantId . ':' . uniqid('', true),
+                            ]
+                        );
+                    }
+                }
+
+                $noteSummary = trim((string) ($validated['notes'] ?? ''));
+                if ($mode && $val !== null) {
+                    $noteSummary = trim($noteSummary . " [{$mode}: {$val}, updated={$affected}]");
+                }
+
+                $voucherNo = trim((string) $validated['voucher_no']);
+                if (DB::table('price_adjustment_vouchers')->where('tenant_id', $tenantId)->where('voucher_no', $voucherNo)->exists()) {
+                    $voucherNo .= '-' . (DB::table('price_adjustment_vouchers')->where('tenant_id', $tenantId)->count() + 1);
+                }
+
+                DB::table('price_adjustment_vouchers')->insert([
+                    'tenant_id' => $tenantId,
+                    'voucher_no' => $voucherNo,
+                    'from_date' => $validated['from_date'],
+                    'to_date' => $validated['to_date'],
+                    'category' => $validated['category'] ?? null,
+                    'brand' => $validated['brand'] ?? null,
+                    'notes' => $noteSummary,
+                    'status' => 'معتمد',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            });
+        } catch (AccountingException $e) {
+            return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
+        }
+
+        return redirect()->route('erp.price_adjustment.editor')->with('success', t('تم حفظ وتطبيق سند تعديل الأسعار على :count صنف بنجاح!', ['count' => $affected]));
     }
 
     // 6. HR Salary Adjustment Workstation (تعديل راتب الموظف - HR/12_14i.php)
@@ -627,136 +936,89 @@ trait HasProcurementAndOperationsActions
         return redirect()->route('erp.admin')->with('success', t('تم إنشاء حساب المستخدم [:name] وتخصيص واجهته بنجاح!', ['name' => $validated['name']]));
     }
 
-
-    public function updateUser(Request $request, $id)
-    {
-        $user = DB::table('users')->where('id', $id)->first();
-        if (!$user) {
-            return redirect()->back()->with('error', t('المستخدم غير موجود'));
-        }
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'username' => "nullable|string|max:50|alpha_dash|unique:users,username,{$id}",
-            'email' => "nullable|email|unique:users,email,{$id}",
-            'password' => 'nullable|string|min:4',
-            'role_name_ar' => 'nullable|string',
-            'modules' => 'nullable|array',
-            'tools' => 'nullable|array',
-            'is_active' => 'nullable|boolean'
-        ]);
-
-        $modules = $validated['modules'] ?? [];
-        if (empty($modules)) {
-            $modules = ['dashboard'];
-        }
-
-        $tools = $validated['tools'] ?? [];
-
-        $updateData = [
-            'name' => $validated['name'],
-            'role_name_ar' => $validated['role_name_ar'] ?: $user->role_name_ar,
-            'enabled_modules' => json_encode(array_values($modules)),
-            'enabled_tools' => json_encode(array_values($tools)),
-            'updated_at' => now()
-        ];
-
-        if (!empty($validated['username'])) {
-            $updateData['username'] = strtolower(trim($validated['username']));
-        }
-        if (!empty($validated['email'])) {
-            $updateData['email'] = strtolower(trim($validated['email']));
-        }
-        if (!empty($validated['password'])) {
-            $updateData['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
-        }
-
-        // Never deactivate super admin #1
-        if ($id != 1) {
-            $updateData['is_active'] = $request->has('is_active') ? (bool)$request->is_active : true;
-        } else {
-            $updateData['is_active'] = true;
-        }
-
-        DB::table('users')->where('id', $id)->update($updateData);
-
-        return redirect()->route('erp.admin')->with('success', t('تم تحديث بيانات وصلاحيات المستخدم [:name] بنجاح!', ['name' => $user->name]));
-    }
-
-
-    public function deleteUser($id)
-    {
-        $totalUsers = DB::table('users')->count();
-        if ($totalUsers <= 1) {
-            return redirect()->back()->with('error', t('لا يمكن حذف الحساب الوحيد المتبقي في النظام!'));
-        }
-
-        $user = DB::table('users')->where('id', $id)->first();
-        if ($user) {
-            DB::table('users')->where('id', $id)->delete();
-            if (session('active_user_id') == $id) {
-                session()->forget('active_user_id');
-            }
-        }
-
-        return redirect()->route('erp.admin')->with('success', t('تم حذف حساب المستخدم بنجاح.'));
-    }
-
     /**
-     * Jordanian Tax Authority (ISTD) Declaration & Tax Management Hub
+     * Print Options Customizer (tenant-scoped, QA-007)
      */
 
     public function printOptions(Request $request)
     {
-        $docType = $request->query('type', 'sales_invoice');
-        $template = \App\Services\Platform\PrintTemplateService::forDocument($docType);
-        $sampleInvoiceId = DB::table('invoices')->where('tenant_id', $this->getTenant()->id ?? 1)->orderByDesc('id')->value('id');
+        $tenant = $this->getTenant();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $docType = (string) $request->query('type', 'sales_invoice');
+        $template = \App\Services\Platform\PrintTemplateService::forDocument($docType, $tenantId);
+        $sampleInvoiceId = DB::table('invoices')->where('tenant_id', $tenantId)->orderByDesc('id')->value('id');
 
-        return view('erp.settings.print_options', compact('docType', 'template', 'sampleInvoiceId'));
+        return view('erp.settings.print_options', compact('tenant', 'docType', 'template', 'sampleInvoiceId'));
     }
 
 
     public function savePrintOptions(Request $request)
     {
-        $docType = $request->input('document_type', 'sales_invoice');
+        $tenantId = (int) ($this->getTenant()->id ?? 1);
+
+        // QA-007: Strictly validate header_color as #RRGGBB and scope print_templates + apply_to_all by tenant_id
+        $validated = $request->validate([
+            'document_type' => 'nullable|string|max:80',
+            'header_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'header_html' => 'nullable|string|max:4000',
+            'notes_html' => 'nullable|string|max:4000',
+            'sms_template' => 'nullable|string|max:1000',
+            'email_template' => 'nullable|string|max:4000',
+        ]);
+
+        $docType = trim((string) ($validated['document_type'] ?? 'sales_invoice')) ?: 'sales_invoice';
+        $headerColor = $validated['header_color'] ?? '#1F2E4A';
 
         $data = [
+            'tenant_id' => $tenantId,
             'document_type' => $docType,
             'document_name_ar' => $docType,
-            'header_html' => $request->input('header_html'),
-            'header_color' => $request->input('header_color', '#1e293b'),
+            'header_html' => $validated['header_html'] ?? null,
+            'header_color' => $headerColor,
             'header_fields' => json_encode($request->input('header_fields', [])),
             'content_fields' => json_encode($request->input('content_fields', [])),
             'footer_fields' => json_encode($request->input('footer_fields', [])),
-            'notes_html' => $request->input('notes_html'),
+            'notes_html' => $validated['notes_html'] ?? null,
             'send_sms' => $request->has('send_sms') ? 1 : 0,
-            'sms_template' => $request->input('sms_template'),
+            'sms_template' => $validated['sms_template'] ?? null,
             'send_email' => $request->has('send_email') ? 1 : 0,
-            'email_template' => $request->input('email_template'),
+            'email_template' => $validated['email_template'] ?? null,
             'apply_header_to_all' => $request->has('apply_header_to_all') ? 1 : 0,
             'apply_content_to_all' => $request->has('apply_content_to_all') ? 1 : 0,
             'apply_footer_to_all' => $request->has('apply_footer_to_all') ? 1 : 0,
-            'updated_at' => now()
+            'updated_at' => now(),
         ];
 
-        $exists = DB::table('print_templates')->where('document_type', $docType)->first();
+        $exists = DB::table('print_templates')
+            ->where('tenant_id', $tenantId)
+            ->where('document_type', $docType)
+            ->first();
 
         if ($exists) {
-            DB::table('print_templates')->where('document_type', $docType)->update($data);
+            DB::table('print_templates')
+                ->where('tenant_id', $tenantId)
+                ->where('document_type', $docType)
+                ->update($data);
         } else {
             $data['created_at'] = now();
             DB::table('print_templates')->insert($data);
         }
 
-        // Handle Apply to All Options
+        // Handle Apply to All Options strictly scoped to active tenant
         if ($request->has('apply_header_to_all')) {
-            DB::table('print_templates')->update(['header_fields' => $data['header_fields']]);
+            DB::table('print_templates')
+                ->where('tenant_id', $tenantId)
+                ->update(['header_fields' => $data['header_fields'], 'updated_at' => now()]);
         }
         if ($request->has('apply_content_to_all')) {
-            DB::table('print_templates')->update(['content_fields' => $data['content_fields']]);
+            DB::table('print_templates')
+                ->where('tenant_id', $tenantId)
+                ->update(['content_fields' => $data['content_fields'], 'updated_at' => now()]);
         }
         if ($request->has('apply_footer_to_all')) {
-            DB::table('print_templates')->update(['footer_fields' => $data['footer_fields']]);
+            DB::table('print_templates')
+                ->where('tenant_id', $tenantId)
+                ->update(['footer_fields' => $data['footer_fields'], 'updated_at' => now()]);
         }
 
         return redirect()->route('erp.settings.print_options', ['type' => $docType])->with('success', t('تم حفظ وتحديث خيارات وتخصيص الطباعة بنجاح!'));
@@ -766,29 +1028,61 @@ trait HasProcurementAndOperationsActions
     public function preferences()
     {
         $tenant = $this->getTenant();
+        // Order NULL tenant rows first so active tenant's own preferences always win cleanly
         $prefsRaw = DB::table('system_preferences')
             ->where(function ($q) use ($tenant) {
                 $q->where('tenant_id', $tenant->id)->orWhereNull('tenant_id');
             })
+            ->orderByRaw('CASE WHEN tenant_id IS NULL THEN 0 ELSE 1 END ASC')
             ->get();
         $prefs = [];
         foreach ($prefsRaw as $p) {
             $prefs[$p->key] = $p->value;
         }
 
-        return view('erp.settings.preferences', compact('prefs'));
+        return view('erp.settings.preferences', compact('tenant', 'prefs'));
     }
 
 
     public function savePreferences(Request $request)
     {
         $tenant = $this->getTenant();
-        $inputs = $request->input('pref', []);
+        $inputs = (array) $request->input('pref', []);
+
+        // QA-019: Explicit boolean allowlist so unchecked checkboxes ALWAYS persist as '0'
+        $booleanKeys = [
+            'allow_negative_stock',
+            'allow_expired_drugs_sale',
+            'allow_edit_item_accounting_sum',
+            'salaries_subject_to_tax',
+            'confirm_on_save_edit',
+            'show_report_footer',
+            'show_day_with_date_reports',
+            'show_time_with_date_reports',
+            'show_cheques_classification',
+            'vehicle_rental_agreement',
+            'mandatory_serial_input',
+            'mandatory_expiry_date',
+        ];
+
+        foreach ($booleanKeys as $bKey) {
+            $raw = $inputs[$bKey] ?? '0';
+            $isChecked = in_array(strtolower((string) $raw), ['1', 'true', 'yes', 'on'], true);
+            DB::table('system_preferences')->updateOrInsert(
+                ['tenant_id' => $tenant->id, 'key' => $bKey],
+                ['value' => $isChecked ? '1' : '0', 'updated_at' => now(), 'created_at' => now()]
+            );
+            unset($inputs[$bKey]);
+        }
 
         foreach ($inputs as $key => $val) {
+            $cleanKey = trim((string) $key);
+            if ($cleanKey === '' || strlen($cleanKey) > 100) {
+                continue;
+            }
             DB::table('system_preferences')->updateOrInsert(
-                ['tenant_id' => $tenant->id, 'key' => $key],
-                ['value' => $val, 'updated_at' => now(), 'created_at' => now()]
+                ['tenant_id' => $tenant->id, 'key' => $cleanKey],
+                ['value' => is_scalar($val) ? (string) $val : '', 'updated_at' => now(), 'created_at' => now()]
             );
         }
 
@@ -869,8 +1163,14 @@ trait HasProcurementAndOperationsActions
         $tenant = $this->getTenant();
         $tenantId = (int) $tenant->id;
 
+        // QA-066: Validate per-tenant unique project code to prevent HTTP 500
         $validated = $request->validate([
-            'code' => 'nullable|string|max:50',
+            'code' => [
+                'nullable',
+                'string',
+                'max:50',
+                \Illuminate\Validation\Rule::unique('projects', 'code')->where('tenant_id', $tenantId),
+            ],
             'name' => 'required|string|max:180',
             'customer_id' => 'nullable|integer',
             'contract_value' => 'nullable|numeric|min:0',
@@ -887,7 +1187,14 @@ trait HasProcurementAndOperationsActions
             return back()->withInput()->with('error', t('العميل المحدد غير موجود في هذه المنشأة.'));
         }
 
-        $code = trim((string) ($validated['code'] ?? '')) ?: ('PRJ-' . date('Y') . '-' . str_pad((string) (DB::table('projects')->where('tenant_id', $tenantId)->count() + 1), 3, '0', STR_PAD_LEFT));
+        $code = trim((string) ($validated['code'] ?? ''));
+        if ($code === '') {
+            $seq = DB::table('projects')->where('tenant_id', $tenantId)->count() + 1;
+            do {
+                $code = 'PRJ-' . date('Y') . '-' . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+                $seq++;
+            } while (DB::table('projects')->where('tenant_id', $tenantId)->where('code', $code)->exists());
+        }
         $contractVal = \App\Services\Accounting\Money::round((float) ($validated['contract_value'] ?? 0));
         $retRate = (float) ($validated['retention_rate'] ?? 10);
         $retAmount = \App\Services\Accounting\Money::round($contractVal * ($retRate / 100));
@@ -959,15 +1266,42 @@ trait HasProcurementAndOperationsActions
             'supplier_id' => 'required|integer',
             'delivery_note_no' => 'nullable|string|max:80',
             'total_received_value' => 'required|numeric|min:0.001',
-            'matching_status' => 'nullable|string|max:40',
         ]);
 
         if (!DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $validated['supplier_id'])->exists()) {
             return back()->withInput()->with('error', t('المورد المحدد غير موجود في هذه المنشأة.'));
         }
-        if (!empty($validated['purchase_order_id'])
-            && !DB::table('purchase_orders')->where('tenant_id', $tenantId)->where('id', (int) $validated['purchase_order_id'])->exists()) {
-            return back()->withInput()->with('error', t('أمر الشراء المحدد غير موجود في هذه المنشأة.'));
+
+        $po = null;
+        if (!empty($validated['purchase_order_id'])) {
+            $po = DB::table('purchase_orders')
+                ->where('tenant_id', $tenantId)
+                ->where('id', (int) $validated['purchase_order_id'])
+                ->first();
+            if (!$po) {
+                return back()->withInput()->with('error', t('أمر الشراء المحدد غير موجود في هذه المنشأة.'));
+            }
+        }
+
+        $receivedValue = \App\Services\Accounting\Money::round((float) $validated['total_received_value']);
+
+        // QA-050: Compute matching_status authoritatively server-side (never trust client matching_status!)
+        $computedStatus = 'pending';
+        if ($po !== null) {
+            $poAmount = \App\Services\Accounting\Money::round((float) ($po->total_amount ?? 0));
+            if (abs($receivedValue - $poAmount) >= 0.005) {
+                $computedStatus = 'variance_detected';
+            } else {
+                // Check if a matching supplier purchase invoice already exists for this amount/PO
+                $hasMatchingInv = DB::table('invoices')
+                    ->where('tenant_id', $tenantId)
+                    ->where('type', 'purchase')
+                    ->whereNull('reversed_at')
+                    ->where('contact_id', (int) $validated['supplier_id'])
+                    ->whereBetween('grand_total', [$receivedValue - 0.005, $receivedValue + 0.005])
+                    ->exists();
+                $computedStatus = $hasMatchingInv ? 'matched' : 'pending';
+            }
         }
 
         $grnNo = trim((string) ($validated['grn_no'] ?? '')) ?: ('GRN-' . date('Ymd') . '-' . rand(100, 999));
@@ -975,17 +1309,22 @@ trait HasProcurementAndOperationsActions
         DB::table('goods_receipt_notes')->insert([
             'tenant_id' => $tenantId,
             'grn_no' => $grnNo,
-            'purchase_order_id' => !empty($validated['purchase_order_id']) ? (int) $validated['purchase_order_id'] : null,
+            'purchase_order_id' => $po ? (int) $po->id : null,
             'supplier_id' => (int) $validated['supplier_id'],
             'receipt_date' => date('Y-m-d'),
             'delivery_note_no' => $validated['delivery_note_no'] ?? null,
-            'total_received_value' => \App\Services\Accounting\Money::round((float) $validated['total_received_value']),
-            'matching_status' => $validated['matching_status'] ?? 'matched',
+            'total_received_value' => $receivedValue,
+            'matching_status' => $computedStatus,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('erp.procurement.matching')->with('success', t('تم تسجيل سند الاستلام وإتمام التدقيق الثلاثي بنجاح!'));
+        return redirect()->route('erp.procurement.matching')->with(
+            'success',
+            $computedStatus === 'variance_detected'
+                ? t('تم تسجيل سند الاستلام (:no) وتم رصد فارق مقارنة بأمر الشراء (بانتظار مراجعة التدقيق).', ['no' => $grnNo])
+                : t('تم تسجيل سند الاستلام (:no) وحساب حالة المطابقة الثلاثية آلياً بنجاح!', ['no' => $grnNo])
+        );
     }
 
     // §06-01 — the sourcing chain: requisition → RFQ → quote → award → PO.
@@ -1178,7 +1517,7 @@ trait HasProcurementAndOperationsActions
         $totalAccumulatedDepreciation = $assets->sum('accumulated_depreciation');
         $totalBookValue = $assets->sum('book_value');
 
-        return view('erp.assets.index', compact('assets', 'depreciationRuns', 'totalPurchaseCost', 'totalAccumulatedDepreciation', 'totalBookValue'));
+        return view('erp.assets.index', compact('tenant', 'assets', 'depreciationRuns', 'totalPurchaseCost', 'totalAccumulatedDepreciation', 'totalBookValue'));
     }
 
 
@@ -1312,11 +1651,17 @@ trait HasProcurementAndOperationsActions
         $tenant = $this->getTenant();
         $tenantId = (int) ($tenant->id ?? 1);
 
-        $totalSales = (float) DB::table('invoices')
+        $grossSales = (float) DB::table('invoices')
             ->where('tenant_id', $tenantId)
             ->where('type', 'sale')
             ->whereNull('reversed_at')
-            ->sum('grand_total');
+            ->sum('subtotal');
+        $returnSales = (float) DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'return_sale')
+            ->whereNull('reversed_at')
+            ->sum('subtotal');
+        $totalSales = \App\Services\Accounting\Money::round($grossSales - $returnSales);
 
         $totalCash = (float) DB::table('accounts')
             ->where('tenant_id', $tenantId)
@@ -1333,16 +1678,48 @@ trait HasProcurementAndOperationsActions
             ->whereIn('type', ['supplier', 'both'])
             ->sum('balance');
 
+        // QA-044: Fix cheque query ('received' instead of nonexistent 'incoming') and compute real server-side metrics
         $pendingChequesTotal = 0.0;
+        $bouncedChequesCount = 0;
+        $bouncedChequesTotal = 0.0;
         if (Schema::hasTable('cheques')) {
             $pendingChequesTotal = (float) DB::table('cheques')
                 ->where('tenant_id', $tenantId)
-                ->where('type', 'incoming')
-                ->whereIn('status', ['in_safe', 'under_collection', 'pending'])
+                ->where('type', 'received')
+                ->whereIn('status', ['under_collection', 'deposited', 'received', 'in_safe', 'pending'])
                 ->sum('amount');
-        } elseif (Schema::hasTable('voucher_cheques')) {
-            $pendingChequesTotal = (float) DB::table('voucher_cheques')->sum('amount');
+
+            $bouncedChequesCount = (int) DB::table('cheques')
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'bounced')
+                ->count();
+
+            $bouncedChequesTotal = (float) DB::table('cheques')
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'bounced')
+                ->sum('amount');
         }
+
+        $liquidityRatio = $totalPayables > 0.0005
+            ? round(($totalCash / $totalPayables) * 100, 1)
+            : null;
+
+        $saleInvStats = DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('type', 'sale')
+            ->whereNull('reversed_at')
+            ->get(['jofotara_status']);
+
+        $jofotaraSubmittedCount = $saleInvStats->filter(fn ($i) => in_array(strtoupper((string) ($i->jofotara_status ?? '')), ['SUBMITTED', 'ACCEPTED'], true))->count();
+        $jofotaraRejectedCount = $saleInvStats->filter(fn ($i) => strtoupper((string) ($i->jofotara_status ?? '')) === 'REJECTED')->count();
+        $jofotaraPendingCount = max(0, $saleInvStats->count() - $jofotaraSubmittedCount - $jofotaraRejectedCount);
+
+        $tbTotals = DB::table('journal_entry_lines as l')
+            ->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->where('e.tenant_id', $tenantId)
+            ->selectRaw('COALESCE(SUM(l.debit), 0) as sum_debit, COALESCE(SUM(l.credit), 0) as sum_credit')
+            ->first();
+        $trialBalanceDrift = \App\Services\Accounting\Money::round(abs((float) ($tbTotals->sum_debit ?? 0) - (float) ($tbTotals->sum_credit ?? 0)));
 
         $lowStockCount = (int) DB::table('products')
             ->where('tenant_id', $tenantId)
@@ -1350,8 +1727,20 @@ trait HasProcurementAndOperationsActions
             ->count();
 
         return view('erp.ai.assistant', compact(
-            'tenant', 'totalSales', 'totalCash', 'totalReceivables', 'totalPayables',
-            'pendingChequesTotal', 'lowStockCount'
+            'tenant',
+            'totalSales',
+            'totalCash',
+            'totalReceivables',
+            'totalPayables',
+            'pendingChequesTotal',
+            'bouncedChequesCount',
+            'bouncedChequesTotal',
+            'liquidityRatio',
+            'jofotaraSubmittedCount',
+            'jofotaraPendingCount',
+            'jofotaraRejectedCount',
+            'trialBalanceDrift',
+            'lowStockCount'
         ));
     }
 

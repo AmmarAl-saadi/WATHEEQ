@@ -1,7 +1,9 @@
 @extends('layouts.app')
 
+@section('title', t('خصائص ومحددات البرنامج') . ' | وثيق ERP')
+
 @section('content')
-<div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+<div class="container-fluid py-3" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
         <div>
             <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-gear-wide-connected me-2"></i>{{ t('خصائص ومحددات البرنامج (System Preferences)') }}</h4>
@@ -11,13 +13,6 @@
             <button type="submit" form="preferencesForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>{{ t('حفظ كافة الإعدادات') }}</button>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
 
     <form id="preferencesForm" action="{{ route('erp.settings.preferences.save') }}" method="POST">
         @csrf
@@ -151,19 +146,22 @@
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check pt-4">
-                                            <input class="form-check-input" type="checkbox" name="pref[allow_negative_stock]" id="p_neg" value="1" {{ !empty($prefs['allow_negative_stock']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[allow_negative_stock]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[allow_negative_stock]" id="p_neg" value="1" {{ !empty($prefs['allow_negative_stock']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_neg">{{ t('السماح بالرصيد السالب في المخزون') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[allow_expired_drugs_sale]" id="p_exp" value="1" {{ !empty($prefs['allow_expired_drugs_sale']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[allow_expired_drugs_sale]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[allow_expired_drugs_sale]" id="p_exp" value="1" {{ !empty($prefs['allow_expired_drugs_sale']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold text-danger" for="p_exp">{{ t('السماح ببيع الدواء / الصنف منتهي الصلاحية') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[allow_edit_item_accounting_sum]" id="p_edit_sum" value="1" {{ !empty($prefs['allow_edit_item_accounting_sum']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[allow_edit_item_accounting_sum]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[allow_edit_item_accounting_sum]" id="p_edit_sum" value="1" {{ !empty($prefs['allow_edit_item_accounting_sum']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_edit_sum">{{ t('السماح بتعديل المجموع الحسابي للصنف') }}</label>
                                         </div>
                                     </div>
@@ -212,7 +210,8 @@
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check pt-4">
-                                            <input class="form-check-input" type="checkbox" name="pref[salaries_subject_to_tax]" id="p_taxsal" value="1" {{ !empty($prefs['salaries_subject_to_tax']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[salaries_subject_to_tax]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[salaries_subject_to_tax]" id="p_taxsal" value="1" {{ !empty($prefs['salaries_subject_to_tax']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_taxsal">{{ t('الرواتب خاضعة للضريبة واقتطاعات ضريبة الدخل') }}</label>
                                         </div>
                                     </div>
@@ -250,7 +249,8 @@
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check pt-4">
-                                            <input class="form-check-input" type="checkbox" name="pref[confirm_on_save_edit]" id="p_confirm" value="1" {{ !empty($prefs['confirm_on_save_edit']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[confirm_on_save_edit]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[confirm_on_save_edit]" id="p_confirm" value="1" {{ !empty($prefs['confirm_on_save_edit']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_confirm">{{ t('هل تريد حفظ/تعديل البيانات التي أدخلتها (رسالة تأكيد قبل الحفظ)') }}</label>
                                         </div>
                                     </div>
@@ -267,25 +267,29 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[show_report_footer]" id="p_repfoot" value="1" {{ !empty($prefs['show_report_footer']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[show_report_footer]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[show_report_footer]" id="p_repfoot" value="1" {{ !empty($prefs['show_report_footer']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_repfoot">{{ t('تذييل التقارير') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[show_day_with_date_reports]" id="p_repday" value="1" {{ !empty($prefs['show_day_with_date_reports']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[show_day_with_date_reports]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[show_day_with_date_reports]" id="p_repday" value="1" {{ !empty($prefs['show_day_with_date_reports']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_repday">{{ t('إظهار اليوم إضافة للتاريخ في التقارير') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[show_time_with_date_reports]" id="p_reptime" value="1" {{ !empty($prefs['show_time_with_date_reports']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[show_time_with_date_reports]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[show_time_with_date_reports]" id="p_reptime" value="1" {{ !empty($prefs['show_time_with_date_reports']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_reptime">{{ t('إظهار الوقت إضافة للتاريخ في التقارير') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[show_cheques_classification]" id="p_repchq" value="1" {{ !empty($prefs['show_cheques_classification']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[show_cheques_classification]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[show_cheques_classification]" id="p_repchq" value="1" {{ !empty($prefs['show_cheques_classification']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_repchq">{{ t('إظهار تصنيف الشيكات') }}</label>
                                         </div>
                                     </div>
@@ -339,19 +343,22 @@
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[vehicle_rental_agreement]" id="p_vehrent" value="1" {{ !empty($prefs['vehicle_rental_agreement']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[vehicle_rental_agreement]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[vehicle_rental_agreement]" id="p_vehrent" value="1" {{ !empty($prefs['vehicle_rental_agreement']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_vehrent">{{ t('تفعيل اتفاقية التأجير للمركبات') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[mandatory_serial_input]" id="p_manser" value="1" {{ !empty($prefs['mandatory_serial_input']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[mandatory_serial_input]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[mandatory_serial_input]" id="p_manser" value="1" {{ !empty($prefs['mandatory_serial_input']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_manser">{{ t('إدخال السيريال إجباري في الفواتير') }}</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="pref[mandatory_expiry_date]" id="p_manexp" value="1" {{ !empty($prefs['mandatory_expiry_date']) ? 'checked' : '' }}>
+                                            <input type="hidden" name="pref[mandatory_expiry_date]" value="0">
+<input class="form-check-input" type="checkbox" name="pref[mandatory_expiry_date]" id="p_manexp" value="1" {{ !empty($prefs['mandatory_expiry_date']) ? 'checked' : '' }}>
                                             <label class="form-check-label fw-bold" for="p_manexp">{{ t('تاريخ الصلاحية إلزامي للأصناف الدوائية والغذائية') }}</label>
                                         </div>
                                     </div>

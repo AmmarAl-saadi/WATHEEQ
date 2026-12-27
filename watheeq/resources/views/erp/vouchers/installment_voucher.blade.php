@@ -1,24 +1,37 @@
 @extends('layouts.app')
 
+@section('title', t('سند أقساط جديد') . ' | وثيق ERP')
+
 @section('content')
-<div class="container-fluid py-3" style="direction: rtl; text-align: right; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+@php
+    $isEn = app()->getLocale() === 'en';
+    $currency = $tenant->currency ?? 'JOD';
+@endphp
+<div class="container-fluid py-3" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom no-print">
         <div>
-            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-calendar3 me-2"></i>{{ t('سند الأقساط (Installment Voucher)') }}</h4>
-            <span class="text-muted small">{{ t('جدولة أقساط الفواتير والذمم المالية ومتابعة استحقاقاتها الشهرية والسنوية (6_5_1i.php)') }}</span>
+            <h4 class="fw-bold mb-1" style="color:#1F2E4A;"><i class="bi bi-calendar3 me-2"></i>{{ t('سند الأقساط (Installment Voucher)') }}</h4>
+            <span class="text-muted small">{{ t('جدولة أقساط الفواتير والذمم المالية ومتابعة استحقاقاتها الشهرية والسنوية') }}</span>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" onclick="watheeqPrint('printableInstallmentVoucherArea', 'a4')" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i>{{ t('طباعة (A4)') }}
+            </button>
             <a href="{{ route('erp.vouchers.installments.create') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i>{{ t('جديد') }}</a>
-            <button type="submit" form="installmentForm" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm"><i class="bi bi-save me-1"></i>{{ t('حفظ السند') }}</button>
+            <button type="submit" form="installmentForm" class="btn btn-sm px-4 fw-bold shadow-sm text-white" style="background-color:#1F2E4A;border-color:#1F2E4A;"><i class="bi bi-save me-1"></i>{{ t('حفظ السند') }}</button>
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <div id="printableInstallmentVoucherArea">
+        <div class="d-none d-print-block border-bottom border-2 pb-2 mb-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="fw-bold fs-6" style="color:#1F2E4A;">{{ ($isEn && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                    <div class="small text-muted">{{ t('سند الأقساط (Installment Voucher)') }}</div>
+                </div>
+                <div class="small text-muted font-mono" dir="ltr">{{ date('Y-m-d H:i') }}</div>
+            </div>
         </div>
-    @endif
 
     <form id="installmentForm" action="{{ route('erp.vouchers.installments.store') }}" method="POST">
         @csrf
@@ -49,7 +62,7 @@
                         <select name="invoice_id" class="form-select form-select-sm">
                             <option value="">{{ t('(اختياري) ربط بفاتورة') }}</option>
                             @foreach($invoices as $inv)
-                                <option value="{{ $inv->id }}">{{ $inv->invoice_no ?? ('INV-' . $inv->id) }} - {{ number_format($inv->grand_total ?? ($inv->total ?? 0), 3) }} {{ t('د.أ') }}</option>
+                                <option value="{{ $inv->id }}">{{ $inv->invoice_no ?? ('INV-' . $inv->id) }} - {{ number_format($inv->grand_total ?? ($inv->total ?? 0), 3) }} {{ $currency }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -98,11 +111,11 @@
             </div>
         </div>
 
-        <!-- Installments Table (Matches Hesabate 6_5_1i.php) -->
+        <!-- Installments Table -->
         <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-primary text-white py-2 d-flex justify-content-between align-items-center">
+            <div class="card-header text-white py-2 d-flex justify-content-between align-items-center" style="background-color:#1F2E4A;">
                 <span class="fw-bold fs-6"><i class="bi bi-list-check me-2"></i>{{ t('جدول الأقساط وتواريخ الاستحقاق') }}</span>
-                <button type="button" class="btn btn-sm btn-light text-primary fw-bold" onclick="addNewRow()"><i class="bi bi-plus-circle me-1"></i>{{ t('إضافة قسط') }}</button>
+                <button type="button" class="btn btn-sm btn-light fw-bold no-print" style="color:#1F2E4A;" onclick="addNewRow()"><i class="bi bi-plus-circle me-1"></i>{{ t('إضافة قسط') }}</button>
             </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover mb-0 text-center align-middle" id="installmentsTable">
@@ -110,10 +123,10 @@
                         <tr>
                             <th style="width: 50px;">{{ t('الرقم') }}</th>
                             <th style="width: 80px;">{{ t('فعال') }}</th>
-                            <th>{{ t('المبلغ (د.أ)') }}</th>
+                            <th>{{ t('المبلغ') }} ({{ $currency }})</th>
                             <th>{{ t('تاريخ الاستحقاق') }}</th>
                             <th>{{ t('سند يدوي') }}</th>
-                            <th style="width: 60px;">{{ t('حذف') }}</th>
+                            <th style="width: 60px;" class="no-print">{{ t('حذف') }}</th>
                         </tr>
                     </thead>
                     <tbody id="installmentsTbody">
@@ -131,6 +144,7 @@
             </div>
         </div>
     </form>
+    </div>
 </div>
 
 <script>

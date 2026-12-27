@@ -424,7 +424,15 @@ class ReportsController extends Controller
             'expense' => t('مصروفات'),
         ];
 
-        $callback = function () use ($rows, $typeLabels) {
+        $sanitizeCsv = static function ($val): string {
+            $s = (string) $val;
+            if ($s !== '' && !preg_match('/^-?\d+(?:\.\d+)?$/', $s) && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'" . $s;
+            }
+            return $s;
+        };
+
+        $callback = function () use ($rows, $typeLabels, $sanitizeCsv) {
             $file = fopen('php://output', 'w');
             fputs($file, "\xEF\xBB\xBF");
             fputcsv($file, [t('كود الحساب'), t('اسم الحساب'), t('التبويب'), t('مدين'), t('دائن'), t('الرصيد الصافي')]);
@@ -433,9 +441,9 @@ class ReportsController extends Controller
                 $credit = Money::round((float) $a->credit);
                 $net = Money::round($debit - $credit);
                 fputcsv($file, [
-                    $a->code,
-                    $a->name,
-                    $typeLabels[(string) $a->type] ?? (string) $a->type,
+                    $sanitizeCsv($a->code),
+                    $sanitizeCsv($a->name),
+                    $sanitizeCsv($typeLabels[(string) $a->type] ?? (string) $a->type),
                     number_format($debit, 3, '.', ''),
                     number_format($credit, 3, '.', ''),
                     number_format($net, 3, '.', ''),

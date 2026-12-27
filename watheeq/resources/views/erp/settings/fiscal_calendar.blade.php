@@ -15,13 +15,6 @@
         </span>
     </div>
 
-    @if(session('success'))
-        <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">{{ session('success') }}</div>
-    @endif
-    @if(session('error'))
-        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-bold">{{ session('error') }}</div>
-    @endif
-
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
         <!-- Fiscal years -->
@@ -75,38 +68,62 @@
             </div>
         </div>
 
-        <!-- New period -->
-        <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
-            <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">{{ t('إضافة فترة محاسبية') }}</h2>
-            <form action="{{ route('erp.fiscal.periods.store') }}" method="POST" class="space-y-2">
-                @csrf
-                <div>
-                    <label class="block font-bold text-gray-700 mb-1">{{ t('السنة المالية') }}</label>
-                    <select name="fiscal_year_id" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
-                        @foreach($years as $year)
-                            <option value="{{ $year->id }}">{{ $year->title }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الفترة') }}</label>
-                    <input type="text" name="name" required maxlength="60" placeholder="{{ t('مثال: كانون الثاني 2026') }}" class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
+        <!-- New year & New period -->
+        <div class="space-y-4">
+            <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
+                <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">{{ t('إضافة سنة مالية جديدة') }}</h2>
+                <form action="{{ route('erp.fiscal.years.store') }}" method="POST" class="space-y-2">
+                    @csrf
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('من') }}</label>
-                        <input type="date" name="start_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('عنوان السنة المالية') }}</label>
+                        <input type="text" name="title" value="{{ old('title', (string) ((int) date('Y') + 1)) }}" required maxlength="60" placeholder="2027" class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ البداية') }}</label>
+                            <input type="date" name="start_date" value="{{ old('start_date', ((int) date('Y') + 1) . '-01-01') }}" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ النهاية') }}</label>
+                            <input type="date" name="end_date" value="{{ old('end_date', ((int) date('Y') + 1) . '-12-31') }}" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg font-bold">{{ t('إنشاء السنة المالية (12 فترة)') }}</button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl border border-[#CED4DA] shadow-sm p-4 space-y-3">
+                <h2 class="text-sm font-black text-[#1F2E4A] border-b border-[#CED4DA] pb-2">{{ t('إضافة فترة محاسبية') }}</h2>
+                <form action="{{ route('erp.fiscal.periods.store') }}" method="POST" class="space-y-2">
+                    @csrf
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('السنة المالية') }}</label>
+                        <select name="fiscal_year_id" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
+                            @foreach($years as $year)
+                                <option value="{{ $year->id }}">{{ $year->title }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('إلى') }}</label>
-                        <input type="date" name="end_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('اسم الفترة') }}</label>
+                        <input type="text" name="name" required maxlength="60" placeholder="{{ t('مثال: كانون الثاني 2026') }}" class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA]">
                     </div>
-                </div>
-                <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg font-bold">{{ t('إنشاء الفترة') }}</button>
-            </form>
-            @unless($years->count())
-                <p class="text-[11px] text-amber-700">{{ t('أنشئ سنة مالية أولاً من شاشة التعريفات قبل إضافة فترة.') }}</p>
-            @endunless
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">{{ t('من') }}</label>
+                            <input type="date" name="start_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">{{ t('إلى') }}</label>
+                            <input type="date" name="end_date" required class="w-full p-2 border border-[#CED4DA] rounded-lg bg-[#F8F9FA] font-mono">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg font-bold">{{ t('إنشاء الفترة') }}</button>
+                </form>
+                @unless($years->count())
+                    <p class="text-[11px] text-amber-700">{{ t('أنشئ سنة مالية أولاً من النموذج أعلاه قبل إضافة فترة.') }}</p>
+                @endunless
+            </div>
         </div>
     </div>
 

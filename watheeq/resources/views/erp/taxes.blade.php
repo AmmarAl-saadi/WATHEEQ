@@ -3,6 +3,20 @@
 @section('title', 'إدارة الضرائب والإقرار الضريبي الدوري | وثيق ERP')
 
 @section('content')
+@php
+    $fmtTaxRate = rtrim(rtrim(number_format((float) ($taxRate ?? $tenant->tax_rate ?? 16), 2, '.', ''), '0'), '.');
+    $taxCurrency = $tenant->currency ?? 'JOD';
+    $tb = $taxBands ?? [
+        'b1_base' => $totalSalesTaxable, 'b1_tax' => $outputTax,
+        'b2_base' => 0.0, 'b2_tax' => 0.0,
+        'b3_base' => 0.0, 'b3_tax' => 0.0,
+        'b4_base' => $totalSalesExempt, 'b4_tax' => 0.0,
+        'b5_base' => $totalPurchasesTaxable, 'b5_tax' => $inputTax,
+        'b6_base' => 0.0, 'b6_tax' => 0.0,
+        'b7_base' => $totalPurchasesExempt, 'b7_tax' => 0.0,
+        'reduced_rates_label' => '—',
+    ];
+@endphp
 <div class="space-y-6" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     <!-- Top Command Ribbon & Header -->
@@ -12,7 +26,7 @@
                 <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('الامتثال الضريبي والحكومي') }}</span>
                 <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('دائرة ضريبة الدخل والمبيعات (ISTD)') }}</span>
             </div>
-            <h1 class="text-xl font-black text-gray-900 mt-1.5">{{ t('إدارة الضرائب، الإقرار الدوري وضريبة المبيعات 16%') }}</h1>
+            <h1 class="text-xl font-black text-gray-900 mt-1.5">{{ t('إدارة الضرائب والإقرار الدوري وضريبة المبيعات') }} ({{ $fmtTaxRate }}%)</h1>
             <p class="text-xs text-gray-500 font-medium">{{ t('متابعة ضريبة المخرجات والمدخلات، احتساب صافي المستحق للدائرة، وتوليد كشف الإقرار الضريبي الرسمي') }}</p>
         </div>
 
@@ -38,27 +52,27 @@
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-500 block">{{ t('إجمالي المبيعات الخاضعة للضريبة') }}</span>
             <div class="text-2xl font-black text-[#1F2E4A] font-mono">
-                {{ number_format($totalSalesTaxable, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                <span dir="ltr" class="bidi-ltr inline-block">{{ number_format($totalSalesTaxable, 3) }}</span> <span class="text-xs font-bold text-gray-500">{{ $taxCurrency }}</span>
             </div>
-            <div class="text-[11px] text-gray-400 font-medium">{{ t('قاعدة احتساب ضريبة المبيعات 16%') }}</div>
+            <div class="text-[11px] text-gray-500 font-medium">{{ t('صافي المبيعات الخاضعة بعد المردودات') }} ({{ $fmtTaxRate }}%)</div>
         </div>
 
         <!-- Card 2: Output VAT Collected -->
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
-            <span class="text-xs font-bold text-gray-500 block">{{ t('ضريبة المخرجات المحصلة (16%)') }}</span>
+            <span class="text-xs font-bold text-gray-500 block">{{ t('ضريبة المخرجات المحصلة') }} ({{ $fmtTaxRate }}%)</span>
             <div class="text-2xl font-black text-blue-700 font-mono">
-                {{ number_format($outputTax, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                <span dir="ltr" class="bidi-ltr inline-block">{{ number_format($outputTax, 3) }}</span> <span class="text-xs font-bold text-gray-500">{{ $taxCurrency }}</span>
             </div>
-            <div class="text-[11px] text-gray-400 font-medium">{{ t('الضريبة المقيدة على فواتير البيع للعملاء') }}</div>
+            <div class="text-[11px] text-gray-500 font-medium">{{ t('صافي الضريبة المقيدة على المبيعات بعد الإشعارات الدائنة') }}</div>
         </div>
 
         <!-- Card 3: Input VAT Deductible -->
         <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-1">
             <span class="text-xs font-bold text-gray-500 block">{{ t('ضريبة المدخلات القابلة للخصم') }}</span>
             <div class="text-2xl font-black text-emerald-700 font-mono">
-                {{ number_format($inputTax, 3) }} <span class="text-xs font-bold text-gray-500">{{ $tenant->currency ?? 'JOD' }}</span>
+                <span dir="ltr" class="bidi-ltr inline-block">{{ number_format($inputTax, 3) }}</span> <span class="text-xs font-bold text-gray-500">{{ $taxCurrency }}</span>
             </div>
-            <div class="text-[11px] text-gray-400 font-medium">{{ t('الضريبة المدفوعة للموردين على المشتريات') }}</div>
+            <div class="text-[11px] text-gray-500 font-medium">{{ t('صافي الضريبة المدفوعة للموردين بعد مردودات المشتريات') }}</div>
         </div>
 
         <!-- Card 4: Net VAT Payable / Refundable -->
@@ -70,7 +84,7 @@
                 {{ $isPayable ? t('صافي الضريبة المستحقة للدائرة') : t('رصيد دائن مدور للفترة القادمة') }}
             </span>
             <div class="text-2xl font-black {{ $isPayable ? 'text-[#1F2E4A]' : 'text-emerald-700' }} font-mono">
-                {{ number_format(abs($netTaxPayable), 3) }} <span class="text-xs font-bold">{{ $tenant->currency ?? 'JOD' }}</span>
+                <span dir="ltr" class="bidi-ltr inline-block">{{ number_format(abs($netTaxPayable), 3) }}</span> <span class="text-xs font-bold">{{ $taxCurrency }}</span>
             </div>
             <div class="text-[11px] font-bold {{ $isPayable ? 'text-rose-700' : 'text-emerald-700' }}">
                 {{ $isPayable ? t('واجبة التوريد لضريبة الدخل والمبيعات') : t('فائض ضريبي مدور للاسترداد أو الخصم') }}
@@ -108,11 +122,11 @@
                 </div>
 
                 <div class="text-end space-y-1 bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs">
-                    <div>{{ t('الرقم الضريبي للمكلف (TIN):') }} <strong class="font-mono text-sm text-[#1F2E4A]">{{ $tenant->tax_number ?? '—' }}</strong></div>
+                    <div>{{ t('الرقم الضريبي للمكلف (TIN):') }} <strong class="font-mono text-sm text-[#1F2E4A] bidi-ltr inline-block" dir="ltr">{{ $tenant->tax_number ?? '—' }}</strong></div>
                     <div>{{ t('اسم المكلف / المنشأة:') }} <strong class="text-gray-900">{{ (app()->getLocale() === 'en' && !empty($tenant->name_en)) ? $tenant->name_en : ($tenant->name ?? t('وثيق لإدارة الأعمال')) }}</strong></div>
-                    <div>{{ t('السجل التجاري:') }} <strong class="font-mono text-gray-800">{{ $tenant->commercial_register ?? $tenant->commercial_record ?? '—' }}</strong></div>
-                    <div>{{ t('الفترة الضريبية:') }} <strong class="text-[#1F2E4A]">{{ $period === 'all' ? t('كامل الحركات حتى تاريخه') : $period }}</strong></div>
-                    <div>{{ t('تاريخ تحرير الإقرار:') }} <strong class="font-mono text-gray-600">{{ date('Y-m-d') }}</strong></div>
+                    <div>{{ t('السجل التجاري:') }} <strong class="font-mono text-gray-800 bidi-ltr inline-block" dir="ltr">{{ $tenant->commercial_register ?? $tenant->commercial_record ?? '—' }}</strong></div>
+                    <div>{{ t('الفترة الضريبية:') }} <strong class="text-[#1F2E4A] bidi-ltr inline-block" dir="ltr">{{ $period === 'all' ? t('كامل الحركات حتى تاريخه') : $period }}</strong></div>
+                    <div>{{ t('تاريخ تحرير الإقرار:') }} <strong class="font-mono text-gray-600 bidi-ltr inline-block" dir="ltr">{{ date('Y-m-d') }}</strong></div>
                 </div>
             </div>
 
@@ -130,81 +144,81 @@
                     </thead>
                     <tbody class="divide-y divide-gray-300 font-medium text-gray-800">
                         
-                        <!-- Header Group 1: المبيعات وضريبة المخرجات -->
+                        <!-- Header Group 1: المبيعات وضريبة المخرجات (QA-043 Dynamic Bands 1-4 net of returns) -->
                         <tr class="bg-gray-100 font-black text-gray-900 text-[11px]">
                             <td colspan="5" class="py-2 px-3 border border-gray-300 bg-gray-100">
-                                {{ t('أولاً: المبيعات المحلية والسلع والخدمات المصدرة (ضريبة المخرجات)') }}
+                                {{ t('أولاً: المبيعات المحلية والسلع والخدمات المصدرة (ضريبة المخرجات — صافي بعد المردودات)') }}
                             </td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">1</td>
                             <td class="py-2.5 px-3 border border-gray-200 font-bold">{{ t('المبيعات المحلية للسلع والخدمات الخاضعة للنسبة العامة') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-bold border border-gray-200">{{ number_format($totalSalesTaxable, 3) }}</td>
-                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black text-blue-700 border border-gray-200">{{ number_format($outputTax, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-bold border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b1_base'], 3) }}</span></td>
+                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ $fmtTaxRate }}%</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-blue-700 border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b1_tax'], 3) }}</span></td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">2</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المبيعات الخاضعة لنسب خاصة أو مخفضة (4% / 8% / 10%)') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
-                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">—</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b2_base'], 3) }}</span></td>
+                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ $tb['reduced_rates_label'] ?? '—' }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-bold text-blue-700 border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b2_tax'], 3) }}</span></td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">3</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('الصادرات من السلع والخدمات والمبيعات بنسبة الصفر (0%)') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b3_base'], 3) }}</span></td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">0%</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">0.000</span></td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">4</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المبيعات المعفاة من الضريبة العامة على المبيعات') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">{{ number_format($totalSalesExempt, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b4_base'], 3) }}</span></td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ t('معفاة') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">0.000</span></td>
                         </tr>
                         <tr class="bg-blue-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">A</td>
                             <td class="py-2.5 px-3 border border-gray-300">{{ t('مجموع المبيعات وضريبة المخرجات المستحقة (البنود 1 + 2 + 3 + 4)') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black border border-gray-300">{{ number_format($totalSalesTaxable + $totalSalesExempt, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black border border-gray-300"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($totalSalesTaxable + $totalSalesExempt, 3) }}</span></td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">—</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black text-blue-800 border border-gray-300">{{ number_format($outputTax, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-blue-800 border border-gray-300"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($outputTax, 3) }}</span> {{ $taxCurrency }}</td>
                         </tr>
 
-                        <!-- Header Group 2: المشتريات وضريبة المدخلات -->
+                        <!-- Header Group 2: المشتريات وضريبة المدخلات (QA-043 Dynamic Bands 5-7 net of returns) -->
                         <tr class="bg-gray-100 font-black text-gray-900 text-[11px]">
                             <td colspan="5" class="py-2 px-3 border border-gray-300 bg-gray-100">
-                                {{ t('ثانياً: المشتريات والمستوردات المؤهلة للخصم (ضريبة المدخلات)') }}
+                                {{ t('ثانياً: المشتريات والمستوردات المؤهلة للخصم (ضريبة المدخلات — صافي بعد المردودات)') }}
                             </td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">5</td>
-                            <td class="py-2.5 px-3 border border-gray-200 font-bold">{{ t('المشتريات المحلية والمستوردات الخاضعة للنسبة العامة (16%)') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-bold border border-gray-200">{{ number_format($totalPurchasesTaxable, 3) }}</td>
-                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black text-emerald-700 border border-gray-200">{{ number_format($inputTax, 3) }}</td>
+                            <td class="py-2.5 px-3 border border-gray-200 font-bold">{{ t('المشتريات المحلية والمستوردات الخاضعة للضريبة') }} ({{ $fmtTaxRate }}%)</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-bold border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b5_base'], 3) }}</span></td>
+                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ $fmtTaxRate }}%</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-emerald-700 border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b5_tax'], 3) }}</span></td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">6</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('مشتريات الأصول الثابتة والرأسمالية الخاضعة للخصم') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
-                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">16%</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b6_base'], 3) }}</span></td>
+                            <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ $fmtTaxRate }}%</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-bold text-emerald-700 border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b6_tax'], 3) }}</span></td>
                         </tr>
                         <tr>
                             <td class="py-2.5 px-3 text-center font-mono font-bold border border-gray-200">7</td>
                             <td class="py-2.5 px-3 border border-gray-200">{{ t('المشتريات غير الخاضعة للضريبة أو المعفاة') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">{{ number_format($totalPurchasesExempt, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($tb['b7_base'], 3) }}</span></td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-200">{{ t('معفاة') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200">0.000</td>
+                            <td class="py-2.5 px-3 text-end font-mono border border-gray-200"><span dir="ltr" class="bidi-ltr inline-block">0.000</span></td>
                         </tr>
                         <tr class="bg-emerald-50/70 font-black text-gray-900">
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">B</td>
                             <td class="py-2.5 px-3 border border-gray-300">{{ t('مجموع المشتريات وضريبة المدخلات القابلة للخصم (البنود 5 + 6 + 7)') }}</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black border border-gray-300">{{ number_format($totalPurchasesTaxable + $totalPurchasesExempt, 3) }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black border border-gray-300"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($totalPurchasesTaxable + $totalPurchasesExempt, 3) }}</span></td>
                             <td class="py-2.5 px-3 text-center font-mono border border-gray-300">—</td>
-                            <td class="py-2.5 px-3 text-end font-mono font-black text-emerald-800 border border-gray-300">{{ number_format($inputTax, 3) }} {{ $tenant->currency ?? 'JOD' }}</td>
+                            <td class="py-2.5 px-3 text-end font-mono font-black text-emerald-800 border border-gray-300"><span dir="ltr" class="bidi-ltr inline-block">{{ number_format($inputTax, 3) }}</span> {{ $taxCurrency }}</td>
                         </tr>
 
                         <!-- Final Calculation Summary -->
@@ -216,7 +230,7 @@
                             <td class="py-3 px-3 border border-gray-400 text-end font-mono text-xs text-gray-500">—</td>
                             <td class="py-3 px-3 border border-gray-400 text-center font-mono text-xs text-gray-500">—</td>
                             <td class="py-3 px-3 border border-gray-400 text-end font-mono font-black text-base {{ $isPayable ? 'text-[#1F2E4A]' : 'text-emerald-700' }}">
-                                {{ number_format($netTaxPayable, 3) }} {{ $tenant->currency ?? 'JOD' }}
+                                <span dir="ltr" class="bidi-ltr inline-block">{{ number_format($netTaxPayable, 3) }}</span> {{ $taxCurrency }}
                             </td>
                         </tr>
                     </tbody>
@@ -234,7 +248,7 @@
                 <div class="space-y-4 text-end sm:border-s sm:ps-6 border-gray-200">
                     <div>{{ t('اسم المفوض بالتوقيع:') }} <strong class="text-gray-900">{{ $tenant->signatory_name ?? t('المدير العام') }}</strong></div>
                     <div>{{ t('التوقيع والخاتم الرسمي: ___________________________') }}</div>
-                    <div>{{ t('التاريخ:') }} <strong class="font-mono text-gray-700">{{ date('Y-m-d') }}</strong></div>
+                    <div>{{ t('التاريخ:') }} <strong class="font-mono text-gray-700 bidi-ltr inline-block" dir="ltr">{{ date('Y-m-d') }}</strong></div>
                 </div>
             </div>
 
@@ -247,7 +261,7 @@
             <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
                 <div>
                     <h3 class="font-bold text-sm text-[#1F2E4A]">{{ t('سجل فواتير المبيعات الضريبية الصادرة') }}</h3>
-                    <p class="text-[11px] text-gray-500">{{ t('الفواتير المحملة بضريبة المبيعات 16% الصادرة للعملاء خلال الفترة') }}</p>
+                    <p class="text-[11px] text-gray-500">{{ t('الفواتير المحملة بضريبة المبيعات') }} ({{ $fmtTaxRate }}%) {{ t('الصادرة للعملاء خلال الفترة') }}</p>
                 </div>
                 <span class="font-mono font-bold text-xs bg-[#1F2E4A]/10 text-[#1F2E4A] px-2.5 py-1 rounded-lg">
                     {{ t('العدد:') }} {{ count($salesInvoices) }} {{ t('فاتورة') }}
@@ -262,7 +276,7 @@
                             <th class="py-2.5 px-3">{{ t('تاريخ الإصدار') }}</th>
                             <th class="py-2.5 px-3">{{ t('المستفيد / العميل') }}</th>
                             <th class="py-2.5 px-3 text-end font-mono">{{ t('المبلغ الصافي (قبل الضريبة)') }}</th>
-                            <th class="py-2.5 px-3 text-end font-mono">{{ t('الضريبة 16%') }}</th>
+                            <th class="py-2.5 px-3 text-end font-mono">{{ t('الضريبة') }} ({{ $fmtTaxRate }}%)</th>
                             <th class="py-2.5 px-3 text-end font-mono">{{ t('الإجمالي النهائي') }}</th>
                             <th class="py-2.5 px-3 text-center">{{ t('الفوترة الوطنية (JoFotara)') }}</th>
                         </tr>
