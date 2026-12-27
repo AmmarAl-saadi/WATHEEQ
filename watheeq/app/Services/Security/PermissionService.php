@@ -14,7 +14,7 @@ class PermissionService
             return false;
         }
 
-        if (($user->role ?? '') === 'admin') {
+        if (($user->role ?? '') === 'admin' || !empty($user->is_platform_admin)) {
             return true;
         }
 
@@ -26,14 +26,11 @@ class PermissionService
         // one tenant must not inherit implicit access to another tenant.
         $hasRoles = DB::table('user_roles')->where('user_id', $userId)->exists();
 
-        // Migration bridge (§15-01): accounts that were created before the
-        // role matrix was rolled out have no role assignment at all. They keep
-        // the module-level gate enforced by WatheeqAuthMiddleware, which is the
-        // behaviour they had before EnforcePermission was attached to the whole
-        // route table. As soon as an administrator assigns a role, the strict
-        // permission matrix below applies and the bridge stops for that user.
-        if (!$hasRoles && config('permissions.legacy_unassigned_users_open', true)) {
-            return true;
+        // Fail-closed by default (QA-024): a non-admin account with zero role
+        // assignments is denied access unless the legacy bridge is explicitly
+        // enabled via config (`WATHEEQ_LEGACY_RBAC_OPEN=true`).
+        if (!$hasRoles) {
+            return (bool) config('permissions.legacy_unassigned_users_open', false);
         }
 
         return DB::table('user_roles')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Platform\ApiTokenService;
 use App\Services\Security\PermissionService;
 use Closure;
 use Illuminate\Http\Request;
@@ -12,6 +13,21 @@ class EnforcePermission
 {
     public function handle(Request $request, Closure $next, string $permission): Response
     {
+        // Stateless API v1 bearer-token calls authenticated by ApiTokenMiddleware
+        // authorize via token abilities (`read` / `write`) instead of web sessions.
+        $apiToken = $request->attributes->get(ApiTokenMiddleware::ATTRIBUTE);
+        if ($apiToken) {
+            $requiredAbility = in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true) ? 'read' : 'write';
+            if (!app(ApiTokenService::class)->can($apiToken, $requiredAbility)) {
+                return response()->json([
+                    'error' => 'forbidden',
+                    'message' => "This token does not carry the {$requiredAbility} ability.",
+                ], 403);
+            }
+
+            return $next($request);
+        }
+
         $userId = (int) session('active_user_id', 0);
         $tenantId = (int) session('active_tenant_id', 0);
 

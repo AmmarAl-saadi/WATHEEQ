@@ -38,6 +38,7 @@ class RoutePermissionAuditTest extends TestCase
         // FR-B5: the customer portal is reached with a single-use, expiring
         // token that is itself the credential; there is no ERP session.
         'erp.portal.view',
+        'erp.portal.confirm',
         // FR-E1: the write API authenticates with a bearer token that carries a
         // tenant and explicit abilities; there is no ERP session to gate on.
         'api.v1.customers.store',

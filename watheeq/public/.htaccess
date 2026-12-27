@@ -5,8 +5,8 @@
 
     RewriteEngine On
 
-    # Block access to sensitive files: .env, .git, SQLite databases, logs, source maps
-    RewriteRule ^(\.env|\.git|\.user_uploaded|.*\.sqlite|.*\.sqlite3|.*\.log|.*\.map|composer\.(json|lock)|package\.(json|lock))$ - [F,L,NC]
+    # Block access to sensitive files: .env*, .git*, backups, SQL dumps, archives, SQLite databases, logs, source maps, agent docs (QA-076)
+    RewriteRule (^|/)(\.env.*|\.git.*|\.user_uploaded|.*\.sqlite3?|.*\.sql|.*\.zip|.*\.tar\.gz|.*\.bak|.*\.backup|.*\.log|.*\.map|composer\.(json|lock)|package(-lock)?\.json|AGENTS\.md)$ - [F,L,NC]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -29,6 +29,11 @@
 
 # Block access to hidden files and directories
 <FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Defense-in-depth block on sensitive files & backups (QA-076)
+<FilesMatch "(?i)(\.env.*|\.(sql|sqlite|sqlite3|zip|tar|gz|bak|backup|log|map)|composer\.(json|lock)|package(-lock)?\.json|AGENTS\.md)$">
     Require all denied
 </FilesMatch>
 

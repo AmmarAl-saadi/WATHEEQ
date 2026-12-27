@@ -51,5 +51,6 @@ Thumbs.db
 Desktop.ini
 
 # Versioned release templates (safe to publish: no secrets inside)
+!watheeq/.env.example
 !watheeq/.env.production.example
 !watheeq/database/sql/*.sql

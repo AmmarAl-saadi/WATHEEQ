@@ -236,6 +236,11 @@ class ApiV1Controller extends Controller
 
     private function tenantId(): int
     {
+        $token = request()->attributes->get(\App\Http\Middleware\ApiTokenMiddleware::ATTRIBUTE);
+        if ($token && !empty($token->tenant_id)) {
+            return (int) $token->tenant_id;
+        }
+
         $tenant = $this->getTenant();
 
         return $tenant ? (int) $tenant->id : 1;

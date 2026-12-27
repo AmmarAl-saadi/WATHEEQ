@@ -26,7 +26,7 @@ Route::post('/register', [\App\Http\Controllers\SaasPlatformController::class, '
 Route::get('/login/mfa', [AuthController::class, 'showMfa'])->name('login.mfa');
 Route::post('/login/mfa', [AuthController::class, 'verifyMfa'])->middleware('throttle:5,1')->name('login.mfa.verify');
 Route::get('/locale/{locale}', [\App\Http\Controllers\LocaleController::class, 'switch'])->name('locale.public');
-Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Page 0: Dashboard
 Route::get('/', [ErpController::class, 'dashboard'])->middleware($can('dashboard.view'))->name('erp.dashboard');
@@ -106,10 +106,13 @@ Route::post('/fixed-assets', [ErpController::class, 'storeFixedAsset'])->middlew
 // Page 3: Hesabate HR & Sub-Screens
 Route::get('/hr', [ErpController::class, 'hr'])->middleware($can('hr.view'))->name('erp.hr');
 Route::post('/hr/employees', [ErpController::class, 'storeEmployee'])->middleware($can('hr.manage'))->name('erp.hr.store');
+Route::post('/hr/employees/{id}/deactivate', [ErpController::class, 'deactivateEmployee'])->whereNumber('id')->middleware($can('hr.manage'))->name('erp.hr.employees.deactivate');
 Route::post('/hr/run-payroll', [ErpController::class, 'runPayrollExecution'])->middleware($can('hr.manage'))->name('erp.hr.run_payroll');
 Route::get('/hr/payroll', [ErpController::class, 'payroll'])->middleware($can('hr.view'))->name('erp.hr.payroll');
+Route::post('/hr/payroll/{id}/reverse', [\App\Http\Controllers\HrWorkplaceController::class, 'reversePayroll'])->whereNumber('id')->middleware($can('hr.manage'))->name('erp.hr.payroll.reverse');
 Route::post('/hr/payroll/rates', [ErpController::class, 'savePayrollRates'])->middleware($can('hr.manage'))->name('erp.hr.payroll.rates');
 Route::post('/hr/payroll/rules', [ErpController::class, 'storePayrollRule'])->middleware($can('hr.manage'))->name('erp.hr.payroll.rules.store');
+Route::post('/hr/payroll/rules/{id}/close', [\App\Http\Controllers\HrWorkplaceController::class, 'closeRule'])->whereNumber('id')->middleware($can('hr.manage'))->name('erp.hr.payroll.rules.close');
 Route::get('/hr/employee-editor/{id?}', [ErpController::class, 'employeeEditor'])->middleware($can('hr.view'))->name('erp.hr.employee_editor');
 Route::post('/hr/employee-editor', [ErpController::class, 'storeEmployeeEditor'])->middleware($can('hr.manage'))->name('erp.hr.employee_editor.store');
 Route::get('/hr/vouchers/{type?}', [ErpController::class, 'employeeVoucher'])->middleware($can('hr.view'))->name('erp.hr.employee_voucher');
@@ -122,6 +125,7 @@ Route::get('/hr/salary-editor', [ErpController::class, 'salaryEditor'])->middlew
 Route::post('/hr/salary-editor', [ErpController::class, 'storeSalaryEditor'])->middleware($can('hr.manage'))->name('erp.hr.salary_editor.store');
 Route::get('/hr/tax-exempt', [\App\Http\Controllers\HrWorkplaceController::class, 'taxExemptEditor'])->middleware($can('hr.view'))->name('erp.hr.tax_exempt');
 Route::post('/hr/tax-exempt', [\App\Http\Controllers\HrWorkplaceController::class, 'storeTaxExempt'])->middleware($can('hr.manage'))->name('erp.hr.tax_exempt.store');
+Route::delete('/hr/tax-exempt/{id}', [ErpController::class, 'deleteHrTaxExempt'])->middleware($can('hr.manage'))->name('erp.hr.tax_exempt.delete');
 Route::get('/hr/biometric', [\App\Http\Controllers\HrWorkplaceController::class, 'biometric'])->middleware($can('hr.view'))->name('erp.hr.biometric');
 Route::post('/hr/biometric/import', [\App\Http\Controllers\HrWorkplaceController::class, 'importBiometricPunch'])->middleware($can('hr.manage'))->name('erp.hr.biometric.import');
 
@@ -131,7 +135,9 @@ Route::post('/hotels/rooms', [ErpController::class, 'storeHotelRoom'])->middlewa
 Route::post('/hotels/bookings', [ErpController::class, 'storeBooking'])->middleware($can('hotels.manage'))->name('erp.hotels.store');
 Route::get('/hotels/bookings/{id}/folio', [\App\Http\Controllers\HotelFolioController::class, 'folio'])->whereNumber('id')->middleware($can('hotels.view'))->name('erp.hotels.bookings.folio');
 Route::post('/hotels/bookings/{id}/charges', [\App\Http\Controllers\HotelFolioController::class, 'storeCharge'])->whereNumber('id')->middleware($can('hotels.manage'))->name('erp.hotels.bookings.charges.store');
+Route::post('/hotels/bookings/{id}/partial-payment', [\App\Http\Controllers\HotelFolioController::class, 'recordPartialPayment'])->whereNumber('id')->middleware($can('hotels.manage'))->name('erp.hotels.bookings.partial_payment');
 Route::post('/hotels/bookings/{id}/checkout', [\App\Http\Controllers\HotelFolioController::class, 'checkout'])->whereNumber('id')->middleware($can('hotels.manage'))->name('erp.hotels.bookings.checkout');
+Route::post('/hotels/folio-charges/{id}/reverse', [\App\Http\Controllers\HotelFolioController::class, 'reverseCharge'])->whereNumber('id')->middleware($can('hotels.manage'))->name('erp.hotels.folio_charges.reverse');
 Route::get('/hotels/guests', [ErpController::class, 'hotelGuests'])->middleware($can('hotels.view'))->name('erp.hotels.guests');
 Route::post('/hotels/guests', [ErpController::class, 'storeHotelGuest'])->middleware($can('hotels.manage'))->name('erp.hotels.guests.store');
 Route::post('/hotels/guests/{id}/blacklist', [ErpController::class, 'toggleHotelGuestBlacklist'])->whereNumber('id')->middleware($can('hotels.manage'))->name('erp.hotels.guests.blacklist');
@@ -140,9 +146,12 @@ Route::delete('/hotels/guests/{id}', [ErpController::class, 'deleteHotelGuest'])
 // Page 5: POS & Sub-Screens
 Route::get('/pos', [\App\Http\Controllers\PosController::class, 'index'])->middleware($can('pos.view'))->name('erp.pos');
 Route::post('/pos/checkout', [\App\Http\Controllers\PosController::class, 'checkout'])->middleware($can('pos.view'))->name('erp.pos.checkout');
+Route::post('/pos/invoices/{id}/reverse', [\App\Http\Controllers\PosController::class, 'reverseInvoice'])->whereNumber('id')->middleware($can('pos.manage'))->name('erp.pos.invoices.reverse');
 Route::get('/pos/hub', [\App\Http\Controllers\PosController::class, 'hub'])->middleware($can('pos.view'))->name('erp.pos.hub');
 Route::get('/pos/campaigns', [\App\Http\Controllers\PosController::class, 'campaigns'])->middleware($can('pos.view'))->name('erp.pos.campaigns');
 Route::post('/pos/campaigns', [\App\Http\Controllers\PosController::class, 'storeCampaign'])->middleware($can('pos.manage'))->name('erp.pos.campaigns.store');
+Route::post('/pos/campaigns/{id}/toggle', [\App\Http\Controllers\PosController::class, 'toggleCampaign'])->whereNumber('id')->middleware($can('pos.manage'))->name('erp.pos.campaigns.toggle');
+Route::delete('/pos/campaigns/{id}', [\App\Http\Controllers\PosController::class, 'deleteCampaign'])->whereNumber('id')->middleware($can('pos.manage'))->name('erp.pos.campaigns.delete');
 Route::get('/pos/shifts', [\App\Http\Controllers\PosController::class, 'shifts'])->middleware($can('pos.view'))->name('erp.pos.shifts');
 Route::get('/pos/shifts/{id}/zreport', [\App\Http\Controllers\PosController::class, 'zReport'])->whereNumber('id')->middleware($can('pos.view'))->name('erp.pos.shifts.zreport');
 Route::post('/pos/shifts/open', [\App\Http\Controllers\PosController::class, 'openShift'])->middleware($can('pos.manage'))->name('erp.pos.shifts.open');
@@ -212,6 +221,7 @@ Route::get('/invoices/{id}/ubl-xml', [\App\Http\Controllers\JoFotaraController::
 
 // §02-04 Fiscal calendar: periods, period close/reopen and year-end close
 Route::get('/fiscal-calendar', [\App\Http\Controllers\FiscalCalendarController::class, 'index'])->middleware($can('accounting.view'))->name('erp.fiscal.index');
+Route::post('/fiscal-calendar/years', [\App\Http\Controllers\FiscalCalendarController::class, 'storeYear'])->middleware($can('accounting.manage'))->name('erp.fiscal.years.store');
 Route::post('/fiscal-calendar/periods', [\App\Http\Controllers\FiscalCalendarController::class, 'storePeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.store');
 Route::post('/fiscal-calendar/periods/{id}/close', [\App\Http\Controllers\FiscalCalendarController::class, 'closePeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.close');
 Route::post('/fiscal-calendar/periods/{id}/reopen', [\App\Http\Controllers\FiscalCalendarController::class, 'reopenPeriod'])->middleware($can('accounting.manage'))->name('erp.fiscal.periods.reopen');
@@ -244,8 +254,12 @@ Route::post('/vouchers/installments', [ErpController::class, 'storeInstallmentVo
 // Enterprise & Government-Grade Extensions (PDF Specification Baseline)
 Route::get('/projects', [ErpController::class, 'projects'])->middleware($can('projects.view'))->name('erp.projects');
 Route::post('/projects', [ErpController::class, 'storeProject'])->middleware($can('projects.manage'))->name('erp.projects.store');
+Route::post('/projects/{id}/update', [\App\Http\Controllers\ProjectBoqController::class, 'updateProject'])->whereNumber('id')->middleware($can('projects.manage'))->name('erp.projects.update');
+Route::delete('/projects/{id}', [\App\Http\Controllers\ProjectBoqController::class, 'deleteProject'])->whereNumber('id')->middleware($can('projects.manage'))->name('erp.projects.delete');
 Route::post('/projects/{id}/costs', [ErpController::class, 'storeProjectCost'])->whereNumber('id')->middleware($can('projects.manage'))->name('erp.projects.costs.store');
 Route::post('/projects/{id}/boq', [\App\Http\Controllers\ProjectBoqController::class, 'storeBoq'])->whereNumber('id')->middleware($can('projects.manage'))->name('erp.projects.boq.store');
+Route::post('/projects/{id}/boq/{boqId}/update', [\App\Http\Controllers\ProjectBoqController::class, 'updateBoqItem'])->whereNumber(['id', 'boqId'])->middleware($can('projects.manage'))->name('erp.projects.boq.update');
+Route::delete('/projects/{id}/boq/{boqId}', [\App\Http\Controllers\ProjectBoqController::class, 'deleteBoqItem'])->whereNumber(['id', 'boqId'])->middleware($can('projects.manage'))->name('erp.projects.boq.delete');
 Route::get('/projects/{id}/print', [\App\Http\Controllers\ProjectBoqController::class, 'printProject'])->whereNumber('id')->middleware($can('projects.view'))->name('erp.projects.print');
 Route::get('/procurement/matching', [\App\Http\Controllers\ThreeWayMatchingController::class, 'index'])->middleware($can('purchasing.view'))->name('erp.procurement.matching');
 Route::redirect('/procurement/three-way-matching', '/procurement/matching')->middleware($can('purchasing.view'))->name('erp.procurement.three_way_matching');
@@ -290,6 +304,9 @@ Route::get('/ai/assistant', [ErpController::class, 'aiAssistant'])->middleware($
 // CRM Pipeline & Manufacturing BOM (P1/P2 Enterprise Modules)
 Route::get('/crm', [\App\Http\Controllers\CrmController::class, 'index'])->middleware($can('crm.view'))->name('erp.crm.index');
 Route::post('/crm', [\App\Http\Controllers\CrmController::class, 'store'])->middleware($can('crm.create'))->name('erp.crm.store');
+Route::post('/crm/leads/{id}/update', [\App\Http\Controllers\CrmController::class, 'update'])->whereNumber('id')->middleware($can('crm.create'))->name('erp.crm.leads.update');
+Route::delete('/crm/leads/{id}', [\App\Http\Controllers\CrmController::class, 'destroy'])->whereNumber('id')->middleware($can('crm.create'))->name('erp.crm.leads.delete');
+Route::post('/crm/leads/{id}/convert', [\App\Http\Controllers\CrmController::class, 'convertToCustomer'])->whereNumber('id')->middleware($can('crm.create'))->name('erp.crm.leads.convert');
 Route::get('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'index'])->middleware($can('manufacturing.view'))->name('erp.manufacturing.bom');
 Route::post('/manufacturing/bom', [\App\Http\Controllers\ManufacturingController::class, 'store'])->middleware($can('manufacturing.create'))->name('erp.manufacturing.bom.store');
 Route::get('/manufacturing/bom/{id}/print', [\App\Http\Controllers\ProjectBoqController::class, 'printBom'])->whereNumber('id')->middleware($can('manufacturing.view'))->name('erp.manufacturing.bom.print');
@@ -338,6 +355,8 @@ Route::post('/crm/opportunities', [ErpController::class, 'storeCrmOpportunity'])
 Route::post('/crm/opportunities/{id}/stage', [ErpController::class, 'moveCrmStage'])->whereNumber('id')->middleware($can('crm.create'))->name('erp.crm.opportunities.stage');
 
 Route::get('/commercial', [ErpController::class, 'salesCommercial'])->middleware($can('invoicing.view'))->name('erp.sales.commercial');
+Route::post('/commercial/quotations', [\App\Http\Controllers\SalesOrderController::class, 'storeQuotation'])->middleware($can('invoicing.create'))->name('erp.sales.quotations.store');
+Route::post('/commercial/quotations/{id}/convert', [\App\Http\Controllers\SalesOrderController::class, 'convertToOrder'])->whereNumber('id')->middleware($can('invoicing.create'))->name('erp.sales.quotations.convert');
 Route::post('/commercial/quotations/{id}/versions', [ErpController::class, 'storeQuotationVersion'])->whereNumber('id')->middleware($can('invoicing.create'))->name('erp.sales.quotations.versions.store');
 Route::post('/commercial/reservations', [ErpController::class, 'storeReservation'])->middleware($can('invoicing.create'))->name('erp.sales.reservations.store');
 Route::post('/commercial/reservations/release', [ErpController::class, 'releaseReservation'])->middleware($can('invoicing.create'))->name('erp.sales.reservations.release');
@@ -347,8 +366,9 @@ Route::get('/customer-portal', [ErpController::class, 'customerPortal'])->middle
 Route::post('/customer-portal/tokens', [ErpController::class, 'issuePortalToken'])->middleware($can('contacts.manage'))->name('erp.customer_portal.tokens.store');
 Route::post('/customer-portal/deliveries', [ErpController::class, 'storeMessageDelivery'])->middleware($can('contacts.manage'))->name('erp.customer_portal.deliveries.store');
 
-// FR-B5: the only public ERP route. A single-use, expiring token is the credential.
-Route::get('/portal/{token}', [ErpController::class, 'customerPortalView'])->name('erp.portal.view');
+// FR-B5: the only public ERP route. A single-use, expiring token is the credential (QA-070, QA-107).
+Route::get('/portal/{token}', [ErpController::class, 'customerPortalView'])->middleware('throttle:30,1')->name('erp.portal.view');
+Route::post('/portal/{token}/confirm', [ErpController::class, 'customerPortalConfirm'])->middleware('throttle:30,1')->name('erp.portal.confirm');
 
 // Phase 3: operations desk (attendance, disposals, work orders, billing, replenishment, offline POS)
 Route::get('/operations', [ErpController::class, 'operationsDesk'])->middleware($can('accounting.view'))->name('erp.operations');
@@ -361,6 +381,7 @@ Route::post('/operations/progress-billings', [ErpController::class, 'storeProgre
 Route::post('/operations/replenishment', [ErpController::class, 'storeReplenishment'])->middleware($can('inventory.manage'))->name('erp.operations.replenishment.store');
 Route::post('/operations/replenishment/calc', [ErpController::class, 'calculateReplenishment'])->middleware($can('inventory.view'))->name('erp.operations.replenishment.calc');
 Route::post('/operations/pos-offline', [ErpController::class, 'storeOfflineSale'])->middleware($can('pos.manage'))->name('erp.operations.pos_offline.store');
+Route::post('/operations/pos-offline/{id}/replay', [ErpController::class, 'replayPosOffline'])->whereNumber('id')->middleware($can('pos.manage'))->name('erp.operations.pos_offline.replay');
 
 // Phase 2 remainder (FR-D1/D2) and Phase 4 (FR-E/F/G): collections, dunning,
 // platform evidence and the insight dashboard.
@@ -465,38 +486,10 @@ Route::get('/reports/audit-log', [\App\Http\Controllers\EnterpriseWorkplaceContr
 
 // Convenience URL aliases for direct navigation (GET-only so POST /journals is NEVER shadowed!)
 Route::get('/users/switch-back', [\App\Http\Controllers\AdminController::class, 'switchBackToAdmin'])->middleware($can('dashboard.view'))->name('erp.users.switch_back');
-Route::get('/journals', fn () => redirect()->route('erp.journals.editor'));
-Route::get('/fiscal-years', fn () => redirect()->route('erp.fiscal.index'));
-Route::get('/installments', fn () => redirect()->route('erp.vouchers.installments'));
-Route::get('/warehouses', fn () => redirect()->route('erp.products'));
+Route::get('/journals', fn () => redirect()->route('erp.journals.editor'))->middleware($can('accounting.create'))->name('erp.journals.redirect');
+Route::get('/fiscal-years', fn () => redirect()->route('erp.fiscal.index'))->middleware($can('accounting.view'))->name('erp.fiscal_years.redirect');
+Route::get('/installments', fn () => redirect()->route('erp.vouchers.installments'))->middleware($can('invoicing.view'))->name('erp.installments.redirect');
+Route::get('/warehouses', fn () => redirect()->route('erp.products'))->middleware($can('inventory.view'))->name('erp.warehouses.redirect');
 
 Route::get('/insights', [ErpController::class, 'insights'])->middleware($can('reports.view'))->name('erp.insights');
 Route::get('/reports/budget-drilldown', [ErpController::class, 'budgetDrilldown'])->middleware($can('reports.view'))->name('erp.reports.budget_drilldown');
-
-// Versioned REST API v1 (Tenant-Scoped)
-Route::prefix('api/v1')->group(function () use ($can) {
-    Route::get('/openapi.json', [\App\Http\Controllers\ApiV1Controller::class, 'openapi'])->name('api.v1.openapi');
-    Route::get('/health', [\App\Http\Controllers\ApiV1Controller::class, 'health'])->name('api.v1.health');
-    Route::middleware([\App\Http\Middleware\WatheeqAuthMiddleware::class])->group(function () use ($can) {
-        Route::get('/accounts', [\App\Http\Controllers\ApiV1Controller::class, 'accounts'])->middleware($can('accounting.view'))->name('api.v1.accounts');
-        Route::get('/invoices', [\App\Http\Controllers\ApiV1Controller::class, 'invoices'])->middleware($can('invoicing.view'))->name('api.v1.invoices');
-        Route::get('/products', [\App\Http\Controllers\ApiV1Controller::class, 'products'])->middleware($can('inventory.view'))->name('api.v1.products');
-        Route::get('/customers', [\App\Http\Controllers\ApiV1Controller::class, 'customers'])->middleware($can('contacts.view'))->name('api.v1.customers');
-        Route::get('/quotations', [\App\Http\Controllers\ApiV1Controller::class, 'quotations'])->middleware($can('invoicing.view'))->name('api.v1.quotations');
-        Route::get('/sales-orders', [\App\Http\Controllers\ApiV1Controller::class, 'salesOrders'])->middleware($can('invoicing.view'))->name('api.v1.sales_orders');
-        Route::get('/bank-transactions', [\App\Http\Controllers\ApiV1Controller::class, 'bankTransactions'])->middleware($can('banking.view'))->name('api.v1.bank_transactions');
-        Route::get('/journals', [\App\Http\Controllers\ApiV1Controller::class, 'journals'])->middleware($can('accounting.view'))->name('api.v1.journals');
-        Route::get('/tax-declarations', [\App\Http\Controllers\ApiV1Controller::class, 'taxDeclarations'])->middleware($can('taxes.view'))->name('api.v1.tax_declarations');
-        Route::get('/payroll-runs', [\App\Http\Controllers\ApiV1Controller::class, 'payrollRuns'])->middleware($can('hr.view'))->name('api.v1.payroll_runs');
-        Route::get('/projects', [\App\Http\Controllers\ApiV1Controller::class, 'projects'])->middleware($can('projects.view'))->name('api.v1.projects');
-        Route::get('/fiscal-periods', [\App\Http\Controllers\ApiV1Controller::class, 'fiscalPeriods'])->middleware($can('accounting.view'))->name('api.v1.fiscal_periods');
-        Route::get('/jofotara-submissions', [\App\Http\Controllers\ApiV1Controller::class, 'jofotaraSubmissions'])->middleware($can('jofotara.view'))->name('api.v1.jofotara_submissions');
-    });
-
-    // FR-E1: the write surface is authenticated by a bearer token, not a session.
-    // A token carries a tenant and explicit abilities; see ApiTokenMiddleware.
-    Route::middleware([\App\Http\Middleware\ApiTokenMiddleware::class])->group(function () {
-        Route::post('/customers', [\App\Http\Controllers\ApiV1Controller::class, 'storeCustomer'])->name('api.v1.customers.store');
-        Route::post('/journal-entries', [\App\Http\Controllers\ApiV1Controller::class, 'storeJournal'])->name('api.v1.journals.store');
-    });
-});

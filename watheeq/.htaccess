@@ -1,5 +1,24 @@
+# Prevent directory listings (QA-076)
+Options -Indexes
+
+# Block hidden dotfiles (.env*, .git*, .htaccess, etc.)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Block sensitive application, backup, database, log, and archive files
+<FilesMatch "(?i)(\.env.*|\.(sql|sqlite|sqlite3|zip|tar|gz|tgz|bak|backup|old|orig|log|key|pem|ini|sh|yml|yaml)|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|AGENTS\.md)$">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
+    # Block direct web access to dotfiles, backups, SQL/ZIP archives, and internal directories
+    RewriteRule (^|/)(\..*|.*\.sql|.*\.sqlite3?|.*\.zip|.*\.tar\.gz|.*\.bak|.*\.backup|.*\.log|.*\.key|.*\.pem|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|AGENTS\.md)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
+
+    # Forward all legitimate requests into Laravel public/
     RewriteRule ^$ public/ [L]
     RewriteRule (.*) public/$1 [L]
 </IfModule>
