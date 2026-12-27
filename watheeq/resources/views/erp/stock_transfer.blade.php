@@ -277,7 +277,7 @@
         if (codeEl) codeEl.value = opt.getAttribute('data-code') || '';
         if (nameEl) nameEl.value = opt.getAttribute('data-name') || '';
         if (unitEl) {
-            const u = opt.getAttribute('data-unit') || 'قطعة';
+            const u = opt.getAttribute('data-unit') || @json(t('قطعة'));
             let matched = false;
             Array.from(unitEl.options).forEach(o => {
                 if (o.value === u) { o.selected = true; matched = true; }

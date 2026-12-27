@@ -170,7 +170,7 @@ function askAi() {
     const title = document.createElement('strong');
     const body = document.createTextNode(' ');
 
-    if (q.includes('سيولة') || q.includes('النقد') || /liquidity|cash/i.test(q)) {
+    if (q.includes(@json('سيولة')) || q.includes(@json('النقد')) || /liquidity|cash/i.test(q)) {
         title.textContent = @json(t('تقرير السيولة الفعلي:'));
         const ratioText = AI_METRICS.liquidityRatio === null
             ? @json(t('لا توجد ذمم دائنة قائمة لحساب النسبة.'))
@@ -180,13 +180,13 @@ function askAi() {
             + ' | ' + @json(t('الذمم الدائنة:')) + ' ' + AI_METRICS.payables + ' ' + AI_METRICS.currency
             + ' | ' + ratioText
             + ' | ' + @json(t('شيكات برسم التحصيل:')) + ' ' + AI_METRICS.pendingCheques + ' ' + AI_METRICS.currency + '.';
-    } else if (q.includes('شيكات') || q.includes('مرتجعة') || /cheque|bounce/i.test(q)) {
+    } else if (q.includes(@json('شيكات')) || q.includes(@json('مرتجعة')) || /cheque|bounce/i.test(q)) {
         title.textContent = @json(t('تقرير الشيكات الفعلي:'));
         body.textContent = ' '
             + @json(t('عدد الشيكات المرتجعة:')) + ' ' + AI_METRICS.bouncedCount
             + ' (' + AI_METRICS.bouncedTotal + ' ' + AI_METRICS.currency + ')'
             + ' | ' + @json(t('قيمة الشيكات قيد التحصيل:')) + ' ' + AI_METRICS.pendingCheques + ' ' + AI_METRICS.currency + '.';
-    } else if (q.includes('ضريبة') || q.includes('ISTD') || /tax|istd|jofotara/i.test(q)) {
+    } else if (q.includes(@json('ضريبة')) || q.includes('ISTD') || /tax|istd|jofotara/i.test(q)) {
         title.textContent = @json(t('حالة الضريبة و JoFotara الفعلية:'));
         body.textContent = ' '
             + @json(t('الفواتير المرسلة/المقبولة:')) + ' ' + AI_METRICS.jofotaraSubmitted

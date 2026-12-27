@@ -345,6 +345,7 @@ class Module2InventoryRemediationTest extends TestCase
             'code' => 'PA-M2-01',
             'name' => 'Samsung Monitor 27',
             'category' => $cat,
+            'brand' => 'Samsung',
             'unit' => 'قطعة',
             'cost_price' => 100.000,
             'sale_price' => 200.000,

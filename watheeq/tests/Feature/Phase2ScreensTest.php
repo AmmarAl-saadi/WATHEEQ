@@ -48,7 +48,7 @@ class Phase2ScreensTest extends TestCase
 
     public function test_fr_b5_portal_admin_screen_renders(): void
     {
-        $this->get('/customer-portal')->assertOk()->assertSee(t('سجل إرسال المستندات'));
+        $this->get('/customer-portal')->assertOk()->assertSee(t('سجل توثيق الإرسال (يدوي)'));
     }
 
     public function test_fr_b5_portal_link_is_single_use_over_http(): void
@@ -56,7 +56,8 @@ class Phase2ScreensTest extends TestCase
         $customer = DB::table('contacts')->where('tenant_id', $this->tenant->id)->firstOrFail();
         $token = app(CustomerPortalService::class)->issuePortalToken((int) $this->tenant->id, (int) $customer->id);
 
-        $this->get('/portal/' . $token)->assertOk()->assertSee($customer->name);
+        $this->get('/portal/' . $token)->assertOk()->assertSee('/portal/' . $token . '/confirm');
+        $this->post('/portal/' . $token . '/confirm')->assertOk()->assertSee($customer->name);
 
         // The same link cannot be replayed.
         $this->get('/portal/' . $token)

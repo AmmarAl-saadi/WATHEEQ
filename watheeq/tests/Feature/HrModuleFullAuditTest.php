@@ -126,6 +126,7 @@ class HrModuleFullAuditTest extends TestCase
         $this->post('/hr/settings', [
             'total_allowed_vacation_days' => 21,
             'paid_sick_leave_days' => 14,
+            'half_paid_sick_leave_days' => 14,
             'days_per_month' => 30,
         ])->assertRedirect(route('erp.hr.settings'));
         $this->assertEquals(21, (int) DB::table('hr_settings')->where('tenant_id', $t2Id)->value('total_allowed_vacation_days'));

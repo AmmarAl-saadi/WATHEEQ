@@ -151,6 +151,9 @@ class Phase4CollectionsTest extends TestCase
 
     public function test_fr_d2_issues_the_highest_level_once_per_month(): void
     {
+        // Clear any pre-seeded demo overdue invoices so this test asserts strictly against its own fixture.
+        DB::table('invoices')->where('tenant_id', $this->tenant->id)->delete();
+
         $customerId = $this->customer('شركة الأمل');
         $this->overdueInvoice($customerId, 1160.000, 31);
 
@@ -176,6 +179,9 @@ class Phase4CollectionsTest extends TestCase
 
     public function test_fr_d2_does_not_dun_a_customer_below_the_first_level(): void
     {
+        // Clear any pre-seeded demo overdue invoices so this test asserts strictly against its own fixture.
+        DB::table('invoices')->where('tenant_id', $this->tenant->id)->delete();
+
         $customerId = $this->customer('شركة السلام');
         $this->overdueInvoice($customerId, 200.000, 5);
 

@@ -529,15 +529,16 @@ trait HasHospitalityAndContactsActions
             ->where("tenant_id", $tenantId)
             ->where("id", (int) $id)
             ->first();
-        if ($note) {
-            DB::table("notepad_notes")
-                ->where("tenant_id", $tenantId)
-                ->where("id", (int) $id)
-                ->update([
-                    "is_completed" => !$note->is_completed,
-                    "updated_at" => now()
-                ]);
+        if (!$note) {
+            return redirect()->route("erp.notepad")->with("error", t("الملاحظة غير موجودة."));
         }
+        DB::table("notepad_notes")
+            ->where("tenant_id", $tenantId)
+            ->where("id", (int) $id)
+            ->update([
+                "is_completed" => !$note->is_completed,
+                "updated_at" => now()
+            ]);
         return redirect()->route("erp.notepad")->with("success", t("تم تحديث حالة الملاحظة بنجاح!"));
     }
 

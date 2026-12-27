@@ -123,7 +123,7 @@ class WebhookDeliveryTest extends TestCase
         $row = DB::table('webhook_deliveries')->where('id', $id)->first();
         $this->assertSame('failed', $row->status);
         $this->assertSame(500, (int) $row->response_code);
-        $this->assertSame('boom', $row->error);
+        $this->assertSame('HTTP 500 delivery failed', $row->error);
     }
 
     public function test_a_delivered_event_is_never_sent_twice(): void

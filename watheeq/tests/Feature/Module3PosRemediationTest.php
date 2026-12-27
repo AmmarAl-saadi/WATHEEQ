@@ -223,9 +223,10 @@ class Module3PosRemediationTest extends TestCase
             ->get('/pos/shifts/' . $zeroShiftId . '/zreport')
             ->assertOk();
         $zEnHtml = $zEn->getContent();
-        $this->assertStringContainsString('id="printableZReport"', $zEnHtml);
-        $this->assertStringContainsString("watheeqPrint('printableZReport', 'a4')", $zEnHtml);
-        $this->assertStringContainsString("watheeqPrint('printableZReport', 'thermal')", $zEnHtml);
+        $this->assertStringContainsString('id="printableZReportA4"', $zEnHtml);
+        $this->assertStringContainsString('id="printableZReportThermal"', $zEnHtml);
+        $this->assertStringContainsString("watheeqPrint('printableZReportA4', 'a4')", $zEnHtml);
+        $this->assertStringContainsString("watheeqPrint('printableZReportThermal', 'thermal')", $zEnHtml);
         $this->assertStringContainsString('/pos/shifts', $zEnHtml);
         $zEn->assertSee('SHF-ZERO-001');
         $zEn->assertSee('Zero Drawer Cashier');

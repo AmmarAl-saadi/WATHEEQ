@@ -158,7 +158,20 @@ trait HasPhase2CommercialActions
         $suppliers = DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['supplier', 'both'])->orderBy('name')->get();
         $customers = DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->orderBy('name')->get();
         $accounts = DB::table('accounts')->where('tenant_id', $tenantId)->orderBy('code')->get();
-        $warehouses = DB::table('products')->where('tenant_id', $tenantId)->whereNotNull('warehouse')->where('warehouse', '!=', '')->distinct()->orderBy('warehouse')->pluck('warehouse')->values();
+        $warehouses = \Illuminate\Support\Facades\Schema::hasTable('warehouses')
+            ? DB::table('warehouses')->where('tenant_id', $tenantId)->orderBy('id')->get(['id', 'name'])
+            : collect();
+        if ($warehouses->isEmpty()) {
+            $warehouses = DB::table('products')
+                ->where('tenant_id', $tenantId)
+                ->whereNotNull('warehouse')
+                ->where('warehouse', '!=', '')
+                ->distinct()
+                ->orderBy('warehouse')
+                ->pluck('warehouse')
+                ->values()
+                ->map(fn ($name, $idx) => (object) ['id' => $idx + 1, 'name' => $name]);
+        }
         $salesOrders = DB::table('sales_orders')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(20)->get();
 
         return view('erp.sales_commercial', compact(

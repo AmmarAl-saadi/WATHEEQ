@@ -48,8 +48,12 @@ class Wave0GlobalSecurityTest extends TestCase
 
         $token = app(CustomerPortalService::class)->issuePortalToken(1, (int) $customer->id);
 
-        // No session / unauthenticated guest
-        $first = $this->get('/portal/' . $token);
+        // No session / unauthenticated guest: GET shows confirmation, POST consumes & reveals statement
+        $confirm = $this->get('/portal/' . $token);
+        $confirm->assertOk();
+        $confirm->assertSee('/portal/' . $token . '/confirm');
+
+        $first = $this->post('/portal/' . $token . '/confirm');
         $first->assertOk();
         $first->assertSee($customer->name);
 

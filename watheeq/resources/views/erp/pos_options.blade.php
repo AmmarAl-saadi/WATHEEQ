@@ -238,7 +238,7 @@
                 </div>
             </div>
 
-            <!-- Tab 4: إظهار / إخفاء (Hidden 0 fallback + bound @checked — QA-054) -->
+            <!-- Tab 4: إظهار / إخفاء (Hidden 0 fallback + bound checked — QA-054) -->
             <div id="pos-pane-display" class="pos-tab-pane hidden p-5 space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     <label class="flex items-center gap-2 p-2.5 bg-gray-50 rounded border cursor-pointer font-bold">

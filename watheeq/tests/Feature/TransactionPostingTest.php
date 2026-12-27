@@ -186,9 +186,13 @@ class TransactionPostingTest extends TestCase
             ->assertOk()
             ->assertSee('action="' . route('erp.manufacturing.bom.store') . '"', false);
 
+        $prod = DB::table('products')->where('tenant_id', $user->tenant_id)->first();
+        $this->assertNotNull($prod);
+
         $this->post('/manufacturing/bom', [
             'bom_code' => 'BOM-TEST-1',
-            'product_name' => 'منتج اختبار',
+            'product_id' => $prod->id,
+            'product_name' => $prod->name,
             'quantity_produced' => '10',
             'material_cost' => '100',
             'labor_cost' => '50',

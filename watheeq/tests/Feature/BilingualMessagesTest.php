@@ -131,7 +131,7 @@ class BilingualMessagesTest extends TestCase
 
         $this->assertNotSame('', $flash, 'the voucher must flash a confirmation');
         $this->assertDoesNotMatchRegularExpression('/[\x{0600}-\x{06FF}]/u', $flash);
-        $this->assertSame('Payment voucher saved in Watheeq.', $flash);
+        $this->assertSame('Payment voucher saved and journal entries/cheques posted!', $flash);
     }
 
     /** The same flash notice stays Arabic for an Arabic request. */

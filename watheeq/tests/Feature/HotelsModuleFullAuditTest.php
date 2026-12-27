@@ -116,8 +116,13 @@ class HotelsModuleFullAuditTest extends TestCase
             'check_out' => date('Y-m-d', strtotime('+1 day')),
         ])->assertRedirect()->assertSessionHas('error');
 
-        // 5. Housekeeping cycle: occupied -> cleaning -> available
-        $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'cleaning'])->assertRedirect(route('erp.hotels'));
+        // 5. Housekeeping cycle: QA-065 blocks flipping occupied room with unpaid balance (redirects to folio checkout)
+        $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'cleaning'])
+            ->assertRedirect(url("/hotels/bookings/{$booking->id}/folio"));
+        $this->assertEquals('occupied', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));
+        $this->post("/hotels/bookings/{$booking->id}/checkout", [
+            'payment_amount' => 140.000,
+        ])->assertRedirect(url("/hotels/bookings/{$booking->id}/folio"));
         $this->assertEquals('cleaning', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));
         $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'available'])->assertRedirect(route('erp.hotels'));
         $this->assertEquals('available', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));

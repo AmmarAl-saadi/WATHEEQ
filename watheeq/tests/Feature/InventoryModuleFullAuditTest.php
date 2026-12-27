@@ -83,7 +83,7 @@ class InventoryModuleFullAuditTest extends TestCase
         // 2. Real Live Stock Ledger (NO fake olive oil!)
         $ledgerRes = $this->get('/reports/stock-ledger?product_id=' . $prod->id)->assertOk();
         $ledgerRes->assertSee('QA-INV-100')
-            ->assertSee('opening_stock')
+            ->assertSee('رصيد افتتاحي')
             ->assertDontSee('PUR-2026-004');
 
         // 3. Batch & Expiry Alerts + Quick Update

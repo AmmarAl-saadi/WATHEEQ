@@ -78,23 +78,23 @@
     const IMPORT_TEMPLATES = {
         products: {
             headers: ['code', 'barcode', 'name', 'name_en', 'category', 'brand', 'unit', 'cost_price', 'sale_price', 'quantity', 'min_quantity'],
-            sample: ['SKU-1001', '6251000001001', 'شاشة عرض LED 24', 'LED Monitor 24', 'إلكترونيات', 'Samsung', 'قطعة', '85.000', '125.000', '10', '2'],
+            sample: ['SKU-1001', '6251000001001', @json('شاشة عرض LED 24'), 'LED Monitor 24', @json('إلكترونيات'), 'Samsung', @json('قطعة'), '85.000', '125.000', '10', '2'],
         },
         customers: {
             headers: ['code', 'name', 'phone', 'email'],
-            sample: ['CUST-1001', 'شركة الأفق للتجارة', '0790001122', 'info@horizon.jo'],
+            sample: ['CUST-1001', @json('شركة الأفق للتجارة'), '0790001122', 'info@horizon.jo'],
         },
         suppliers: {
             headers: ['code', 'name', 'phone', 'email'],
-            sample: ['SUP-1001', 'مؤسسة المورد الحديث', '0795554433', 'supply@modern.jo'],
+            sample: ['SUP-1001', @json('مؤسسة المورد الحديث'), '0795554433', 'supply@modern.jo'],
         },
         accounts: {
             headers: ['code', 'name', 'type'],
-            sample: ['519', 'مصروفات تشغيلية متنوعة', 'expense'],
+            sample: ['519', @json('مصروفات تشغيلية متنوعة'), 'expense'],
         },
         employees: {
             headers: ['name', 'basic_salary'],
-            sample: ['أحمد خالد المنصور', '750.000'],
+            sample: [@json('أحمد خالد المنصور'), '750.000'],
         },
     };
 

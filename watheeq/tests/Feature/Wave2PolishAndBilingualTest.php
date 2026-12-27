@@ -210,16 +210,24 @@ class Wave2PolishAndBilingualTest extends TestCase
         $this->assertSame('checked_in', $booking->status);
         $this->get('/hotels')->assertOk()->assertViewHas('totalRev', 300.0)->assertViewHas('openReceivableBalance', 250.0);
 
-        // 1-click room status transition to 'cleaning' closes the checked_in booking
+        // QA-065: Direct flip to 'cleaning' while unpaid redirects to folio checkout
         $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'cleaning'])
-            ->assertRedirect(route('erp.hotels'));
+            ->assertRedirect(url("/hotels/bookings/{$booking->id}/folio"));
+        $this->assertSame('occupied', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));
+
+        // Settle remaining 250.000 via folio checkout -> room moves to cleaning and KPIs clear
+        $this->post("/hotels/bookings/{$booking->id}/checkout", [
+            'payment_amount' => 250.000,
+        ])->assertRedirect(url("/hotels/bookings/{$booking->id}/folio"));
 
         $this->assertSame('cleaning', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));
         $this->assertNull(DB::table('hotel_rooms')->where('id', $room->id)->value('current_guest'));
         $this->assertSame('checked_out', DB::table('hotel_bookings')->where('id', $booking->id)->value('status'));
         $this->get('/hotels')->assertOk()->assertViewHas('totalRev', 0.0)->assertViewHas('openReceivableBalance', 0.0);
 
-        // Also test transitioning directly to 'available' closes an active booking
+        // Also test transitioning directly to 'available' after checkout
+        $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'available'])
+            ->assertRedirect(route('erp.hotels'));
         $this->post('/hotels/bookings', [
             'room_id' => $room->id,
             'guest_name' => 'Nadia Salameh',
@@ -231,6 +239,15 @@ class Wave2PolishAndBilingualTest extends TestCase
         $booking2 = DB::table('hotel_bookings')->where('tenant_id', $t2Id)->where('room_id', $room->id)->orderByDesc('id')->first();
         $this->assertSame('checked_in', $booking2->status);
 
+        // QA-065: Direct flip to 'available' while unpaid redirects to folio checkout
+        $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'available'])
+            ->assertRedirect(url("/hotels/bookings/{$booking2->id}/folio"));
+        $this->assertSame('occupied', DB::table('hotel_rooms')->where('id', $room->id)->value('status'));
+
+        // Settle remaining 150.000 via folio checkout, then transition room to 'available'
+        $this->post("/hotels/bookings/{$booking2->id}/checkout", [
+            'payment_amount' => 150.000,
+        ])->assertRedirect(url("/hotels/bookings/{$booking2->id}/folio"));
         $this->post("/hotels/rooms/{$room->id}/status", ['status' => 'available'])
             ->assertRedirect(route('erp.hotels'));
 

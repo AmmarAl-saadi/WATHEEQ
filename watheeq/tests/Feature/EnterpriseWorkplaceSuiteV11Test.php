@@ -79,7 +79,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
         $this->get('/inventory/stocktake')->assertOk()->assertSee('Physical Stocktaking Reconciliation');
         $this->post('/inventory/stocktake', [
             'date' => '2026-12-12',
-            'warehouse' => 'المستودع الرئيسي',
+            'warehouse' => $prod->warehouse ?: 'المستودع الرئيسي',
             'counted' => [$prod->id => $newQty],
             'notes' => 'E2E surplus test',
         ])->assertRedirect(route('erp.inventory.stocktake'));
@@ -300,7 +300,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
 
         // Logout & Login -> must redirect to /login/mfa without setting active_user_id
         \Illuminate\Support\Facades\Cache::flush();
-        $this->get('/logout')->assertRedirect(route('login'));
+        $this->post('/logout')->assertRedirect(route('login'));
         $this->post('/login', [
             'login' => $accUser->username ?: $accUser->email,
             'password' => 'SecretPass123!',
@@ -316,7 +316,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
 
         // Logout & Login with Emergency Recovery Code -> works ONCE, fails on reuse!
         \Illuminate\Support\Facades\Cache::flush();
-        $this->get('/logout');
+        $this->post('/logout');
         $this->post('/login', [
             'login' => $accUser->username ?: $accUser->email,
             'password' => 'SecretPass123!',
@@ -326,7 +326,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
         $this->assertEquals($accUser->id, session('active_user_id'));
 
         \Illuminate\Support\Facades\Cache::flush();
-        $this->get('/logout');
+        $this->post('/logout');
         $this->post('/login', [
             'login' => $accUser->username ?: $accUser->email,
             'password' => 'SecretPass123!',
@@ -416,7 +416,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
 
         // 4. Approved HR-only company owner logs in
         \Illuminate\Support\Facades\Cache::flush();
-        $this->get('/logout');
+        $this->post('/logout');
         $this->post('/login', [
             'login' => $unique,
             'password' => 'ClientPass123!',
@@ -504,7 +504,7 @@ class EnterpriseWorkplaceSuiteV11Test extends TestCase
 
         // Suspended user cannot log in
         \Illuminate\Support\Facades\Cache::flush();
-        $this->get('/logout');
+        $this->post('/logout');
         $this->post('/login', [
             'login' => $unique,
             'password' => 'ClientPass123!',

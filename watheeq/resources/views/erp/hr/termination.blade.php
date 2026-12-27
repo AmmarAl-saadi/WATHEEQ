@@ -246,7 +246,7 @@ function recalcTerminationSettlement() {
     const leavePay = unusedDays * (gross / termDaysPerMonth);
     const total = eos + leavePay;
 
-    document.getElementById('eosYearsPreview').textContent = years.toFixed(2);
+    document.getElementById('eosYearsPreview').textContent = years.toFixed(3);
     document.getElementById('eosAmountPreview').textContent = eos.toFixed(3) + ' ' + termCurrency;
     document.getElementById('leavePayoutPreview').textContent = leavePay.toFixed(3) + ' ' + termCurrency;
     document.getElementById('totalSettlementPreview').textContent = total.toFixed(3) + ' ' + termCurrency;

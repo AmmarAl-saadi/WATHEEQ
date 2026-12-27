@@ -122,6 +122,10 @@ class UiExtract extends Command
             if (str_contains($text, '{{') || str_contains($text, '}}') || str_contains($text, '@')) {
                 continue;
             }
+            // Skip PHP/Blade expression fragments matched between `=>`/`->` and the next `<`.
+            if (str_starts_with($text, "t('") || str_starts_with($text, 't("') || str_contains($text, '?? t(')) {
+                continue;
+            }
             $out[$text] = $text;
         }
 

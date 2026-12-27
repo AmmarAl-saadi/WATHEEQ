@@ -1038,7 +1038,7 @@
                 if (rPrice) rPrice.value = Number(it.price || it.unit_price || 0).toFixed(3);
                 const gross = (parseFloat(it.qty || it.quantity || 1) || 0) * (parseFloat(it.price || it.unit_price || 0) || 0);
                 const discPct = gross > 0 && Number(it.discount || 0) > 0 ? ((Number(it.discount) / gross) * 100) : 0;
-                if (rDisc) rDisc.value = discPct.toFixed(2);
+                if (rDisc) rDisc.value = discPct.toFixed(3);
             });
             calculateTotals();
         }
