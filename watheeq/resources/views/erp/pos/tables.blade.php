@@ -3,12 +3,19 @@
 @section('title', t('خريطة الطاولات والصالات (POS) | وثيق ERP'))
 
 @section('content')
+@php $isRestaurant = ($tenant->industry_profile ?? '') === 'restaurant'; @endphp
 <div class="space-y-5 font-sans text-xs min-w-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+    @if(!$isRestaurant)
+        <div class="bg-slate-50 border border-slate-200 text-slate-700 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 no-print">
+            <span>{{ t('ملاحظة: شاشة الطاولات والصالات مخصصة لقطاع المطاعم والمقاهي؛ يمكنك تفعيل ملف نشاط المطعم من لوحة الإدارة لإظهارها في شريط الكاشير.') }}</span>
+            <a href="{{ route('erp.pos') }}" class="px-3 py-1 bg-[#1F2E4A] text-white rounded-lg font-bold shrink-0">{{ t('العودة للكاشير') }}</a>
+        </div>
+    @endif
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-wrap justify-between items-center gap-4 no-print">
         <div>
             <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">{{ t('المطاعم والمقاهي والضيافة') }}</span>
             <h1 class="text-xl font-black text-[#1F2E4A] mt-1">{{ t('خريطة الطاولات والصالات (Floor & Table Map)') }}</h1>
-            <p class="text-xs text-gray-500">{{ t('إدارة الصالات، حالات الطاولات، فتح طلبات الكاشير، وطباعة تذاكر المطبخ 80mm') }}</p>
+            <p class="text-xs text-gray-500">{{ t('إدارة الصالات، حالات الطاولات، وربط طلبات الكاشير وتحرير الطاولة تلقائياً عند الدفع') }}</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
             <a href="{{ route('erp.pos') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-lg shadow-sm">{{ t('شاشة الكاشير (POS)') }}</a>

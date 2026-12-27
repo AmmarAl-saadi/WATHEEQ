@@ -136,6 +136,8 @@ window.WatheeqScanner = (function () {
             input.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
+                    e.stopPropagation();
+                    globalBuffer = '';
                     const code = input.value.trim();
                     if (code) {
                         input.value = '';
@@ -147,6 +149,12 @@ window.WatheeqScanner = (function () {
 
         // Global Sniffer (Catches scanner even when focused elsewhere!)
         window.addEventListener('keydown', function (e) {
+            // Skip global sniffer when barcode input already has focus to prevent double-fire (QA-048)
+            if (input && document.activeElement === input) {
+                globalBuffer = '';
+                return;
+            }
+
             const now = Date.now();
             const timeDiff = now - lastKeyTime;
             lastKeyTime = now;
@@ -193,6 +201,9 @@ window.WatheeqScanner = (function () {
         });
     }
 
+    let lastTriggeredCode = '';
+    let lastTriggeredAt = 0;
+
     // Trigger Scan Action
     async function triggerScan(rawCode, callback) {
         if (!rawCode) return;
@@ -200,6 +211,14 @@ window.WatheeqScanner = (function () {
         // Clean non-printable characters (e.g. STX, ETX, CR/LF sent by some barcode readers)
         let code = String(rawCode).replace(/[\x00-\x1F\x7F]/g, '').trim();
         if (!code) return;
+
+        // Debounce duplicate fire within 120ms (HID hardware wedge safety)
+        const nowTs = Date.now();
+        if (code === lastTriggeredCode && (nowTs - lastTriggeredAt) < 120) {
+            return;
+        }
+        lastTriggeredCode = code;
+        lastTriggeredAt = nowTs;
 
         // Extract barcode/code from JSON if QR has JSON payload
         let cleanCode = code;

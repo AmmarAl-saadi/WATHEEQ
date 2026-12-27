@@ -15,7 +15,7 @@
 @endphp
 <div class="space-y-3 font-sans text-xs min-w-0 max-w-full" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
 
-    <form method="POST" action="{{ route('erp.price_adjustment.store') }}" id="priceAdjustmentForm">
+    <form method="POST" action="{{ route('erp.price_adjustment.store') }}" id="priceAdjustmentForm" onsubmit="return confirmPriceAdjustmentSubmit()">
         @csrf
 
         <!-- Top Tool Command Ribbon -->
@@ -90,7 +90,7 @@
 
                     <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
                         <span class="sm:w-28 shrink-0 font-bold text-gray-700 text-start">{{ t('العلامة التجارية:') }}</span>
-                        <input type="text" name="brand" id="paBrandFilter" oninput="filterPriceAdjustmentProducts()" placeholder="{{ t('مثال: Samsung, Dell...') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1.5">
+                        <input type="text" name="brand" id="paBrandFilter" value="{{ old('brand') }}" oninput="filterPriceAdjustmentProducts()" placeholder="{{ t('مثال: Samsung, Dell...') }}" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1.5">
                     </div>
                 </div>
 
@@ -100,7 +100,7 @@
                         <select name="product_id" id="paProductSelect" data-no-search="1" onchange="updatePriceAdjustmentMatchCount()" class="flex-1 min-w-0 bg-white border border-gray-300 rounded px-2 py-1.5 font-bold">
                             <option value="">{{ t('اختر صنفاً محدداً (اختياري)...') }}</option>
                             @foreach($products as $prod)
-                                <option value="{{ $prod->id }}" data-category="{{ trim((string) ($prod->category ?? '')) }}" data-search="{{ strtolower(trim(($prod->code ?? '') . ' ' . ($prod->name ?? '') . ' ' . ($prod->custom_data ?? ''))) }}">
+                                <option value="{{ $prod->id }}" data-category="{{ trim((string) ($prod->category ?? '')) }}" data-brand="{{ strtolower(trim((string) ($prod->brand ?? ''))) }}" data-search="{{ strtolower(trim(($prod->code ?? '') . ' ' . ($prod->name ?? '') . ' ' . ($prod->brand ?? '') . ' ' . ($prod->custom_data ?? ''))) }}" @selected((string) old('product_id') === (string) $prod->id)>
                                     {{ $prod->code }} - {{ $prod->name }} ({{ number_format((float) $prod->sale_price, 3) }} {{ $currency }})
                                 </option>
                             @endforeach
@@ -244,6 +244,26 @@
             const count = paAllProductOptions.filter(function (i) { return paMatchesFilters(i, cat, brand); }).length;
             countEl.textContent = String(count);
         }
+    }
+
+    function confirmPriceAdjustmentSubmit() {
+        const cat = (document.getElementById('paCategoryFilter')?.value || '').trim();
+        const brand = (document.getElementById('paBrandFilter')?.value || '').trim().toLowerCase();
+        const prodId = (document.getElementById('paProductSelect')?.value || '').trim();
+        const matched = prodId
+            ? 1
+            : paAllProductOptions.filter(function (i) { return paMatchesFilters(i, cat, brand); }).length;
+
+        if (matched === 0) {
+            alert(@json(t('لا توجد أصناف مطابقة للفلاتر المحددة (التصنيف / العلامة التجارية). تم إيقاف التعديل لمنع تعديل أصناف غير مقصودة.')));
+            return false;
+        }
+
+        if (!prodId && !cat && !brand) {
+            return confirm(@json(t('تنبيه: لم تقم بتحديد صنف أو تصنيف أو علامة تجارية — سيتم تعديل أسعار كافة أصناف المنشأة (:count صنف). هل تريد المتابعة؟', ['count' => $products->count()])));
+        }
+
+        return true;
     }
 </script>
 @endsection

@@ -16,13 +16,6 @@
         </div>
     </div>
 
-    @if(session('success'))
-        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold p-3 rounded-xl">{{ session('success') }}</div>
-    @endif
-    @if($errors->any())
-        <div class="bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold p-3 rounded-xl">{{ $errors->first() }}</div>
-    @endif
-
     <div class="grid grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <span class="text-[11px] font-bold text-gray-500">{{ t('متاح في المخزون') }}</span>
@@ -54,7 +47,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold mb-1">{{ t('الأرقام التسلسلية (سطر أو فاصلة لكل رقم)') }}</label>
-                    <textarea name="serials" rows="5" required class="w-full text-xs p-2 border rounded-lg bg-gray-50 font-mono" placeholder="SN-0001&#10;SN-0002"></textarea>
+                    <textarea name="serials" rows="5" required class="w-full text-xs p-2 border rounded-lg bg-gray-50 font-mono" placeholder="SN-0001&#10;SN-0002">{{ old('serials') }}</textarea>
                 </div>
                 <button type="submit" class="w-full py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white text-xs font-bold rounded-lg shadow transition">
                     {{ t('تسجيل الأرقام') }}

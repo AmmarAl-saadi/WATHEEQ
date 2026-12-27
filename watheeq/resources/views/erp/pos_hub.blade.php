@@ -3,27 +3,32 @@
 @section('title', t('نقاط البيع (POS) | وثيق ERP'))
 
 @section('content')
-<div class="space-y-6 min-w-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+@php
+    $isEn = app()->getLocale() === 'en';
+    $isRestaurant = ($tenant->industry_profile ?? '') === 'restaurant';
+    $currency = $tenant->currency ?? 'JOD';
+@endphp
+<div class="space-y-6 min-w-0" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
 
     <!-- Header & Action Bar -->
     <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('منظومة التجزئة، الصيدليات، المتاجر والمطاعم') }}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('منظومة التجزئة، الصيدليات، السوبرماركت والمطاعم') }}</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1F2E4A]/10 text-[#1F2E4A] border border-[#1F2E4A]/20">{{ t('نقاط البيع') }}</span>
             </div>
             <h1 class="text-xl font-black text-gray-900 mt-1">{{ t('نقاط البيع (POS): الكاشير، الحملات، والورديات') }}</h1>
-            <p class="text-xs text-gray-500">{{ t('إدارة فواتير البيع المباشر، الصيدليات والمتاجر والمطاعم، العروض وحملات النقاط، وجرد الصناديق') }}</p>
+            <p class="text-xs text-gray-500">{{ t('إدارة فواتير البيع المباشر، العروض وحملات النقاط، وجرد الصناديق وتقارير Z-Report') }}</p>
         </div>
         <div class="flex gap-2 flex-wrap">
             <a href="{{ route('erp.pos') }}" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('فتح شاشة كاشير POS المباشرة') }}
             </a>
             <a href="{{ route('erp.pos.options') }}" class="px-4 py-2.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t(' خيارات وإعدادات نقاط البيع (POS)') }}
+                {{ t('خيارات وإعدادات نقاط البيع (POS)') }}
             </a>
             <a href="{{ route('erp.pos.reports') }}" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t(' كشف فواتير POS') }}
+                {{ t('كشف فواتير POS') }}
             </a>
             <a href="{{ route('erp.pos.shifts') }}" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border">
                 {{ t('تسليم واستلام عهدة الوردية') }}
@@ -32,11 +37,11 @@
     </div>
 
     <!-- Quick KPIs -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 {{ $isRestaurant ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-4">
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('مبيعات اليوم النقدية والبطاقات') }}</div>
-            <div class="text-2xl font-black text-[#1F2E4A] font-mono">{{ number_format($todaySales, 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
-            <div class="text-[11px] text-gray-400 mt-1">{{ t('إجمالي الفواتير الصادرة اليوم') }}</div>
+            <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('مبيعات POS اليوم النقدية والبطاقات') }}</div>
+            <div class="text-2xl font-black text-[#1F2E4A] font-mono">{{ number_format($todaySales, 3) }} <span class="text-xs font-normal text-gray-600">{{ $currency }}</span></div>
+            <div class="text-[11px] text-gray-400 mt-1">{{ t('إجمالي فواتير نقطة البيع الصادرة اليوم') }}</div>
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
@@ -45,11 +50,13 @@
             <div class="text-[11px] text-gray-400 mt-1">{{ t('عروض وخصومات ونقاط ولاء') }}</div>
         </div>
 
+        @if($isRestaurant)
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('طاولات الصالة المعرفة') }}</div>
             <div class="text-2xl font-black text-gray-900">{{ $tablesCount }} <span class="text-xs font-normal text-gray-600">{{ t('طاولة') }}</span></div>
             <div class="text-[11px] text-gray-400 mt-1">{{ t('الصالات ونقاط الخدمة') }}</div>
         </div>
+        @endif
 
         <a href="{{ route('erp.pos.shifts') }}" class="block bg-white p-4 rounded-xl border border-gray-200 shadow-sm hover:border-[#1F2E4A] transition">
             <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('الوردية الحالية للكاشير') }}</div>
@@ -69,7 +76,7 @@
         </a>
     </div>
 
-    <!-- 5 Master Modules of وثيق POS -->
+    <!-- 4 Master Modules of Watheeq POS -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
         <!-- Card 1: تعريفات -->
@@ -79,16 +86,18 @@
                 <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ t('قوائم') }}</span>
             </div>
             <div class="space-y-1 text-xs text-gray-700">
-                <a href="{{ route('erp.pos.tables') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
-                    <span>{{ t('• الطاولات وصالات الجلوس') }}</span>
-                    <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('طاولات') }}</span>
-                </a>
+                @if($isRestaurant)
+                    <a href="{{ route('erp.pos.tables') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                        <span>{{ t('• الطاولات وصالات الجلوس') }}</span>
+                        <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('طاولات') }}</span>
+                    </a>
+                @endif
                 <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
-                    <span>{{ t('• تعريف القوائم والمجموعات السريعة') }}</span>
+                    <span>{{ t('• تعريف الأصناف والباركود والأقسام') }}</span>
                     <span class="text-[9px] text-gray-400">{{ t('أصناف') }}</span>
                 </a>
                 <a href="{{ route('erp.pos.campaigns') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• خصومات البطاقات البنكية') }}</a>
-                <a href="{{ route('erp.pos') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• ربط الميزان الإلكتروني للوزن المباشر') }}</a>
+                <a href="{{ route('erp.pos.options') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• إعدادات نقطة البيع والطابعة') }}</a>
             </div>
         </div>
 
@@ -120,14 +129,16 @@
             </div>
             <div class="space-y-1 text-xs text-gray-700">
                 <a href="{{ route('erp.pos.shifts') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
-                    <span>{{ t('• تسليم واستلام العهدة') }}</span>
+                    <span>{{ t('• تسليم واستلام العهدة (Z-Report)') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('ورديات') }}</span>
                 </a>
                 <a href="{{ route('erp.journals.editor') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
-                    <span>{{ t('• تحويل حركات POS إلى المحاسبة') }}</span>
+                    <span>{{ t('• القيود المحاسبية والترحيل') }}</span>
                     <span class="text-[9px] text-emerald-600 font-bold">{{ t('ترحيل') }}</span>
                 </a>
-                <a href="{{ route('erp.pos.tables') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الطاولات والمستخدمين') }}</a>
+                @if($isRestaurant)
+                    <a href="{{ route('erp.pos.tables') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• الطاولات والمستخدمين') }}</a>
+                @endif
                 <a href="{{ route('erp.products') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• عهدة أصناف الكاشير') }}</a>
             </div>
         </div>
@@ -175,8 +186,8 @@
                 <span class="text-[10px] text-gray-400">{{ t('نقاط مكتسبة') }}</span>
             </a>
             <a href="{{ route('erp.pos.reports', ['report' => 'points_redeemed']) }}" class="p-2 rounded-lg border border-gray-100 hover:border-[#1F2E4A] hover:bg-gray-50 flex flex-col">
-                <span class="font-bold text-gray-800">{{ t('• تقرير سحب نقاط') }}</span>
-                <span class="text-[10px] text-gray-400">{{ t('نقاط مستبدلة') }}</span>
+                <span class="font-bold text-gray-800">{{ t('• تقرير سحب نقاط والخصومات') }}</span>
+                <span class="text-[10px] text-gray-400">{{ t('خصومات وحملات مطبقة') }}</span>
             </a>
             <a href="{{ route('erp.pos.reports', ['report' => 'stock_movements']) }}" class="p-2 rounded-lg border border-gray-100 hover:border-[#1F2E4A] hover:bg-gray-50 flex flex-col">
                 <span class="font-bold text-gray-800">{{ t('• حركة الأصناف POS') }}</span>
@@ -188,7 +199,7 @@
             </a>
             <a href="{{ route('erp.pos.reports', ['report' => 'pending_tables']) }}" class="p-2 rounded-lg border border-gray-100 hover:border-[#1F2E4A] hover:bg-gray-50 flex flex-col">
                 <span class="font-bold text-gray-800">{{ t('• كشف فواتير معلقة') }}</span>
-                <span class="text-[10px] text-gray-400">{{ t('معلقة على الطاولات') }}</span>
+                <span class="text-[10px] text-gray-400">{{ $isRestaurant ? t('معلقة على الطاولات') : t('فواتير غير مسددة') }}</span>
             </a>
             <a href="{{ route('erp.pos.reports', ['report' => 'cash_drawer']) }}" class="p-2 rounded-lg border border-gray-100 hover:border-[#1F2E4A] hover:bg-gray-50 flex flex-col">
                 <span class="font-bold text-gray-800">{{ t('• تقرير العهدة والدرج') }}</span>
