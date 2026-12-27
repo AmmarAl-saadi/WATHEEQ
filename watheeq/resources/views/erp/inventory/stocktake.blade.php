@@ -11,7 +11,18 @@
             <h1 class="text-xl font-black text-[#1F2E4A] mt-1">{{ t('مطابقة الجرد الفعلي للمخزون (Stocktaking Reconciliation)') }}</h1>
             <p class="text-xs text-gray-500">{{ t('إدخال الكميات الفعلية، احتساب فروقات العجز والزيادة تلقائياً، وترحيل قيد تسوية المخزون المتوازن') }}</p>
         </div>
-        <a href="{{ route('erp.reports.stock_ledger') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg border">{{ t('دفتر المخزون') }}</a>
+        <div class="flex items-center gap-2 flex-wrap">
+            <form method="GET" action="{{ route('erp.inventory.stocktake') }}" class="flex items-center gap-2">
+                <select name="warehouse" onchange="this.form.submit()" class="p-2 border rounded-lg bg-gray-50 font-bold text-xs">
+                    <option value="">{{ t('جميع المستودعات') }}</option>
+                    @foreach(($warehouses ?? collect()) as $wh)
+                        <option value="{{ $wh }}" {{ ($selectedWarehouse ?? '') === $wh ? 'selected' : '' }}>{{ $wh }}</option>
+                    @endforeach
+                </select>
+            </form>
+            <button type="button" onclick="window.watheeqPrint ? window.watheeqPrint('printableStocktakeArea', 'a4') : window.print()" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-lg shadow-sm">{{ t('طباعة كشف الجرد (A4)') }}</button>
+            <a href="{{ route('erp.reports.stock_ledger') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg border">{{ t('دفتر المخزون') }}</a>
+        </div>
     </div>
 
     <form method="POST" action="{{ route('erp.inventory.stocktake.store') }}" class="bg-white rounded-2xl border shadow-sm p-5 space-y-4">
@@ -19,19 +30,19 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
                 <label class="block font-bold text-gray-600 mb-1">{{ t('تاريخ الجرد') }}</label>
-                <input type="date" name="date" value="{{ date('Y-m-d') }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
+                <input type="date" name="date" value="{{ old('date', date('Y-m-d')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
             </div>
             <div>
                 <label class="block font-bold text-gray-600 mb-1">{{ t('المستودع') }}</label>
-                <input type="text" name="warehouse" value="{{ t('المستودع الرئيسي') }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
+                <input type="text" name="warehouse" value="{{ old('warehouse', ($selectedWarehouse ?? '') !== '' ? $selectedWarehouse : t('المستودع الرئيسي')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
             </div>
             <div>
                 <label class="block font-bold text-gray-600 mb-1">{{ t('ملاحظات لجنة الجرد') }}</label>
-                <input type="text" name="notes" placeholder="{{ t('جرد نهاية الشهر...') }}" class="w-full p-2 border rounded-lg bg-gray-50">
+                <input type="text" name="notes" value="{{ old('notes') }}" placeholder="{{ t('جرد نهاية الشهر...') }}" class="w-full p-2 border rounded-lg bg-gray-50">
             </div>
         </div>
 
-        <div class="overflow-x-auto border rounded-xl">
+        <div id="printableStocktakeArea" class="overflow-x-auto border rounded-xl">
             <table class="w-full text-xs border-collapse">
                 <thead class="bg-[#1F2E4A] text-white font-bold">
                     <tr>

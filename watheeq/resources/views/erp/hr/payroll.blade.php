@@ -17,15 +17,30 @@
         </div>
     </div>
 
+    @php
+        $sscIsConfigured = $sscConfiguredForMonth ?? \App\Services\Accounting\PayrollRules::configuredFor((int) ($tenant->id ?? 1), $month);
+        $eff = $effectiveSettings ?? $settings;
+        $voucherTypeLabels = [
+            'payment' => t('سند المدفوعات للموظف'),
+            'discount' => t('سند خصم للموظف'),
+            'bonus' => t('سند مكافأة للموظف'),
+            'transport' => t('سند مواصلات'),
+            'overtime' => t('سند عمل إضافي'),
+            'advance' => t('سند سلفة'),
+            'housing' => t('سند بدل سكن'),
+            'dues_settlement' => t('سند تسديد مستحقات'),
+        ];
+        $currency = $tenant->currency ?? 'JOD';
+    @endphp
     {{-- 1. Rates (entered by the accountant; never hardcoded) --}}
-    <form method="POST" action="{{ route('erp.hr.payroll.rates') }}" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm text-xs space-y-3">
+    <form method="POST" action="{{ route('erp.hr.payroll.rates') }}" class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm text-xs space-y-3 no-print">
         @csrf
         <input type="hidden" name="ssc_include_allowances_present" value="1">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-black text-sm text-[#1F2E4A]">{{ t('النسب المعتمدة (من المحاسب القانوني)') }}</h2>
             <a href="{{ route('erp.hr.tax_exempt') }}" class="text-[11px] font-bold text-blue-700 hover:underline">{{ t('إدارة الإعفاءات الضريبية للموظفين') }}</a>
         </div>
-        @unless(\App\Services\Accounting\PayrollService::configured($tenant->id ?? null))
+        @unless($sscIsConfigured)
             <div class="p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg font-bold">{{ t('لن يعمل المسير قبل إدخال نسبة الضمان للموظف والمنشأة.') }}</div>
         @endunless
         @if(!($taxConfigSaved ?? true))
@@ -33,11 +48,11 @@
                 {{ t('تنبيه: شرائح ضريبة الدخل المعروضة أدناه قيم افتراضية للمعاينة فقط ولم تُحفظ في قاعدة البيانات بعد؛ سيُحتسب خصم ضريبة الدخل بقيمة 0.000 حتى تضغط "حفظ النسب".') }}
             </div>
         @endif
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-            <label>{{ t('نسبة الضمان – الموظف %') }}<input type="number" step="0.001" name="ssc_employee_rate" required value="{{ $settings['ssc_employee_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('نسبة الضمان – المنشأة %') }}<input type="number" step="0.001" name="ssc_employer_rate" required value="{{ $settings['ssc_employer_rate'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('سقف الراتب الخاضع للضمان (0 = بلا سقف)') }}<input type="number" step="0.001" name="ssc_ceiling" value="{{ $settings['ssc_ceiling'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('الإعفاء الشهري لضريبة الدخل') }}<input type="number" step="0.001" name="income_tax_monthly_exemption" value="{{ $settings['income_tax_monthly_exemption'] }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 items-end">
+            <label>{{ t('نسبة الضمان – الموظف %') }}<input type="number" step="0.001" name="ssc_employee_rate" required value="{{ old('ssc_employee_rate', $settings['ssc_employee_rate'] ?? $eff['ssc_employee_rate'] ?? '') }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('نسبة الضمان – المنشأة %') }}<input type="number" step="0.001" name="ssc_employer_rate" required value="{{ old('ssc_employer_rate', $settings['ssc_employer_rate'] ?? $eff['ssc_employer_rate'] ?? '') }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('سقف الراتب الخاضع للضمان (0 = بلا سقف)') }}<input type="number" step="0.001" name="ssc_ceiling" value="{{ old('ssc_ceiling', $settings['ssc_ceiling'] ?? $eff['ssc_ceiling'] ?? 0) }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('الإعفاء الشهري لضريبة الدخل') }}<input type="number" step="0.001" name="income_tax_monthly_exemption" value="{{ old('income_tax_monthly_exemption', $settings['income_tax_monthly_exemption'] ?? 0) }}" class="w-full border rounded px-2 py-1 font-mono"></label>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 border border-blue-200 rounded-xl p-2.5">
             <label class="flex items-center gap-2 font-bold text-gray-800 cursor-pointer">
@@ -120,19 +135,19 @@
                 <span class="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold">{{ t('لا توجد قاعدة تغطي') }} {{ $month }} {{ t('— سيُستخدم ما هو محفوظ في النسب أعلاه.') }}</span>
             @endif
         </div>
-        <form method="POST" action="{{ route('erp.hr.payroll.rules.store') }}" class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+        <form method="POST" action="{{ route('erp.hr.payroll.rules.store') }}" class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end no-print">
             @csrf
-            <label class="col-span-2">{{ t('اسم القاعدة') }}<input name="rule_name" required maxlength="120" class="w-full border rounded px-2 py-1"></label>
-            <label>{{ t('ضمان الموظف %') }}<input type="number" step="0.001" name="employee_ssc_pct" required class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('ضمان المنشأة %') }}<input type="number" step="0.001" name="employer_ssc_pct" required class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('سقف الاشتراك') }}<input type="number" step="0.001" name="ssc_cap" class="w-full border rounded px-2 py-1 font-mono"></label>
-            <label>{{ t('سارية من') }}<input type="date" name="effective_from" required class="w-full border rounded px-2 py-1"></label>
-            <label>{{ t('سارية حتى') }}<input type="date" name="effective_to" class="w-full border rounded px-2 py-1"></label>
+            <label class="col-span-2">{{ t('اسم القاعدة') }}<input name="rule_name" value="{{ old('rule_name') }}" required maxlength="120" class="w-full border rounded px-2 py-1"></label>
+            <label>{{ t('ضمان الموظف %') }}<input type="number" step="0.001" name="employee_ssc_pct" value="{{ old('employee_ssc_pct') }}" required class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('ضمان المنشأة %') }}<input type="number" step="0.001" name="employer_ssc_pct" value="{{ old('employer_ssc_pct') }}" required class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('سقف الاشتراك') }}<input type="number" step="0.001" name="ssc_cap" value="{{ old('ssc_cap') }}" class="w-full border rounded px-2 py-1 font-mono"></label>
+            <label>{{ t('سارية من') }}<input type="date" name="effective_from" value="{{ old('effective_from') }}" required class="w-full border rounded px-2 py-1"></label>
+            <label>{{ t('سارية حتى') }}<input type="date" name="effective_to" value="{{ old('effective_to') }}" class="w-full border rounded px-2 py-1"></label>
             <button class="bg-[#1F2E4A] text-white rounded px-3 py-1.5 font-bold">{{ t('حفظ القاعدة') }}</button>
         </form>
         <div class="overflow-x-auto">
         <table class="w-full text-start">
-            <thead class="bg-gray-100 font-bold"><tr><th class="p-2">{{ t('القاعدة') }}</th><th>{{ t('موظف %') }}</th><th>{{ t('منشأة %') }}</th><th>{{ t('السقف') }}</th><th>{{ t('من') }}</th><th>{{ t('حتى') }}</th></tr></thead>
+            <thead class="bg-gray-100 font-bold"><tr><th class="p-2">{{ t('القاعدة') }}</th><th>{{ t('موظف %') }}</th><th>{{ t('منشأة %') }}</th><th>{{ t('السقف') }}</th><th>{{ t('من') }}</th><th>{{ t('حتى') }}</th><th class="no-print">{{ t('إجراء') }}</th></tr></thead>
             <tbody class="divide-y font-mono">
                 @forelse($rules as $r)
                     <tr class="{{ $activeRule && $activeRule->id === $r->id ? 'bg-emerald-50' : '' }}">
@@ -140,11 +155,22 @@
                         <td>{{ rtrim(rtrim(number_format((float)$r->employee_ssc_pct, 3), '0'), '.') }}</td>
                         <td>{{ rtrim(rtrim(number_format((float)$r->employer_ssc_pct, 3), '0'), '.') }}</td>
                         <td>{{ $r->ssc_cap === null ? t('بلا سقف') : number_format((float)$r->ssc_cap, 3) }}</td>
-                        <td>{{ $r->effective_from }}</td>
-                        <td>{{ $r->effective_to ?: t('سارية') }}</td>
+                        <td><span dir="ltr" class="inline-block">{{ $r->effective_from }}</span></td>
+                        <td><span dir="ltr" class="inline-block">{{ $r->effective_to ?: t('سارية') }}</span></td>
+                        <td class="p-1.5 font-sans no-print">
+                            @if(empty($r->effective_to))
+                                <form method="POST" action="{{ route('erp.hr.payroll.rules.close', $r->id) }}" class="inline-flex items-center gap-1">
+                                    @csrf
+                                    <input type="date" name="effective_to" value="{{ date('Y-m-d') }}" required class="border rounded px-1.5 py-0.5 font-mono text-[11px]">
+                                    <button type="submit" class="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">{{ t('إغلاق القاعدة') }}</button>
+                                </form>
+                            @else
+                                <span class="text-[10px] text-gray-400">{{ t('مغلقة') }}</span>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="p-3 text-center text-gray-400 font-sans">{{ t('لم تُسجل قواعد قانونية بعد؛ النسب أعلاه هي المرجع.') }}</td></tr>
+                    <tr><td colspan="7" class="p-3 text-center text-gray-400 font-sans">{{ t('لم تُسجل قواعد قانونية بعد؛ النسب أعلاه هي المرجع.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -217,9 +243,9 @@
                     @foreach($monthEmployeeVouchers as $mv)
                         <tr>
                             <td class="p-2 font-mono font-bold">{{ $mv->voucher_no }}</td>
-                            <td class="p-2 font-mono">{{ $mv->voucher_date }}</td>
+                            <td class="p-2 font-mono"><span dir="ltr" class="inline-block">{{ $mv->voucher_date }}</span></td>
                             <td class="p-2 font-bold">{{ $mv->employee_name }}</td>
-                            <td class="p-2">{{ $mv->voucher_type }}</td>
+                            <td class="p-2">{{ $voucherTypeLabels[$mv->voucher_type] ?? $mv->voucher_type }}</td>
                             <td class="p-2 font-mono font-bold">{{ number_format((float) ($mv->amount_base_currency ?? $mv->amount), 3) }}</td>
                             <td class="p-2 text-gray-600">{{ $mv->notes ?? '—' }}</td>
                         </tr>
@@ -230,29 +256,89 @@
     </div>
 
     {{-- 3. History --}}
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
-        <div class="p-3 border-b font-black text-sm">{{ t('سجل المسيرات المرحّلة') }}</div>
+    <div id="printablePayrollSummaryArea" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+        <div class="p-3 border-b flex flex-wrap justify-between items-center gap-2">
+            <div>
+                <div class="font-black text-sm text-[#1F2E4A]">{{ t('سجل المسيرات المرحّلة') }}</div>
+                <div class="text-[11px] text-gray-500">{{ app()->getLocale() === 'en' && !empty($tenant->name_en) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+            </div>
+            <button type="button" onclick="window.watheeqPrint ? window.watheeqPrint('printablePayrollSummaryArea', 'a4') : window.print()" class="px-3 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-xs font-bold no-print">
+                {{ t('طباعة ملخص الرواتب (A4)') }}
+            </button>
+        </div>
         <table class="w-full text-xs text-start">
-            <thead class="bg-gray-100 font-bold"><tr><th class="p-2">{{ t('الشهر') }}</th><th>{{ t('الموظفون') }}</th><th>{{ t('الإجمالي') }}</th><th>{{ t('ضمان (موظف+منشأة)') }}</th><th>{{ t('ضريبة') }}</th><th>{{ t('الصافي') }}</th><th>{{ t('القيد') }}</th><th></th></tr></thead>
+            <thead class="bg-gray-100 font-bold">
+                <tr>
+                    <th class="p-2">{{ t('الشهر') }}</th>
+                    <th>{{ t('الحالة') }}</th>
+                    <th>{{ t('الموظفون') }}</th>
+                    <th>{{ t('الإجمالي') }}</th>
+                    <th>{{ t('ضمان (موظف+منشأة)') }}</th>
+                    <th>{{ t('ضريبة') }}</th>
+                    <th>{{ t('الصافي') }}</th>
+                    <th>{{ t('القيد') }}</th>
+                    <th class="no-print">{{ t('إجراءات') }}</th>
+                </tr>
+            </thead>
             <tbody class="divide-y font-mono">
                 @forelse($runs as $r)
-                    <tr><td class="p-2 font-bold">{{ $r->month }}</td><td>{{ $r->employees_count }}</td><td>{{ number_format($r->gross, 3) }}</td>
-                        <td>{{ number_format($r->employee_ssc + $r->employer_ssc, 3) }}</td><td>{{ number_format($r->income_tax, 3) }}</td>
+                    @php
+                        $isReversedRun = ($r->status ?? '') === 'reversed' || !empty($r->reversed_at);
+                        $jeNo = ($journalNumbersById ?? [])[(int) ($r->journal_entry_id ?? 0)] ?? '—';
+                        $revJeNo = !empty($r->reversal_journal_entry_id)
+                            ? (($journalNumbersById ?? [])[(int) $r->reversal_journal_entry_id] ?? ('#' . $r->reversal_journal_entry_id))
+                            : null;
+                    @endphp
+                    <tr class="{{ $isReversedRun ? 'bg-rose-50/40 text-gray-500' : '' }}">
+                        <td class="p-2 font-bold"><span dir="ltr" class="inline-block">{{ $r->month }}</span></td>
+                        <td class="font-sans">
+                            @if($isReversedRun)
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">{{ t('معكوس') }}</span>
+                            @else
+                                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ t('مرحّل') }}</span>
+                            @endif
+                        </td>
+                        <td>{{ $r->employees_count }}</td>
+                        <td>{{ number_format($r->gross, 3) }}</td>
+                        <td>{{ number_format($r->employee_ssc + $r->employer_ssc, 3) }}</td>
+                        <td>{{ number_format($r->income_tax, 3) }}</td>
                         <td class="font-black">{{ number_format($r->net, 3) }}</td>
-                        <td>{{ \Illuminate\Support\Facades\DB::table('journal_entries')->where('id', $r->journal_entry_id)->value('entry_no') }}</td>
-                        <td><a class="underline text-blue-700" href="{{ route('erp.hr.payroll', ['run' => $r->id]) }}">{{ t('التفاصيل') }}</a></td></tr>
+                        <td>
+                            <div>{{ $jeNo }}</div>
+                            @if($revJeNo)
+                                <div class="text-[10px] text-rose-700">{{ t('عكسي:') }} {{ $revJeNo }}</div>
+                            @endif
+                        </td>
+                        <td class="p-1.5 font-sans no-print">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a class="underline text-blue-700 font-bold" href="{{ route('erp.hr.payroll', ['run' => $r->id]) }}">{{ t('التفاصيل') }}</a>
+                                @unless($isReversedRun)
+                                    <form method="POST" action="{{ route('erp.hr.payroll.reverse', $r->id) }}" class="inline-flex items-center gap-1" onsubmit="return confirm('{{ t('هل أنت متأكد من عكس مسير رواتب :month وترحيل قيد عكسي؟', ['month' => $r->month]) }}')">
+                                        @csrf
+                                        <input type="text" name="reason" required placeholder="{{ t('سبب العكس') }}" class="border rounded px-1.5 py-0.5 text-[11px] w-28">
+                                        <button type="submit" class="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold">{{ t('عكس المسير') }}</button>
+                                    </form>
+                                @endunless
+                            </div>
+                        </td>
+                    </tr>
                 @empty
-                    <tr><td colspan="8" class="p-4 text-center text-gray-400 font-sans">{{ t('لا توجد مسيرات مرحّلة بعد.') }}</td></tr>
+                    <tr><td colspan="9" class="p-4 text-center text-gray-400 font-sans">{{ t('لا توجد مسيرات مرحّلة بعد.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
     @if($runLines->isNotEmpty())
-        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
-            <div class="p-3 border-b font-black text-sm">{{ t('تفاصيل المسير (قسائم الرواتب)') }}</div>
+        <div id="printableRunDetailsArea" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+            <div class="p-3 border-b flex justify-between items-center gap-2">
+                <span class="font-black text-sm text-[#1F2E4A]">{{ t('تفاصيل المسير (قسائم الرواتب)') }} @if(!empty($selectedRun)) — <span class="font-mono" dir="ltr">{{ $selectedRun->month }}</span> @endif</span>
+                <button type="button" onclick="window.watheeqPrint ? window.watheeqPrint('printableRunDetailsArea', 'a4') : window.print()" class="px-3 py-1 bg-[#1F2E4A] text-white rounded-lg text-xs font-bold no-print">
+                    {{ t('طباعة كشف الرواتب (A4)') }}
+                </button>
+            </div>
             <table class="w-full text-xs text-start">
-                <thead class="bg-gray-100 font-bold"><tr><th class="p-2">{{ t('الموظف') }}</th><th>{{ t('الأساسي') }}</th><th>{{ t('البدلات') }}</th><th>{{ t('ضمان') }}</th><th>{{ t('ضريبة') }}</th><th>{{ t('أخرى') }}</th><th>{{ t('الصافي') }}</th></tr></thead>
+                <thead class="bg-gray-100 font-bold"><tr><th class="p-2">{{ t('الموظف') }}</th><th>{{ t('الأساسي') }}</th><th>{{ t('البدلات') }}</th><th>{{ t('ضمان') }}</th><th>{{ t('ضريبة') }}</th><th>{{ t('أخرى') }}</th><th>{{ t('الصافي') }} ({{ $currency }})</th></tr></thead>
                 <tbody class="divide-y font-mono">
                     @foreach($runLines as $l)
                         <tr><td class="p-2 font-sans">{{ $l->emp_code }} – {{ $l->name }}</td><td>{{ number_format($l->basic, 3) }}</td><td>{{ number_format($l->allowances, 3) }}</td>

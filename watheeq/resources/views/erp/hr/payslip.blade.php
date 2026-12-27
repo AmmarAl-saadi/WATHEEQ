@@ -28,20 +28,22 @@
             </div>
             <div class="text-center">
                 <span class="px-3 py-1 bg-[#1F2E4A] text-white font-bold rounded text-xs block">{{ t('قسيمة راتب رسمية (Official Payslip)') }}</span>
-                <span class="font-mono text-xs font-bold text-gray-700 block mt-1">{{ t('عن شهر:') }} {{ $month }}</span>
+                <span class="font-mono text-xs font-bold text-gray-700 block mt-1">{{ t('عن شهر:') }} <span dir="ltr" class="inline-block">{{ $month }}</span></span>
                 @if($isPostedSnapshot ?? false)
                     <span class="inline-block mt-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded text-[10px] font-bold">{{ t('مسير رواتب مرحّل') }}</span>
+                @elseif(isset($sscConfigured) && !$sscConfigured)
+                    <span class="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-800 border border-amber-200 rounded text-[10px] font-bold">{{ t('نسب الضمان غير مضبوطة لهذا الشهر') }}</span>
                 @endif
             </div>
         </div>
 
         <div class="bg-gray-50 rounded-xl border p-4 grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
             <div><span class="text-gray-400 block text-[10px]">{{ t('الاسم الكامل') }}</span><strong class="text-gray-900">{{ $employee->name }}</strong></div>
-            <div><span class="text-gray-400 block text-[10px]">{{ t('الرقم الوظيفي') }}</span><strong class="font-mono">{{ $employee->emp_code }}</strong></div>
-            <div><span class="text-gray-400 block text-[10px]">{{ t('الرقم الوطني') }}</span><strong class="font-mono">{{ $employee->national_id ?? '—' }}</strong></div>
+            <div><span class="text-gray-400 block text-[10px]">{{ t('الرقم الوظيفي') }}</span><strong class="font-mono"><span dir="ltr" class="inline-block">{{ $employee->emp_code }}</span></strong></div>
+            <div><span class="text-gray-400 block text-[10px]">{{ t('الرقم الوطني') }}</span><strong class="font-mono"><span dir="ltr" class="inline-block">{{ $employee->national_id ?? '—' }}</span></strong></div>
             <div><span class="text-gray-400 block text-[10px]">{{ t('المسمى الوظيفي') }}</span><strong>{{ $employee->job_title }}</strong></div>
             <div><span class="text-gray-400 block text-[10px]">{{ t('القسم') }}</span><strong>{{ $employee->department }}</strong></div>
-            <div><span class="text-gray-400 block text-[10px]">{{ t('تاريخ التعيين') }}</span><strong class="font-mono">{{ $employee->hire_date }}</strong></div>
+            <div><span class="text-gray-400 block text-[10px]">{{ t('تاريخ التعيين') }}</span><strong class="font-mono"><span dir="ltr" class="inline-block">{{ $employee->hire_date }}</span></strong></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -72,7 +74,7 @@
                 <span class="text-[11px] text-white/75 block">{{ t('صافي الراتب المستحق للصرف (Net Salary Payable)') }}</span>
                 <span class="text-xs font-bold text-amber-300">{{ $amountInWords }}</span>
             </div>
-            <div class="text-2xl font-black font-mono">{{ number_format($netPay, 3) }} {{ $currency }}</div>
+            <div class="text-2xl font-black font-mono"><span dir="ltr" class="inline-block">{{ number_format($netPay, 3) }}</span> {{ $currency }}</div>
         </div>
 
         <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3 text-[11px] text-blue-900 flex justify-between">

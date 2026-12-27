@@ -92,8 +92,24 @@
                         </div>
                         <div>
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('القسم:') }}</label>
+                            @php
+                                $standardDepts = [
+                                    'المالية والإدارة' => 'المالية والإدارة',
+                                    'المبيعات' => 'المبيعات',
+                                    'المستودعات' => 'المستودعات',
+                                    'الإنتاج' => 'الإنتاج',
+                                    'خدمة العملاء' => 'خدمة العملاء',
+                                    'الإدارة العامة' => 'الإدارة العامة',
+                                    'المالية والمحاسبة' => 'المالية والمحاسبة',
+                                    'المبيعات والتسويق' => 'المبيعات والتسويق',
+                                    'المستودعات واللوجستيات' => 'المستودعات واللوجستيات',
+                                ];
+                            @endphp
                             <select name="department" class="w-full border border-gray-300 rounded px-2 py-1">
-                                @foreach(['المالية والإدارة' => 'المالية والإدارة', 'المبيعات' => 'المبيعات', 'المستودعات' => 'المستودعات', 'الإنتاج' => 'الإنتاج', 'خدمة العملاء' => 'خدمة العملاء', 'الإدارة العامة' => 'الإدارة العامة', 'المالية والمحاسبة' => 'المالية والمحاسبة', 'المبيعات والتسويق' => 'المبيعات والتسويق', 'المستودعات واللوجستيات' => 'المستودعات واللوجستيات'] as $deptVal => $deptLabel)
+                                @if(!empty($curDept) && !array_key_exists($curDept, $standardDepts))
+                                    <option value="{{ $curDept }}" selected>{{ $curDept }}</option>
+                                @endif
+                                @foreach($standardDepts as $deptVal => $deptLabel)
                                     <option value="{{ $deptVal }}" {{ $curDept === $deptVal ? 'selected' : '' }}>{{ t($deptLabel) }}</option>
                                 @endforeach
                             </select>
@@ -168,31 +184,40 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الموبايل:') }}</label>
-                            <input type="text" name="mobile" value="{{ old('mobile', $employee->mobile ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
+                            <label class="block text-gray-600 font-semibold mb-0.5">{{ t('رقم الهاتف / الموبايل:') }}</label>
+                            <input type="text" name="mobile" value="{{ old('mobile', $employee->mobile ?? $employee->phone ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                     </div>
 
                     <!-- Column 4 (Notes & Quick Links) -->
-                    <div class="space-y-2 flex flex-col items-center justify-start border border-gray-100 rounded-xl p-3 bg-gray-50/50">
-                        <div class="w-28 h-28 bg-gray-200 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center text-gray-400">
-                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                            <span class="text-[10px] mt-1 font-semibold">{{ t('صورة الموظف') }}</span>
-                        </div>
-                        <div class="w-full mt-2">
+                    <div class="space-y-2 flex flex-col justify-start border border-gray-100 rounded-xl p-3 bg-gray-50/50">
+                        <div class="w-full">
                             <label class="block text-gray-600 font-semibold mb-0.5">{{ t('ملاحظات عامة:') }}</label>
-                            <textarea name="notes" rows="4" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ old('notes', $employee->notes ?? '') }}</textarea>
+                            <textarea name="notes" rows="7" class="w-full border border-gray-300 rounded p-1.5 text-xs">{{ old('notes', $employee->notes ?? '') }}</textarea>
                         </div>
+                        @if(!empty($employee->id))
+                            <div class="pt-2 border-t border-gray-200 flex flex-wrap gap-1.5">
+                                <a href="{{ route('erp.hr.payslip', $employee->id) }}" target="_blank" class="px-2.5 py-1 bg-[#1F2E4A] text-white rounded text-[11px] font-bold">{{ t('قسيمة الراتب') }}</a>
+                                <a href="{{ route('erp.hr.leaves') }}" class="px-2.5 py-1 bg-white border border-gray-300 text-gray-700 rounded text-[11px] font-bold">{{ t('الإجازات') }}</a>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
 
+            @php
+                $daysPerMonthVal = (float) ($hrSettings->days_per_month ?? 30.4375);
+                $liveSscEe = is_numeric($payrollSettings['ssc_employee_rate'] ?? null) ? rtrim(rtrim(number_format((float) $payrollSettings['ssc_employee_rate'], 3, '.', ''), '0'), '.') . '%' : t('غير مضبوطة');
+                $liveSscEr = is_numeric($payrollSettings['ssc_employer_rate'] ?? null) ? rtrim(rtrim(number_format((float) $payrollSettings['ssc_employer_rate'], 3, '.', ''), '0'), '.') . '%' : t('غير مضبوطة');
+                $liveAnnualExempt = number_format((float) ($hrSettings->annual_resident_exemption ?? 9000), 3);
+                $currency = $tenant->currency ?? 'JOD';
+            @endphp
             <!-- Tab 2: معلومات مالية (3-Decimal JOD Precision + Allowances & Deductions) -->
             <div id="tab-financial" class="tab-pane hidden p-4 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-200">
                     <span class="font-bold text-gray-800">{{ t('بيانات الأجور والرواتب والعمولات والضمان') }}</span>
                     <button type="button" onclick="calcDailySalary()" class="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded font-bold hover:bg-blue-100">
-                        {{ t('احتساب الراتب اليومي تلقائياً (÷ 30.4375)') }}
+                        {{ t('احتساب الراتب اليومي تلقائياً') }} (÷ {{ rtrim(rtrim(number_format($daysPerMonthVal, 4, '.', ''), '0'), '.') }})
                     </button>
                 </div>
 
@@ -259,18 +284,18 @@
                             <input type="text" name="bank_account_no" value="{{ old('bank_account_no', $employee->bank_account_no ?? '') }}" class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono">
                         </div>
                         <div class="space-y-1.5 bg-emerald-50/50 p-3 rounded-xl border border-emerald-100 text-[11px] text-gray-700">
-                            <span class="font-bold text-emerald-900 block border-b border-emerald-200 pb-1">{{ t('الضمان الاجتماعي وضريبة الدخل الأردنية') }}</span>
+                            <span class="font-bold text-emerald-900 block border-b border-emerald-200 pb-1">{{ t('الضمان الاجتماعي وضريبة الدخل المعتمدة') }}</span>
                             <div class="flex justify-between">
                                 <span>{{ t('اقتطاع الموظف للضمان:') }}</span>
-                                <span class="font-bold text-gray-900 font-mono">7.5%</span>
+                                <span class="font-bold text-gray-900 font-mono">{{ $liveSscEe }}</span>
                             </div>
                             <div class="flex justify-between">
                                 <span>{{ t('مساهمة المنشأة في الضمان:') }}</span>
-                                <span class="font-bold text-emerald-700 font-mono">14.25%</span>
+                                <span class="font-bold text-emerald-700 font-mono">{{ $liveSscEr }}</span>
                             </div>
                             <div class="flex justify-between">
-                                <span>{{ t('الإعفاء السنوي للأردني المقيم:') }}</span>
-                                <span class="font-bold text-blue-700">{{ t('9,000 د.أ') }}</span>
+                                <span>{{ t('الإعفاء السنوي للمقيم:') }}</span>
+                                <span class="font-bold text-blue-700 font-mono">{{ $liveAnnualExempt }} {{ $currency }}</span>
                             </div>
                         </div>
                     </div>
@@ -309,10 +334,11 @@ function recalcEmpNet() {
 
 function calcDailySalary() {
     const basic = parseFloat(document.getElementById('basic_salary').value) || 0;
-    const daysInMonth = 30.4375;
+    const daysInMonth = {{ json_encode((float) ($hrSettings->days_per_month ?? 30.4375)) }};
+    const otMult = {{ json_encode(!empty($hrSettings->count_leave_day_as_overtime) ? 1.5 : 1.25) }};
     const daily = basic > 0 ? (basic / daysInMonth).toFixed(3) : '0.000';
     const hourly = daily > 0 ? (parseFloat(daily) / 8).toFixed(3) : '0.000';
-    const overtime = hourly > 0 ? (parseFloat(hourly) * 1.25).toFixed(3) : '0.000';
+    const overtime = hourly > 0 ? (parseFloat(hourly) * otMult).toFixed(3) : '0.000';
 
     document.getElementById('daily_salary').value = daily;
     document.getElementById('hourly_rate').value = hourly;

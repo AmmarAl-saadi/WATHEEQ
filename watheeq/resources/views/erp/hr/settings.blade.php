@@ -24,15 +24,10 @@
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold">
-                {{ session('success') }}
-            </div>
-        @endif
-
         <!-- Settings Grid -->
         @php
             $fmtNum = static fn ($v, int $d = 2): string => rtrim(rtrim(number_format((float) $v, $d, '.', ''), '0'), '.');
+            $currency = $tenant->currency ?? 'JOD';
         @endphp
         <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-4">
             <h3 class="font-bold text-gray-900 border-b border-gray-100 pb-2 text-sm">{{ t('المحددات والمعايير العامة لحساب ساعات الدوام والإجازات') }}</h3>
@@ -42,19 +37,19 @@
                 <div class="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('معامل ضرب تأخير الدخول:') }}</label>
-                        <input type="number" step="0.1" name="late_entry_multiplier" value="{{ $fmtNum($settings->late_entry_multiplier ?? 1.0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" min="0" max="10" name="late_entry_multiplier" value="{{ old('late_entry_multiplier', $fmtNum($settings->late_entry_multiplier ?? 1.0, 2)) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('يُضرب في عدد ساعات التأخير عند الخصم') }}</span>
                     </div>
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('عدد أيام العطل المرضية مدفوعة الأجر:') }}</label>
-                        <input type="number" name="paid_sick_leave_days" value="{{ $settings->paid_sick_leave_days ?? '14' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" min="0" max="365" required name="paid_sick_leave_days" value="{{ old('paid_sick_leave_days', $settings->paid_sick_leave_days ?? '14') }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('معيار قانون العمل الأردني: 14 يوم سنوياً') }}</span>
                     </div>
 
                     <div>
-                        <label class="block text-gray-700 font-bold mb-1">{{ t('الإعفاءات - مقيم - سنوي (د.أ):') }}</label>
-                        <input type="number" step="0.001" name="annual_resident_exemption" value="{{ number_format((float) ($settings->annual_resident_exemption ?? 9000), 3, '.', '') }}" class="w-full bg-yellow-50 border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-emerald-900">
+                        <label class="block text-gray-700 font-bold mb-1">{{ t('الإعفاءات - مقيم - سنوي') }} ({{ $currency }}):</label>
+                        <input type="number" step="0.001" min="0" name="annual_resident_exemption" value="{{ old('annual_resident_exemption', number_format((float) ($settings->annual_resident_exemption ?? 9000), 3, '.', '')) }}" class="w-full bg-yellow-50 border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-emerald-900">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('قانون ضريبة الدخل الأردني (9,000 للمكلف + 9,000 للمعالين)') }}</span>
                     </div>
                 </div>
@@ -63,19 +58,19 @@
                 <div class="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('معامل ضرب الخروج المبكر:') }}</label>
-                        <input type="number" step="0.1" name="early_exit_multiplier" value="{{ $fmtNum($settings->early_exit_multiplier ?? 1.0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" min="0" max="10" name="early_exit_multiplier" value="{{ old('early_exit_multiplier', $fmtNum($settings->early_exit_multiplier ?? 1.0, 2)) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('يُضرب في عدد ساعات المغادرة المبكرة') }}</span>
                     </div>
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('عدد أيام العطل المرضية نصف مدفوعة الأجر:') }}</label>
-                        <input type="number" name="half_paid_sick_leave_days" value="{{ $settings->half_paid_sick_leave_days ?? '14' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" min="0" max="365" required name="half_paid_sick_leave_days" value="{{ old('half_paid_sick_leave_days', $settings->half_paid_sick_leave_days ?? '14') }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('14 يوماً إضافية بنصف أجر حسب القانون الأردني') }}</span>
                     </div>
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('الإعفاءات - غير مقيم %:') }}</label>
-                        <input type="number" step="0.1" name="non_resident_exemption_pct" value="{{ $fmtNum($settings->non_resident_exemption_pct ?? 0, 2) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" step="0.1" min="0" max="100" name="non_resident_exemption_pct" value="{{ old('non_resident_exemption_pct', $fmtNum($settings->non_resident_exemption_pct ?? 0, 2)) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('غير المقيم لا يستفيد من الإعفاء الشخصي السنوي') }}</span>
                     </div>
                 </div>
@@ -84,13 +79,13 @@
                 <div class="space-y-4 bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('عدد أيام العطل الكلية المسموح:') }}</label>
-                        <input type="number" name="total_allowed_vacation_days" value="{{ $settings->total_allowed_vacation_days ?? '21' }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
+                        <input type="number" min="0" max="365" required name="total_allowed_vacation_days" value="{{ old('total_allowed_vacation_days', $settings->total_allowed_vacation_days ?? '21') }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('رصيد الإجازات السنوية المعتمد') }}</span>
                     </div>
 
                     <div>
                         <label class="flex items-center gap-2 text-gray-800 font-bold cursor-pointer pt-2">
-                            <input type="checkbox" name="count_leave_day_as_overtime" value="1" {{ ($settings->count_leave_day_as_overtime ?? false) ? 'checked' : '' }} class="w-4 h-4 text-[#1F2E4A] rounded">
+                            <input type="checkbox" name="count_leave_day_as_overtime" value="1" {{ old('count_leave_day_as_overtime', $settings->count_leave_day_as_overtime ?? false) ? 'checked' : '' }} class="w-4 h-4 text-[#1F2E4A] rounded">
                             <span>{{ t('احتساب العمل يوم الإجازة ساعات إضافية') }}</span>
                         </label>
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('يحتسب بمعامل 1.5 حسب قانون العمل الأردني') }}</span>
@@ -98,7 +93,7 @@
 
                     <div>
                         <label class="block text-gray-700 font-bold mb-1">{{ t('عدد الأيام - الشهر:') }}</label>
-                        <input type="number" step="0.0001" name="days_per_month" value="{{ $fmtNum($settings->days_per_month ?? 30.4375, 4) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-[#1F2E4A]">
+                        <input type="number" step="0.0001" min="1" max="31" required name="days_per_month" value="{{ old('days_per_month', $fmtNum($settings->days_per_month ?? 30.4375, 4)) }}" class="w-full bg-white border border-gray-300 rounded px-3 py-1.5 font-bold text-center text-[#1F2E4A]">
                         <span class="text-[11px] text-gray-500 block mt-1">{{ t('المعيار المحاسبي الدقيق: 365.25 ÷ 12 = 30.4375 يوم') }}</span>
                     </div>
                 </div>

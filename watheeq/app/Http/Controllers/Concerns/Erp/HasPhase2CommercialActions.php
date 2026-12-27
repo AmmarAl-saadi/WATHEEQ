@@ -119,7 +119,7 @@ trait HasPhase2CommercialActions
             ->firstOrFail();
 
         try {
-            $service->moveStage((int) $opportunity->id, (int) $validated['stage_id'], $validated['reason'] ?? null, $this->phase2UserId());
+            $service->moveStage((int) $opportunity->id, (int) $validated['stage_id'], $validated['reason'] ?? null, $this->phase2UserId(), $this->phase2TenantId());
 
             return redirect()->route('erp.crm.pipeline')->with('success', t('تم نقل الفرصة إلى المرحلة الجديدة.'));
         } catch (AccountingException $e) {
@@ -155,12 +155,15 @@ trait HasPhase2CommercialActions
         $debitNotes = DB::table('debit_notes')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(20)->get();
 
         $products = DB::table('products')->where('tenant_id', $tenantId)->orderBy('name')->get();
-        $suppliers = DB::table('contacts')->where('tenant_id', $tenantId)->orderBy('name')->get();
+        $suppliers = DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['supplier', 'both'])->orderBy('name')->get();
+        $customers = DB::table('contacts')->where('tenant_id', $tenantId)->whereIn('type', ['customer', 'both'])->orderBy('name')->get();
         $accounts = DB::table('accounts')->where('tenant_id', $tenantId)->orderBy('code')->get();
+        $warehouses = DB::table('products')->where('tenant_id', $tenantId)->whereNotNull('warehouse')->where('warehouse', '!=', '')->distinct()->orderBy('warehouse')->pluck('warehouse')->values();
+        $salesOrders = DB::table('sales_orders')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(20)->get();
 
         return view('erp.sales_commercial', compact(
             'quotations', 'versions', 'reservations', 'deliveryNotes', 'debitNotes',
-            'products', 'suppliers', 'accounts'
+            'products', 'suppliers', 'customers', 'accounts', 'warehouses', 'salesOrders'
         ));
     }
 
@@ -173,7 +176,7 @@ trait HasPhase2CommercialActions
 
         $quotation = DB::table('quotations')->where('id', $id)->where('tenant_id', $this->phase2TenantId())->firstOrFail();
 
-        $version = $service->createQuotationVersion((int) $quotation->id, ['total' => (float) $validated['total']], $validated['reason']);
+        $version = $service->createQuotationVersion((int) $quotation->id, ['total' => (float) $validated['total']], $validated['reason'], $this->phase2TenantId());
 
         return redirect()->route('erp.sales.commercial')->with('success', t('تم إنشاء إصدار العرض رقم :version وتجميد الإصدار السابق.', ['version' => $version]));
     }
@@ -188,14 +191,18 @@ trait HasPhase2CommercialActions
             'qty' => 'required|numeric|min:0.001',
         ]);
 
-        $service->reserveStock(
-            $this->phase2TenantId(),
-            (int) $validated['warehouse_id'],
-            (int) $validated['product_id'],
-            $validated['document_type'],
-            (int) $validated['document_id'],
-            (float) $validated['qty']
-        );
+        try {
+            $service->reserveStock(
+                $this->phase2TenantId(),
+                (int) $validated['warehouse_id'],
+                (int) $validated['product_id'],
+                $validated['document_type'],
+                (int) $validated['document_id'],
+                (float) $validated['qty']
+            );
+        } catch (AccountingException $e) {
+            return back()->withInput()->with('error', ErrorSanitizer::message($e));
+        }
 
         return redirect()->route('erp.sales.commercial')->with('success', t('تم حجز الكمية وتخفيض المتاح للوعد.'));
     }
@@ -207,7 +214,7 @@ trait HasPhase2CommercialActions
             'document_id' => 'required|numeric',
         ]);
 
-        $service->releaseReservations($validated['document_type'], (int) $validated['document_id']);
+        $service->releaseReservations($validated['document_type'], (int) $validated['document_id'], $this->phase2TenantId());
 
         return redirect()->route('erp.sales.commercial')->with('success', t('تم تحرير الحجوزات المرتبطة بالمستند.'));
     }
@@ -303,7 +310,24 @@ trait HasPhase2CommercialActions
      * Public, token-scoped portal. The token is single use, so a second visit
      * with the same link shows the expired state instead of leaking data.
      */
+    /** QA-107: GET shows a harmless interstitial; preview bots cannot burn the token. */
     public function customerPortalView(string $token, CustomerPortalService $service)
+    {
+        $valid = DB::table('portal_tokens')
+            ->where('token_hash', hash('sha256', $token))
+            ->whereNull('used_at')
+            ->where('expires_at', '>', now())
+            ->exists();
+
+        return response()->view('erp.portal', [
+            'expired' => ! $valid,
+            'confirm' => $valid,
+            'token' => $token,
+        ]);
+    }
+
+    /** POST confirm consumes the single-use token and renders the statement. */
+    public function customerPortalConfirm(string $token, CustomerPortalService $service)
     {
         $row = $service->consumePortalToken($token);
 
@@ -325,13 +349,16 @@ trait HasPhase2CommercialActions
             ->limit(50)
             ->get();
 
-        $outstanding = (float) $invoices->where('status', '!=', 'paid')->sum('grand_total');
+        $statement = \App\Services\Accounting\AgingAndCreditService::statementForContact((int) $row->tenant_id, $customer);
+        $outstanding = (float) $statement['closing_balance'];
+        $tenantRow = DB::table('tenants')->where('id', $row->tenant_id)->first();
 
         return response()->view('erp.portal', [
             'expired' => false,
             'customer' => $customer,
             'invoices' => $invoices,
             'outstanding' => $outstanding,
+            'currency' => $tenantRow->currency ?? 'JOD',
             'expiresAt' => $row->expires_at,
         ]);
     }
