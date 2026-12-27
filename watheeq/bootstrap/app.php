@@ -10,6 +10,10 @@ use App\Http\Middleware\WatheeqAuthMiddleware;
 use App\Services\Accounting\AccountingException;
 use Illuminate\Http\Request;
 
+if (! function_exists('t') && is_file(__DIR__.'/../app/Support/helpers.php')) {
+    require_once __DIR__.'/../app/Support/helpers.php';
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
