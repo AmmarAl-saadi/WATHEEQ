@@ -37,8 +37,16 @@
     Require all denied
 </FilesMatch>
 
-# Prevent directory listings
+# Prevent directory listings & hide Apache/Mod_Security fingerprints
 Options -Indexes
+ServerSignature Off
+ErrorDocument 406 "Request blocked by security policy."
+ErrorDocument 403 "Access denied."
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
 
 # Aggressive Static Asset Caching (1 Year)
 <IfModule mod_expires.c>

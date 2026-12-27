@@ -1,0 +1,13 @@
+# Prevent script/PHP execution inside uploaded media folder
+Options -Indexes -ExecCGI
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+<FilesMatch "(?i)\.(php|php\d|phtml|phar|sh|cgi|pl|py|jsp|asp|aspx|htaccess|htpasswd)$">
+    Require all denied
+</FilesMatch>

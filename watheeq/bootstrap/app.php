@@ -24,11 +24,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(GzipAndPerformanceMiddleware::class);
-        $middleware->web(append: [
-            CorrelationIdMiddleware::class,
-            SetLocaleMiddleware::class,
-            WatheeqAuthMiddleware::class,
-        ]);
+        $middleware->web(
+            replace: [
+                \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class => \App\Http\Middleware\StrictCsrfMiddleware::class,
+            ],
+            append: [
+                CorrelationIdMiddleware::class,
+                SetLocaleMiddleware::class,
+                WatheeqAuthMiddleware::class,
+            ],
+        );
         $middleware->api(append: [
             CorrelationIdMiddleware::class,
         ]);

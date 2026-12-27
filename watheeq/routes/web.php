@@ -235,16 +235,16 @@ Route::post('/taxes/settings', [ErpController::class, 'updateTaxSettings'])->mid
 Route::get('/admin', [\App\Http\Controllers\AdminController::class, 'index'])->middleware($can('admin.view'))->name('erp.admin');
 Route::get('/users/switch/{id}', [\App\Http\Controllers\AdminController::class, 'switchUser'])->middleware($can('admin.manage'))->name('erp.users.switch');
 Route::get('/tenants/switch/{id}', [\App\Http\Controllers\AdminController::class, 'switchTenant'])->middleware($can('admin.manage'))->name('erp.tenants.switch');
-Route::post('/admin/users', [\App\Http\Controllers\AdminController::class, 'storeUser'])->middleware($can('admin.manage'))->name('erp.admin.users.store');
-Route::post('/admin/users/{id}', [\App\Http\Controllers\AdminController::class, 'updateUser'])->whereNumber('id')->middleware($can('admin.manage'))->name('erp.admin.users.update');
-Route::delete('/admin/users/{id}', [\App\Http\Controllers\AdminController::class, 'deleteUser'])->whereNumber('id')->middleware($can('admin.manage'))->name('erp.admin.users.delete');
+Route::post('/admin/users', [\App\Http\Controllers\AdminController::class, 'storeUser'])->middleware([$can('admin.manage'), 'throttle:30,1'])->name('erp.admin.users.store');
+Route::post('/admin/users/{id}', [\App\Http\Controllers\AdminController::class, 'updateUser'])->whereNumber('id')->middleware([$can('admin.manage'), 'throttle:30,1'])->name('erp.admin.users.update');
+Route::delete('/admin/users/{id}', [\App\Http\Controllers\AdminController::class, 'deleteUser'])->whereNumber('id')->middleware([$can('admin.manage'), 'throttle:30,1'])->name('erp.admin.users.delete');
 
 // Seamless Hardware Barcode & QR Code Real-Time Lookup Engine
 Route::get('/api/products/lookup', [ErpController::class, 'lookupProductByBarcode'])->middleware($can('inventory.view'))->name('erp.products.lookup');
 
 // Video 7: Print Options Customizer (14_6i.php), System Preferences (14_3i.php), and Installments (6_5_1i.php)
 Route::get('/settings/print-options', [ErpController::class, 'printOptions'])->middleware($can('settings.view'))->name('erp.settings.print_options');
-Route::post('/settings/print-options', [ErpController::class, 'savePrintOptions'])->middleware($can('settings.manage'))->name('erp.settings.print_options.save');
+Route::post('/settings/print-options', [ErpController::class, 'savePrintOptions'])->middleware([$can('settings.manage'), 'throttle:30,1'])->name('erp.settings.print_options.save');
 Route::get('/settings/preferences', [ErpController::class, 'preferences'])->middleware($can('settings.view'))->name('erp.settings.preferences');
 Route::post('/settings/preferences', [ErpController::class, 'savePreferences'])->middleware($can('settings.manage'))->name('erp.settings.preferences.save');
 Route::get('/vouchers/installments', [ErpController::class, 'installmentVouchers'])->middleware($can('invoicing.view'))->name('erp.vouchers.installments');

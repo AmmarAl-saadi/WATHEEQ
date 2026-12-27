@@ -1003,17 +1003,45 @@ trait HasProcurementAndOperationsActions
             }
         };
 
-        if ($request->boolean('remove_logo')) {
-            $headerFields['custom_logo_url'] = '';
-        } elseif ($request->hasFile('logo_file') && $request->file('logo_file')->isValid()) {
+        $storeSafeImage = static function (\Illuminate\Http\UploadedFile $file, string $uploadDir) use ($ensureDir): string {
             $ensureDir();
-            $ext = strtolower($request->file('logo_file')->extension() ?: 'png');
+            $uuid = (string) \Illuminate\Support\Str::uuid();
+            $rawPath = $file->getRealPath();
+            $mime = strtolower((string) $file->getMimeType());
+
+            // Re-encode through PHP GD when available to strip EXIF metadata & polyglot payloads
+            if (function_exists('imagepng') && $rawPath && is_file($rawPath)) {
+                $gd = match ($mime) {
+                    'image/png' => @imagecreatefrompng($rawPath),
+                    'image/jpeg', 'image/jpg' => @imagecreatefromjpeg($rawPath),
+                    'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($rawPath) : false,
+                    default => false,
+                };
+                if ($gd !== false) {
+                    imagealphablending($gd, false);
+                    imagesavealpha($gd, true);
+                    $fileName = $uuid . '.png';
+                    $saved = @imagepng($gd, $uploadDir . DIRECTORY_SEPARATOR . $fileName, 6);
+                    imagedestroy($gd);
+                    if ($saved) {
+                        return '/uploads/print/' . $fileName;
+                    }
+                }
+            }
+
+            $ext = strtolower($file->extension() ?: 'png');
             if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
                 $ext = 'png';
             }
-            $fileName = 'tenant_' . $tenantId . '_' . preg_replace('/[^a-z0-9_]/i', '', $docType) . '_logo_' . time() . '.' . $ext;
-            $request->file('logo_file')->move($uploadDir, $fileName);
-            $headerFields['custom_logo_url'] = '/uploads/print/' . $fileName;
+            $fileName = $uuid . '.' . $ext;
+            $file->move($uploadDir, $fileName);
+            return '/uploads/print/' . $fileName;
+        };
+
+        if ($request->boolean('remove_logo')) {
+            $headerFields['custom_logo_url'] = '';
+        } elseif ($request->hasFile('logo_file') && $request->file('logo_file')->isValid()) {
+            $headerFields['custom_logo_url'] = $storeSafeImage($request->file('logo_file'), $uploadDir);
         } elseif (empty($headerFields['custom_logo_url']) && !empty($existingHeader['custom_logo_url'])) {
             $headerFields['custom_logo_url'] = $existingHeader['custom_logo_url'];
         }
@@ -1021,14 +1049,7 @@ trait HasProcurementAndOperationsActions
         if ($request->boolean('remove_signature')) {
             $footerFields['signature_image_url'] = '';
         } elseif ($request->hasFile('signature_file') && $request->file('signature_file')->isValid()) {
-            $ensureDir();
-            $ext = strtolower($request->file('signature_file')->extension() ?: 'png');
-            if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
-                $ext = 'png';
-            }
-            $fileName = 'tenant_' . $tenantId . '_' . preg_replace('/[^a-z0-9_]/i', '', $docType) . '_sig_' . time() . '.' . $ext;
-            $request->file('signature_file')->move($uploadDir, $fileName);
-            $footerFields['signature_image_url'] = '/uploads/print/' . $fileName;
+            $footerFields['signature_image_url'] = $storeSafeImage($request->file('signature_file'), $uploadDir);
         } elseif (empty($footerFields['signature_image_url']) && !empty($existingFooter['signature_image_url'])) {
             $footerFields['signature_image_url'] = $existingFooter['signature_image_url'];
         }

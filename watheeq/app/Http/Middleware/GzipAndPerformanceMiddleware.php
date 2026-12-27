@@ -51,8 +51,9 @@ class GzipAndPerformanceMiddleware
                 }
             }
         } else {
-            // HTML & Dynamic views: private, no-cache for fresh finance numbers
-            $response->headers->set('Cache-Control', 'no-cache, private, must-revalidate');
+            // HTML & Dynamic views: never cache sensitive financial/auth responses
+            $response->headers->set('Cache-Control', 'no-store, no-cache, private, must-revalidate');
+            $response->headers->set('Pragma', 'no-cache');
         }
 
         // 2. Safe GZip Compression Activation (strictly text/JSON/CSS/JS/XML/SVG, never binary/streamed)
@@ -76,10 +77,14 @@ class GzipAndPerformanceMiddleware
             }
         }
 
-        // 3. Security Headers (QA-075)
+        // 3. Security Headers (QA-075 + v15.2 Hardening)
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-XSS-Protection', '1; mode=block');
+        $response->headers->remove('X-XSS-Protection');
+        $response->headers->remove('X-Powered-By');
+        if (function_exists('header_remove')) {
+            @header_remove('X-Powered-By');
+        }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');

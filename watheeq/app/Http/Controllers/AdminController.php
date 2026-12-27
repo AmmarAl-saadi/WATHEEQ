@@ -362,20 +362,22 @@ class AdminController extends Controller
     public function storeUser(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => ['required', 'string', 'max:100', 'not_regex:/[<>]/'],
             'username' => 'required|string|max:50|alpha_dash|unique:users,username',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8',
+            'password' => 'required|string|min:10',
             'role' => 'required|string',
-            'role_name_ar' => 'nullable|string',
+            'role_name_ar' => ['nullable', 'string', 'max:100', 'not_regex:/[<>]/'],
             'modules' => 'nullable|array',
             'tools' => 'nullable|array'
         ], [
+            'name.not_regex' => t('الاسم يحتوي على رموز غير مسموح بها.'),
+            'role_name_ar.not_regex' => t('المسمى الوظيفي يحتوي على رموز غير مسموح بها.'),
             'username.required' => t('اسم المستخدم مطلوب للدخول.'),
             'username.unique' => t('اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر.'),
             'username.alpha_dash' => t('اسم المستخدم يجب أن يحتوي على أحرف وأرقام وشرطات فقط.'),
             'email.unique' => t('البريد الإلكتروني مسجل مسبقاً.'),
-            'password.min' => t('كلمة المرور يجب أن لا تقل عن 8 خانات.')
+            'password.min' => t('كلمة المرور يجب أن لا تقل عن 10 خانات.')
         ]);
 
         $rolePresets = [
@@ -470,6 +472,11 @@ class AdminController extends Controller
             }
         }
 
+        $this->logUserSecurityEvent($tenantId, 'user.created', (int) $newUserId, [
+            'username' => $insertData['username'],
+            'role' => $insertData['role'],
+        ]);
+
         return redirect()->route('erp.admin')->with('success', t('تم إنشاء حساب المستخدم [:name] وتخصيص واجهته بنجاح!', ['name' => $validated['name']]));
     }
 
@@ -480,21 +487,24 @@ class AdminController extends Controller
         if (!$user) {
             return redirect()->back()->with('error', t('المستخدم غير موجود'));
         }
-        if ((int) ($user->tenant_id ?? 0) !== (int) ($this->getTenant()->id ?? 0)) {
+        $tenantId = (int) ($this->getTenant()->id ?? 0);
+        if ((int) ($user->tenant_id ?? 0) !== $tenantId) {
             abort(403, t('ليس لديك صلاحية تعديل مستخدم يتبع لمنشأة أخرى.'));
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => ['required', 'string', 'max:100', 'not_regex:/[<>]/'],
             'username' => "nullable|string|max:50|alpha_dash|unique:users,username,{$userId}",
             'email' => "nullable|email|unique:users,email,{$userId}",
-            'password' => 'nullable|string|min:8',
-            'role_name_ar' => 'nullable|string',
+            'password' => 'nullable|string|min:10',
+            'role_name_ar' => ['nullable', 'string', 'max:100', 'not_regex:/[<>]/'],
             'modules' => 'nullable|array',
             'tools' => 'nullable|array',
             'is_active' => 'nullable|boolean'
         ], [
-            'password.min' => t('كلمة المرور يجب أن لا تقل عن 8 خانات.'),
+            'name.not_regex' => t('الاسم يحتوي على رموز غير مسموح بها.'),
+            'role_name_ar.not_regex' => t('المسمى الوظيفي يحتوي على رموز غير مسموح بها.'),
+            'password.min' => t('كلمة المرور يجب أن لا تقل عن 10 خانات.'),
         ]);
 
         $modules = $validated['modules'] ?? [];
@@ -517,42 +527,142 @@ class AdminController extends Controller
         if (!empty($validated['email'])) {
             $updateData['email'] = strtolower(trim($validated['email']));
         }
-        if (!empty($validated['password'])) {
+
+        $passwordChanged = !empty($validated['password']);
+        if ($passwordChanged) {
             $updateData['password'] = Hash::make($validated['password']);
         }
 
-        if ($id != 1) {
-            $updateData['is_active'] = $request->has('is_active') ? (bool) $request->is_active : true;
+        $deactivated = false;
+        if ($userId !== 1 && empty($user->is_platform_admin)) {
+            $nextActive = $request->has('is_active') ? (bool) $request->is_active : true;
+            if (!$nextActive && $userId === (int) session('active_user_id')) {
+                return redirect()->back()->with('error', t('لا يمكنك تعطيل حسابك الحالي أثناء تسجيل الدخول.'));
+            }
+            $updateData['is_active'] = $nextActive;
+            $deactivated = !$nextActive;
         } else {
             $updateData['is_active'] = true;
         }
 
-        DB::table('users')->where('id', $id)->update($updateData);
+        DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->update($updateData);
+
+        if ($passwordChanged || $deactivated) {
+            $this->revokeUserSessions($userId);
+        }
+
+        $this->logUserSecurityEvent($tenantId, $passwordChanged ? 'user.password_changed' : ($deactivated ? 'user.deactivated' : 'user.updated'), $userId, [
+            'username' => $updateData['username'] ?? $user->username,
+            'deactivated' => $deactivated,
+        ]);
 
         return redirect()->route('erp.admin')->with('success', t('تم تحديث بيانات وصلاحيات المستخدم [:name] بنجاح!', ['name' => $user->name]));
     }
 
     public function deleteUser($id)
     {
-        $totalUsers = DB::table('users')->count();
-        if ($totalUsers <= 1) {
-            return redirect()->back()->with('error', t('لا يمكن حذف الحساب الوحيد المتبقي في النظام!'));
+        $userId = (int) $id;
+        $tenantId = (int) ($this->getTenant()->id ?? 0);
+        $activeUserId = (int) session('active_user_id');
+
+        $user = DB::table('users')->where('id', $userId)->first();
+        if (!$user) {
+            return redirect()->back()->with('error', t('المستخدم غير موجود'));
+        }
+        if ((int) ($user->tenant_id ?? 0) !== $tenantId) {
+            abort(403, t('ليس لديك صلاحية حذف مستخدم يتبع لمنشأة أخرى.'));
+        }
+        if ($userId === 1 || !empty($user->is_platform_admin)) {
+            return redirect()->back()->with('error', t('لا يمكن حذف حساب مدير المنصة الرئيسي.'));
+        }
+        if ($activeUserId > 0 && $userId === $activeUserId) {
+            return redirect()->back()->with('error', t('لا يمكنك حذف حسابك الحالي أثناء تسجيل الدخول.'));
         }
 
-        $user = DB::table('users')->where('id', $id)->first();
-        if ($user) {
-            if ((int) ($user->tenant_id ?? 0) !== (int) ($this->getTenant()->id ?? 0)) {
-                abort(403, t('ليس لديك صلاحية حذف مستخدم يتبع لمنشأة أخرى.'));
-            }
-            if ((int) $user->id === 1 || !empty($user->is_platform_admin)) {
-                return redirect()->back()->with('error', t('لا يمكن حذف حساب مدير المنصة الرئيسي.'));
-            }
-            DB::table('users')->where('id', $id)->delete();
-            if (session('active_user_id') == $id) {
-                session()->forget('active_user_id');
+        // Per-tenant check: never leave a tenant with zero active users or zero active admins
+        $tenantUserCount = DB::table('users')->where('tenant_id', $tenantId)->where('is_active', true)->count();
+        if ($tenantUserCount <= 1) {
+            return redirect()->back()->with('error', t('لا يمكن حذف الحساب الوحيد المتبقي في المنشأة!'));
+        }
+        if (($user->role ?? '') === 'admin') {
+            $activeAdminCount = DB::table('users')
+                ->where('tenant_id', $tenantId)
+                ->where('role', 'admin')
+                ->where('is_active', true)
+                ->count();
+            if ($activeAdminCount <= 1) {
+                return redirect()->back()->with('error', t('لا يمكن حذف آخر مدير نشط في المنشأة!'));
             }
         }
+
+        // Preserve financial audit trail: soft-deactivate if user has linked activity
+        $hasHistory = false;
+        foreach (['audit_logs' => 'user_id', 'journal_entries' => 'created_by', 'invoices' => 'created_by'] as $tbl => $col) {
+            if (\Illuminate\Support\Facades\Schema::hasTable($tbl) && \Illuminate\Support\Facades\Schema::hasColumn($tbl, $col)) {
+                if (DB::table($tbl)->where($col, $userId)->exists()) {
+                    $hasHistory = true;
+                    break;
+                }
+            }
+        }
+
+        $this->revokeUserSessions($userId);
+
+        if ($hasHistory) {
+            DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->update([
+                'is_active' => false,
+                'updated_at' => now(),
+            ]);
+            $this->logUserSecurityEvent($tenantId, 'user.deactivated', $userId, [
+                'username' => $user->username ?? null,
+                'reason' => 'preserved_audit_history',
+            ]);
+            return redirect()->route('erp.admin')->with('success', t('تم تعطيل حساب المستخدم وإلغاء جلساته مع الحفاظ على سجل التدقيق المحاسبي.'));
+        }
+
+        DB::table('users')->where('id', $userId)->where('tenant_id', $tenantId)->delete();
+        $this->logUserSecurityEvent($tenantId, 'user.deleted', $userId, [
+            'username' => $user->username ?? null,
+        ]);
 
         return redirect()->route('erp.admin')->with('success', t('تم حذف حساب المستخدم بنجاح.'));
+    }
+
+    private function revokeUserSessions(int $userId): void
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $userId)->delete();
+            }
+        } catch (\Throwable) {
+            // Best-effort session cleanup
+        }
+    }
+
+    private function logUserSecurityEvent(int $tenantId, string $action, int $targetUserId, array $meta = []): void
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('audit_logs')) {
+                return;
+            }
+            $row = [
+                'tenant_id' => $tenantId,
+                'user_id' => (int) (session('active_user_id') ?: 0) ?: null,
+                'action' => $action,
+                'entity_type' => 'user',
+                'entity_id' => $targetUserId,
+                'description' => json_encode($meta, JSON_UNESCAPED_UNICODE),
+                'ip_address' => request()->ip(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+            $cols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('audit_logs'));
+            $filtered = array_intersect_key($row, $cols);
+            if (!empty($filtered)) {
+                DB::table('audit_logs')->insert($filtered);
+            }
+        } catch (\Throwable) {
+            // Never block user management if audit_logs schema differs
+        }
     }
 }
