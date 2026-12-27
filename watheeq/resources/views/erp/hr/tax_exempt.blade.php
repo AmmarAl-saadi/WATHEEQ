@@ -122,26 +122,35 @@
                         <th class="p-2.5">{{ t('الإعفاء السنوي') }}</th>
                         <th class="p-2.5">{{ t('الإعفاء الشهري') }}</th>
                         <th class="p-2.5">{{ t('ملاحظات') }}</th>
+                        <th class="p-2.5 text-center no-print">{{ t('حذف') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    @forelse(($exemptions ?? []) as $ex)
+                    @forelse(($exemptions ?? []) as $exIdx => $ex)
                         @php
                             $annual = (float) ($ex['annual_amount'] ?? $ex['exemption_amount'] ?? 0);
                             $monthly = (float) ($ex['monthly_amount'] ?? round($annual / 12, 3));
+                            $delKey = !empty($ex['voucher_no']) ? (string) $ex['voucher_no'] : (string) $exIdx;
                         @endphp
                         <tr class="hover:bg-gray-50">
                             <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $ex['voucher_no'] ?? '—' }}</td>
-                            <td class="p-2.5 font-mono">{{ $ex['voucher_date'] ?? '—' }}</td>
+                            <td class="p-2.5 font-mono"><span dir="ltr" class="inline-block">{{ $ex['voucher_date'] ?? '—' }}</span></td>
                             <td class="p-2.5 font-bold text-gray-900">{{ $ex['employee_name'] ?? ('#' . ($ex['employee_id'] ?? '')) }}</td>
                             <td class="p-2.5">{{ t((string) ($ex['exemption_type'] ?? 'إعفاء شخصي / عائلي')) }}</td>
                             <td class="p-2.5 font-mono font-bold text-emerald-700">{{ number_format($annual, 3) }}</td>
                             <td class="p-2.5 font-mono font-bold text-blue-700">{{ number_format($monthly, 3) }}</td>
                             <td class="p-2.5 text-gray-600">{{ $ex['notes'] ?? '—' }}</td>
+                            <td class="p-2.5 text-center no-print">
+                                <form method="POST" action="{{ route('erp.hr.tax_exempt.delete', ['id' => $delKey]) }}" class="inline m-0" onsubmit="return confirm('{{ t('هل أنت متأكد من حذف سند الإعفاء الضريبي؟') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-rose-600 hover:text-rose-800 font-bold">{{ t('حذف') }}</button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="p-5 text-center text-gray-400">{{ t('لا توجد سندات إعفاءات ضريبية مسجلة حالياً.') }}</td>
+                            <td colspan="8" class="p-5 text-center text-gray-400">{{ t('لا توجد سندات إعفاءات ضريبية مسجلة حالياً.') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

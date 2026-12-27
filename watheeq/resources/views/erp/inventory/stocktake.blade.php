@@ -24,6 +24,14 @@
             <p class="text-xs text-gray-500">{{ t('إدخال الكميات الفعلية بالباركود أو يدوياً، احتساب فروقات العجز والزيادة تلقائياً، وترحيل قيد تسوية المخزون المتوازن') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('erp.inventory.stocktake') }}" class="flex items-center gap-2">
+                <select name="warehouse" onchange="this.form.submit()" class="p-2 border rounded-lg bg-gray-50 font-bold text-xs">
+                    <option value="">{{ t('جميع المستودعات') }}</option>
+                    @foreach(($warehouses ?? collect()) as $wh)
+                        <option value="{{ $wh }}" {{ ($selectedWarehouse ?? '') === $wh ? 'selected' : '' }}>{{ $wh }}</option>
+                    @endforeach
+                </select>
+            </form>
             <button type="button" onclick="watheeqPrint('printableStocktakeArea', 'a4')" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white font-bold rounded-lg shadow-sm inline-flex items-center gap-1.5">
                 <i class="bi bi-printer"></i> {{ t('طباعة كشف الجرد (A4)') }}
             </button>
@@ -75,7 +83,7 @@
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1 text-start">{{ t('المستودع') }}</label>
-                    <input type="text" name="warehouse" value="{{ old('warehouse', t('المستودع الرئيسي')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
+                    <input type="text" name="warehouse" value="{{ old('warehouse', ($selectedWarehouse ?? '') !== '' ? $selectedWarehouse : t('المستودع الرئيسي')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
                 </div>
                 <div>
                     <label class="block font-bold text-gray-600 mb-1 text-start">{{ t('ملاحظات لجنة الجرد') }}</label>

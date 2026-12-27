@@ -79,11 +79,18 @@ trait HasOperationsActions
     public function computeShift(Request $request, OperationalDepthService $service)
     {
         $validated = $request->validate([
-            'in_time' => 'required|string|max:19',
-            'out_time' => 'required|string|max:19',
+            'in_time' => 'required|date',
+            'out_time' => 'required|date',
+        ], [
+            'in_time.date' => t('صيغة وقت الدخول غير صحيحة.'),
+            'out_time.date' => t('صيغة وقت الخروج غير صحيحة.'),
         ]);
 
-        $minutes = $service->computeShiftMinutes($validated['in_time'], $validated['out_time']);
+        try {
+            $minutes = $service->computeShiftMinutes($validated['in_time'], $validated['out_time']);
+        } catch (\Throwable) {
+            return back()->withInput()->with('error', t('تعذر احتساب الدقائق: صيغة الوقت غير صحيحة.'));
+        }
 
         return redirect()->route('erp.operations')->with('success', t('عدد دقائق العمل المحتسبة: :minutes دقيقة.', ['minutes' => $minutes]));
     }
@@ -264,9 +271,15 @@ trait HasOperationsActions
             'proceeds' => 'required|numeric|min:0',
         ]);
 
+        $tenantId = $this->operationsTenantId();
+        $ownedAsset = DB::table('fixed_assets')->where('id', (int) $validated['asset_id'])->first();
+        if ($ownedAsset && (int) $ownedAsset->tenant_id !== $tenantId) {
+            abort(404);
+        }
+
         try {
             $service->recordAssetDisposal(
-                $this->operationsTenantId(),
+                $tenantId,
                 (int) $validated['asset_id'],
                 $validated['kind'],
                 $validated['disposal_date'],
@@ -279,6 +292,17 @@ trait HasOperationsActions
         } catch (AccountingException $e) {
             return back()->withInput()->withErrors(['error' => ErrorSanitizer::message($e)]);
         }
+    }
+
+    public function replayPosOffline(int $id, OperationalDepthService $service)
+    {
+        try {
+            $service->replayOfflinePosSale($this->operationsTenantId(), $id);
+        } catch (AccountingException $e) {
+            return back()->with('error', ErrorSanitizer::message($e));
+        }
+
+        return redirect()->route('erp.operations')->with('success', t('تمت مزامنة سجل البيع دون اتصال وترحيل قيده المحاسبي.'));
     }
 
     // FR-C3: work order completion and cost absorption
@@ -346,6 +370,9 @@ trait HasOperationsActions
             'safety_stock' => 'required|numeric|min:0',
             'lead_time_days' => 'required|integer|min:0|max:365',
         ]);
+
+        $tenantIdRep = $this->operationsTenantId();
+        abort_unless(DB::table('products')->where('tenant_id', $tenantIdRep)->where('id', (int) $validated['product_id'])->exists(), 404);
 
         DB::table('product_replenishment')->updateOrInsert(
             [

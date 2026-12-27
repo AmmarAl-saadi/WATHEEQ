@@ -55,14 +55,14 @@
         </div>
 
         <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-            <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('إجمالي إيرادات النزلاء المفتوحة') }}</div>
-            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format((float) ($totalRevenue ?? $totalRev ?? 0), 3) }} <span class="text-xs font-normal text-gray-600">{{ $tenant->currency ?? 'JOD' }}</span></div>
-            <div class="text-[11px] text-gray-400 mt-1">{{ t('ذمم فندقية جارية') }}</div>
+            <div class="text-xs text-gray-500 font-semibold mb-1">{{ t('ذمم فندقية جارية (المتبقي للتحصيل)') }}</div>
+            <div class="text-2xl font-black text-[#1F2E4A]">{{ number_format((float) ($openReceivableBalance ?? 0), 3) }} <span class="text-xs font-normal text-gray-600">{{ $currency }}</span></div>
+            <div class="text-[11px] text-gray-500 mt-1">{{ t('إجمالي الإيرادات النشطة:') }} {{ number_format((float) ($totalRevenue ?? $totalRev ?? 0), 3) }} {{ $currency }}</div>
         </div>
     </div>
 
-    <!-- 3 Master Modules of watheeq Hotels (مطابقة تماماً لفيديو وثيق الأصلي Frame 135) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- 3 Master Modules of watheeq Hotels -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
 
         <!-- Card 1: تعريفات -->
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
@@ -117,8 +117,7 @@
                     <span class="text-[9px] text-emerald-600 font-bold">{{ t('قبض') }}</span>
                 </a>
                 <a href="{{ route('erp.vouchers.payment_editor') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• سند دفع / إرجاع تأمين لنزيل') }}</a>
-                <a href="{{ route('erp.hotels') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• استعلام وحجوزات جماعية') }}</a>
-                <a href="{{ route('erp.hotels') }}" class="block p-1 rounded hover:bg-gray-50">{{ t('• تحويل حساب بين الغرف وإجراء خصم') }}</a>
+                <a href="#bookingsTableSection" class="block p-1 rounded hover:bg-gray-50">{{ t('• سجل الحجوزات وكشوفات النزلاء (Folios)') }}</a>
             </div>
         </div>
 
@@ -170,18 +169,25 @@
                     @endphp
                     <div class="space-y-1 no-print">
                         @if($isOccupied && $roomId)
+                            @php
+                                $activeRemaining = $activeBooking
+                                    ? round(max(0.0, (float) ($activeBooking->total_amount ?? 0) - (float) ($activeBooking->paid_amount ?? 0)), 3)
+                                    : 0.0;
+                            @endphp
                             @if($activeBooking)
                                 <a href="{{ route('erp.hotels.bookings.folio', $activeBooking->id) }}" class="block w-full py-1 text-center bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded text-[10px] font-bold">
-                                    {{ t('كشف النزيل') }}
+                                    {{ $activeRemaining > 0 ? t('تسوية ومغادرة (كشف النزيل)') : t('كشف النزيل') }}
                                 </a>
                             @endif
-                            <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
-                                @csrf
-                                <input type="hidden" name="status" value="cleaning">
-                                <button type="submit" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
-                                    {{ t('مغادرة → تنظيف') }}
-                                </button>
-                            </form>
+                            @if(!$activeBooking || $activeRemaining <= 0)
+                                <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
+                                    @csrf
+                                    <input type="hidden" name="status" value="cleaning">
+                                    <button type="submit" class="w-full py-1 bg-white border border-rose-300 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
+                                        {{ t('مغادرة → تنظيف') }}
+                                    </button>
+                                </form>
+                            @endif
                         @elseif($isMaintenance && $roomId)
                             <form method="POST" action="{{ route('erp.hotels.rooms.status', $roomId) }}">
                                 @csrf
@@ -239,11 +245,20 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">
+                    @php
+                        $bookingStatusMap = [
+                            'checked_in' => ['label' => t('مقيم'), 'cls' => 'bg-rose-100 text-rose-800'],
+                            'checked_out' => ['label' => t('مغادر'), 'cls' => 'bg-emerald-100 text-emerald-800'],
+                            'confirmed' => ['label' => t('مؤكد'), 'cls' => 'bg-sky-100 text-sky-800'],
+                            'cancelled' => ['label' => t('ملغى'), 'cls' => 'bg-gray-200 text-gray-700'],
+                        ];
+                    @endphp
                     @forelse($bookings as $b)
                         @php
                             $bTotal = round((float) ($b->total_amount ?? 0), 3);
                             $bPaid = round((float) ($b->paid_amount ?? 0), 3);
                             $bRem = round(max(0.0, $bTotal - $bPaid), 3);
+                            $bStInfo = $bookingStatusMap[$b->status ?? ''] ?? ['label' => t((string) ($b->status ?? '')), 'cls' => 'bg-gray-100 text-gray-700'];
                         @endphp
                         <tr class="hover:bg-gray-50 transition">
                             <td class="p-2.5 font-mono font-bold text-[#1F2E4A]">{{ $b->booking_no }}</td>
@@ -251,22 +266,16 @@
                             <td class="p-2.5">
                                 <div class="font-bold text-gray-900">{{ $b->guest_name }}</div>
                                 @if(!empty($b->guest_phone))
-                                    <div class="text-[10px] font-mono text-gray-500">{{ $b->guest_phone }}</div>
+                                    <div class="text-[10px] font-mono text-gray-500"><span dir="ltr" class="inline-block">{{ $b->guest_phone }}</span></div>
                                 @endif
                             </td>
-                            <td class="p-2.5 text-center font-mono text-[11px] text-gray-700">{{ $b->check_in }} → {{ $b->check_out }}</td>
+                            <td class="p-2.5 text-center font-mono text-[11px] text-gray-700"><span dir="ltr" class="inline-block">{{ $b->check_in }} → {{ $b->check_out }}</span></td>
                             <td class="p-2.5 text-center font-mono font-bold">{{ $b->nights }}</td>
                             <td class="p-2.5 text-end font-mono font-bold text-gray-900">{{ number_format($bTotal, 3) }}</td>
                             <td class="p-2.5 text-end font-mono text-emerald-700 font-bold">{{ number_format($bPaid, 3) }}</td>
                             <td class="p-2.5 text-end font-mono font-bold {{ $bRem > 0 ? 'text-rose-700' : 'text-gray-500' }}">{{ number_format($bRem, 3) }}</td>
                             <td class="p-2.5 text-center">
-                                @if($b->status === 'checked_in')
-                                    <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">{{ t('مقيم') }}</span>
-                                @elseif($b->status === 'checked_out')
-                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ t('مغادر') }}</span>
-                                @else
-                                    <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px] font-bold">{{ $b->status }}</span>
-                                @endif
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $bStInfo['cls'] }}">{{ $bStInfo['label'] }}</span>
                             </td>
                             <td class="p-2.5 text-center no-print">
                                 <div class="flex items-center justify-center gap-1.5 flex-wrap">
@@ -359,23 +368,23 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة') }} ({{ $tenant->currency ?? 'JOD' }}):</label>
-                        <input type="number" step="0.001" name="rate" id="bookingRateInput" value="50.000" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة') }} ({{ $currency }}):</label>
+                        <input type="number" step="0.001" min="0" name="rate" id="bookingRateInput" value="{{ old('rate', '50.000') }}" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ الدخول:') }}</label>
-                        <input type="date" name="check_in" value="{{ date('Y-m-d') }}" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="date" name="check_in" value="{{ old('check_in', date('Y-m-d')) }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ المغادرة المتوقع:') }}</label>
-                        <input type="date" name="check_out" value="{{ date('Y-m-d', strtotime('+2 days')) }}" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="date" name="check_out" value="{{ old('check_out', date('Y-m-d', strtotime('+2 days'))) }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
                 <div>
-                    <label class="block font-bold text-gray-700 mb-1">{{ t('الدفعة النقدية المستلمة (JOD):') }}</label>
-                    <input type="number" step="0.001" min="0" name="paid_amount" value="0" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                    <label class="block font-bold text-gray-700 mb-1">{{ t('الدفعة النقدية المستلمة') }} ({{ $currency }}):</label>
+                    <input type="number" step="0.001" min="0" name="paid_amount" value="{{ old('paid_amount', '0') }}" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t">
                     <button type="button" onclick="document.getElementById('newBookingModal').classList.add('hidden')" class="px-4 py-2 border rounded font-bold text-gray-600">{{ t('إلغاء') }}</button>
@@ -397,26 +406,26 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الغرفة:') }}</label>
-                        <input type="text" name="room_number" required placeholder="101" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <input type="text" name="room_number" value="{{ old('room_number') }}" required placeholder="101" class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الطابق:') }}</label>
-                        <input type="text" name="floor" value="1" class="w-full border rounded px-3 py-1.5 font-mono">
+                        <input type="number" name="floor" min="0" max="200" step="1" value="{{ old('floor', '1') }}" class="w-full border rounded px-3 py-1.5 font-mono">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('نوع الغرفة:') }}</label>
                         <select name="room_type" class="w-full border rounded px-3 py-1.5 font-bold">
-                            <option value="غرفة مفردة">{{ t('غرفة مفردة') }}</option>
-                            <option value="غرفة مزدوجة">{{ t('غرفة مزدوجة') }}</option>
-                            <option value="جناح تنفيذي">{{ t('جناح تنفيذي') }}</option>
-                            <option value="جناح ملكي">{{ t('جناح ملكي') }}</option>
+                            <option value="غرفة مفردة" {{ old('room_type') === 'غرفة مفردة' ? 'selected' : '' }}>{{ t('غرفة مفردة') }}</option>
+                            <option value="غرفة مزدوجة" {{ old('room_type') === 'غرفة مزدوجة' ? 'selected' : '' }}>{{ t('غرفة مزدوجة') }}</option>
+                            <option value="جناح تنفيذي" {{ old('room_type') === 'جناح تنفيذي' ? 'selected' : '' }}>{{ t('جناح تنفيذي') }}</option>
+                            <option value="جناح ملكي" {{ old('room_type') === 'جناح ملكي' ? 'selected' : '' }}>{{ t('جناح ملكي') }}</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة (JOD):') }}</label>
-                        <input type="number" step="0.001" min="1" name="nightly_rate" value="65.000" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
+                        <label class="block font-bold text-gray-700 mb-1">{{ t('سعر الليلة') }} ({{ $currency }}):</label>
+                        <input type="number" step="0.001" min="0.001" name="nightly_rate" value="{{ old('nightly_rate', '65.000') }}" required class="w-full border rounded px-3 py-1.5 font-mono font-bold">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t">

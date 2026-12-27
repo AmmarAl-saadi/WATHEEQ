@@ -22,6 +22,10 @@ class SalesOrderController extends Controller
             'total_amount' => 'required|numeric|min:0',
         ]);
 
+        if (!DB::table('contacts')->where('tenant_id', $tenantId)->where('id', (int) $v['customer_id'])->exists()) {
+            return back()->withInput()->with('error', t('العميل المحدد غير موجود في هذه المنشأة.'));
+        }
+
         $quoteNo = 'QT-' . date('Ymd') . '-' . random_int(100, 999);
         DB::table('quotations')->insert([
             'tenant_id' => $tenantId,
@@ -30,7 +34,7 @@ class SalesOrderController extends Controller
             'quote_date' => $v['quote_date'],
             'valid_until' => $v['valid_until'] ?? null,
             'total_amount' => $v['total_amount'],
-            'status' => 'approved',
+            'status' => 'draft',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -46,6 +50,9 @@ class SalesOrderController extends Controller
         $quote = DB::table('quotations')->where('id', $quotationId)->where('tenant_id', $tenantId)->first();
         if (!$quote) {
             abort(404);
+        }
+        if (($quote->status ?? '') === 'converted') {
+            return back()->with('error', t('تم تحويل عرض السعر هذا إلى أمر بيع مسبقاً.'));
         }
 
         $orderNo = 'SO-' . date('Ymd') . '-' . random_int(100, 999);

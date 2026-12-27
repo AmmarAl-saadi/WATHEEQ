@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesTenant;
+use App\Services\Accounting\AccountingException;
 use App\Services\Accounting\Money;
+use App\Services\Accounting\PayrollRules;
+use App\Services\Accounting\PayrollService;
+use App\Support\ErrorSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +16,46 @@ use Illuminate\Support\Facades\Schema;
 class HrWorkplaceController extends Controller
 {
     use ResolvesTenant;
+
+    public function reversePayroll(Request $request, int $id, PayrollService $payroll)
+    {
+        $tenantId = (int) ($this->getTenant()?->id ?? 1);
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500',
+        ], [
+            'reason.required' => t('سبب عكس مسير الرواتب إلزامي.'),
+            'reason.max' => t('سبب العكس يجب ألا يتجاوز 500 حرف.'),
+        ]);
+
+        try {
+            $payroll->reverse($tenantId, $id, trim((string) $validated['reason']));
+        } catch (AccountingException $e) {
+            return back()->withInput()->with('error', ErrorSanitizer::message($e, 'hr.payroll.reverse'));
+        }
+
+        return redirect()->route('erp.hr.payroll')
+            ->with('success', t('تم عكس مسير الرواتب وترحيل القيد العكسي بنجاح؛ يمكنك الآن إعادة إعداد المسير لهذا الشهر.'));
+    }
+
+    public function closeRule(Request $request, int $id)
+    {
+        $tenantId = (int) ($this->getTenant()?->id ?? 1);
+        $validated = $request->validate([
+            'effective_to' => 'required|date',
+        ], [
+            'effective_to.required' => t('تاريخ إغلاق القاعدة مطلوب.'),
+            'effective_to.date' => t('تاريخ إغلاق القاعدة غير صالح.'),
+        ]);
+
+        try {
+            PayrollRules::closeRule($tenantId, $id, (string) $validated['effective_to']);
+        } catch (AccountingException $e) {
+            return back()->withInput()->with('error', ErrorSanitizer::message($e, 'hr.payroll.rules.close'));
+        }
+
+        return redirect()->route('erp.hr.payroll')
+            ->with('success', t('تم إغلاق القاعدة القانونية بنجاح؛ يمكنك الآن إضافة قاعدة جديدة للفترة اللاحقة.'));
+    }
 
     public function biometric()
     {

@@ -48,8 +48,8 @@
             </div>
             <div class="text-end">
                 <div class="text-base font-black text-[#1F2E4A]">{{ t('أمر عمل الخدمة الميدانية') }}</div>
-                <div class="text-sm font-mono font-bold text-gray-700 mt-1">{{ $order->order_no }}</div>
-                <div class="text-[11px] text-gray-500 font-mono">{{ t('تاريخ الطباعة:') }} {{ date('Y-m-d H:i') }}</div>
+                <div class="text-sm font-mono font-bold text-gray-700 mt-1"><span class="bidi-ltr">{{ $order->order_no }}</span></div>
+                <div class="text-[11px] text-gray-500 font-mono">{{ t('تاريخ الطباعة:') }} <span class="bidi-ltr">{{ date('Y-m-d H:i') }}</span></div>
             </div>
         </div>
 
@@ -57,7 +57,7 @@
             <tbody>
                 <tr>
                     <th class="p-2.5 border border-gray-300 bg-gray-100 w-1/3 text-start">{{ t('رقم الأمر') }}</th>
-                    <td class="p-2.5 border border-gray-300 font-mono font-bold">{{ $order->order_no }}</td>
+                    <td class="p-2.5 border border-gray-300 font-mono font-bold"><span class="bidi-ltr">{{ $order->order_no }}</span></td>
                 </tr>
                 <tr>
                     <th class="p-2.5 border border-gray-300 bg-gray-100 text-start">{{ t('العميل') }}</th>
@@ -73,7 +73,7 @@
                 </tr>
                 <tr>
                     <th class="p-2.5 border border-gray-300 bg-gray-100 text-start">{{ t('التاريخ المجدول') }}</th>
-                    <td class="p-2.5 border border-gray-300 font-mono">{{ $order->scheduled_date ?? '—' }}</td>
+                    <td class="p-2.5 border border-gray-300 font-mono"><span class="bidi-ltr">{{ $order->scheduled_date ?? '—' }}</span></td>
                 </tr>
                 <tr>
                     <th class="p-2.5 border border-gray-300 bg-gray-100 text-start">{{ t('الحالة') }}</th>
@@ -81,7 +81,7 @@
                 </tr>
                 <tr>
                     <th class="p-2.5 border border-gray-300 bg-gray-100 text-start">{{ t('رسوم الخدمة') }}</th>
-                    <td class="p-2.5 border border-gray-300 font-mono font-black text-emerald-700">{{ number_format((float) $order->service_fee, 3) }} {{ $currency }}</td>
+                    <td class="p-2.5 border border-gray-300 font-mono font-black text-emerald-700"><span class="bidi-ltr">{{ number_format((float) $order->service_fee, 3) }} {{ $currency }}</span></td>
                 </tr>
             </tbody>
         </table>

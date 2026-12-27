@@ -65,6 +65,11 @@ class PayrollService
         $s = PayrollRules::settingsFor($tenantId, $month);
         $includeAllowances = !empty($s['ssc_include_allowances']);
         $empExemptions = $this->employeeTaxExemptionsByMonth($tenantId, $month);
+        $hasExplicitMonthlyExemption = Schema::hasTable('system_preferences')
+            && DB::table('system_preferences')->where('tenant_id', $tenantId)->where('key', 'income_tax_monthly_exemption')->exists();
+        $hrSettings = Schema::hasTable('hr_settings')
+            ? DB::table('hr_settings')->where('tenant_id', $tenantId)->first()
+            : null;
         $employees = DB::table('employees')->where('tenant_id', $tenantId)->where('status', 'active')->orderBy('id')->get();
         if ($employees->isEmpty()) {
             throw new AccountingException(t('لا يوجد موظفون نشطون في كشف الرواتب.'));
@@ -88,7 +93,16 @@ class PayrollService
             $sscEe = (int) round($base * ((float) $s['ssc_employee_rate']) / 100);
             $sscEr = (int) round($base * ((float) $s['ssc_employer_rate']) / 100);
             $empExemptionFils = $empExemptions[(int) $e->id] ?? 0;
-            $taxableFils = max(0, $gross - $sscEe - Money::toFils($s['income_tax_monthly_exemption']) - $empExemptionFils);
+            $baseMonthlyExemptionFils = Money::toFils($s['income_tax_monthly_exemption']);
+            if (!$hasExplicitMonthlyExemption && $hrSettings) {
+                $isResident = !isset($e->is_resident) || (int) $e->is_resident === 1;
+                if ($isResident && (float) ($hrSettings->annual_resident_exemption ?? 0) > 0) {
+                    $baseMonthlyExemptionFils = (int) round(Money::toFils((float) $hrSettings->annual_resident_exemption) / 12);
+                } elseif (!$isResident && (float) ($hrSettings->non_resident_exemption_pct ?? 0) > 0) {
+                    $baseMonthlyExemptionFils = (int) round($gross * ((float) $hrSettings->non_resident_exemption_pct) / 100);
+                }
+            }
+            $taxableFils = max(0, $gross - $sscEe - $baseMonthlyExemptionFils - $empExemptionFils);
             $tax = $this->incomeTax($taxableFils, $s['income_tax_brackets']);
             $net = $gross - $sscEe - $tax - $other;
 
@@ -118,9 +132,24 @@ class PayrollService
 
         return DB::transaction(function () use ($tenantId, $date, $month) {
             PeriodGuard::assertOpen($date, $tenantId);
-            if (DB::table('payroll_runs')->where('tenant_id', $tenantId)->where('month', $month)->lockForUpdate()->exists()) {
-                throw new AccountingException(t('تم ترحيل مسير رواتب شهر :month مسبقاً. للتصحيح اعكس القيد ثم أعد الإعداد.', ['month' => $month]));
+            $activeExists = DB::table('payroll_runs')
+                ->where('tenant_id', $tenantId)
+                ->where('month', $month)
+                ->whereNull('reversed_at')
+                ->where('status', '!=', 'reversed')
+                ->lockForUpdate()
+                ->exists();
+            if ($activeExists) {
+                throw new AccountingException(t('تم ترحيل مسير رواتب شهر :month مسبقاً. للتصحيح اعكس المسير أولاً ثم أعد الإعداد.', ['month' => $month]));
             }
+
+            $priorCount = (int) DB::table('payroll_runs')
+                ->where('tenant_id', $tenantId)
+                ->where('month', $month)
+                ->count();
+            $postingKey = $priorCount > 0
+                ? "payroll:{$tenantId}:{$month}:v" . ($priorCount + 1)
+                : "payroll:{$tenantId}:{$month}";
 
             $p = $this->preview($tenantId, $month);
             $t = $p['totals'];
@@ -140,7 +169,7 @@ class PayrollService
             ], array_values(array_filter($credits, fn ($l) => $l['credit'] > 0)));
 
             $jeId = $this->journals->post($tenantId, $date, "مسير رواتب شهر {$month}", $lines,
-                ['source_type' => 'payroll', 'posting_key' => "payroll:{$tenantId}:{$month}"]);
+                ['source_type' => 'payroll', 'posting_key' => $postingKey]);
 
             $runId = DB::table('payroll_runs')->insertGetId([
                 'tenant_id' => $tenantId, 'month' => $month, 'status' => 'posted',
@@ -158,6 +187,73 @@ class PayrollService
                 ['month' => $month, 'totals' => $p['totals_display'], 'journal_entry_id' => $jeId], null, $tenantId);
 
             return $runId;
+        });
+    }
+
+    /**
+     * Reverse a posted payroll run and its linked GL journal atomically (QA-058).
+     * Once reversed, the same month can be re-previewed and re-posted cleanly.
+     *
+     * @return int reversal journal_entries.id
+     */
+    public function reverse(int $tenantId, int $runId, string $reason): int
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new AccountingException(t('سبب عكس مسير الرواتب إلزامي.'));
+        }
+
+        return DB::transaction(function () use ($tenantId, $runId, $reason): int {
+            $run = DB::table('payroll_runs')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $runId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$run) {
+                throw new AccountingException(t('مسير الرواتب غير موجود في هذه المنشأة.'));
+            }
+            if ($run->status === 'reversed' || !empty($run->reversed_at)) {
+                throw new AccountingException(t('تم عكس مسير الرواتب هذا مسبقاً.'));
+            }
+
+            $reversalJeId = $this->journals->reverse(
+                (int) $run->journal_entry_id,
+                $reason,
+                date('Y-m-d'),
+                true
+            );
+
+            $update = [
+                'status' => 'reversed',
+                'updated_at' => now(),
+            ];
+            if (Schema::hasColumn('payroll_runs', 'reversed_at')) {
+                $update['reversed_at'] = now();
+            }
+            if (Schema::hasColumn('payroll_runs', 'reversal_journal_entry_id')) {
+                $update['reversal_journal_entry_id'] = $reversalJeId;
+            }
+            if (Schema::hasColumn('payroll_runs', 'reversal_reason')) {
+                $update['reversal_reason'] = mb_substr($reason, 0, 500);
+            }
+
+            DB::table('payroll_runs')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $runId)
+                ->update($update);
+
+            AuditService::log(
+                'payroll.reversed',
+                'payroll_run',
+                $runId,
+                ['status' => 'posted', 'month' => $run->month, 'journal_entry_id' => $run->journal_entry_id],
+                ['status' => 'reversed', 'reversal_journal_entry_id' => $reversalJeId],
+                $reason,
+                $tenantId
+            );
+
+            return $reversalJeId;
         });
     }
 

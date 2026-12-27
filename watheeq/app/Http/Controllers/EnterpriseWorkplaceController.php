@@ -122,16 +122,32 @@ class EnterpriseWorkplaceController extends Controller
 
     // ── PACK 2B: Physical Stocktaking Reconciliation (مطابقة الجرد) ────────────
 
-    public function stocktakeIndex()
+    public function stocktakeIndex(Request $request)
     {
         $tenant = $this->getTenant();
         $tenantId = (int) ($tenant->id ?? 1);
-        $products = DB::table('products')->where('tenant_id', $tenantId)->orderBy('code')->get();
+        $selectedWarehouse = trim((string) $request->query('warehouse', ''));
+
+        $warehouses = DB::table('products')
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('warehouse')
+            ->where('warehouse', '!=', '')
+            ->distinct()
+            ->orderBy('warehouse')
+            ->pluck('warehouse')
+            ->values();
+
+        $productsQuery = DB::table('products')->where('tenant_id', $tenantId);
+        if ($selectedWarehouse !== '') {
+            $productsQuery->where('warehouse', $selectedWarehouse);
+        }
+        $products = $productsQuery->orderBy('code')->get();
+
         $history = Schema::hasTable('stocktakes')
             ? DB::table('stocktakes')->where('tenant_id', $tenantId)->orderByDesc('id')->limit(20)->get()
             : collect();
 
-        return view('erp.inventory.stocktake', compact('tenant', 'products', 'history'));
+        return view('erp.inventory.stocktake', compact('tenant', 'products', 'history', 'warehouses', 'selectedWarehouse'));
     }
 
     public function storeStocktake(Request $request, JournalService $journals)
@@ -144,7 +160,20 @@ class EnterpriseWorkplaceController extends Controller
         ]);
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $products = DB::table('products')->where('tenant_id', $tenantId)->get()->keyBy('id');
+        $warehouseFilter = trim((string) $validated['warehouse']);
+        $tenantWarehouses = DB::table('products')
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('warehouse')
+            ->where('warehouse', '!=', '')
+            ->distinct()
+            ->pluck('warehouse')
+            ->all();
+
+        $productsQuery = DB::table('products')->where('tenant_id', $tenantId);
+        if ($warehouseFilter !== '' && in_array($warehouseFilter, $tenantWarehouses, true)) {
+            $productsQuery->where('warehouse', $warehouseFilter);
+        }
+        $products = $productsQuery->get()->keyBy('id');
 
         $totalVarQty = 0.0;
         $totalVarValue = 0.0;
@@ -256,6 +285,40 @@ class EnterpriseWorkplaceController extends Controller
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
         $targetStatus = (string) $validated['status'];
+
+        $room = DB::table('hotel_rooms')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->first();
+
+        if (!$room) {
+            return redirect()->route('erp.hotels')->with('error', t('الغرفة غير موجودة في هذا الفندق.'));
+        }
+
+        // QA-063: Never allow housekeeping to flip an occupied room to cleaning/available
+        // while an active unsettled checked_in booking exists (prevents stranding unpaid folio balance!).
+        if (
+            $room->status === 'occupied'
+            && in_array($targetStatus, ['available', 'cleaning'], true)
+            && Schema::hasTable('hotel_bookings')
+        ) {
+            $activeBookings = DB::table('hotel_bookings')
+                ->where('tenant_id', $tenantId)
+                ->where('room_id', $id)
+                ->where('status', 'checked_in')
+                ->get();
+
+            foreach ($activeBookings as $bk) {
+                $remainingFils = Money::toFils($bk->total_amount ?? 0) - Money::toFils($bk->paid_amount ?? 0);
+                if ($remainingFils > 0) {
+                    return redirect()
+                        ->route('erp.hotels.bookings.folio', (int) $bk->id)
+                        ->with('error', t('لا يمكن تغيير حالة الغرفة المشغولة قبل تسوية رصيد النزيل المتبقي (:rem) من شاشة كشف النزيل والمغادرة (Guest Folio Checkout).', [
+                            'rem' => number_format(Money::fromFils($remainingFils), 3),
+                        ]));
+                }
+            }
+        }
 
         DB::transaction(function () use ($tenantId, $id, $targetStatus): void {
             $update = ['status' => $targetStatus, 'updated_at' => now()];
@@ -376,9 +439,25 @@ class EnterpriseWorkplaceController extends Controller
                 ->get()
             : collect();
 
-        $usedAnnualByEmp = $leaves->where('leave_type', 'annual')->where('status', 'approved')->groupBy('employee_id')->map->sum('days');
+        $hrSettings = Schema::hasTable('hr_settings')
+            ? DB::table('hr_settings')->where('tenant_id', $tenantId)->first()
+            : null;
+        $annualLimit = (int) ($hrSettings->total_allowed_vacation_days ?? 14);
+        $sickPaidLimit = (int) ($hrSettings->paid_sick_leave_days ?? 14);
+        $sickHalfLimit = (int) ($hrSettings->half_paid_sick_leave_days ?? 14);
 
-        return view('erp.hr.leaves', compact('tenant', 'employees', 'leaves', 'usedAnnualByEmp'));
+        $currentYear = date('Y');
+        $usedAnnualByEmp = $leaves
+            ->where('leave_type', 'annual')
+            ->where('status', 'approved')
+            ->filter(static fn ($lv) => str_starts_with((string) ($lv->start_date ?? ''), $currentYear . '-'))
+            ->groupBy('employee_id')
+            ->map->sum('days');
+
+        return view('erp.hr.leaves', compact(
+            'tenant', 'employees', 'leaves', 'usedAnnualByEmp',
+            'annualLimit', 'sickPaidLimit', 'sickHalfLimit'
+        ));
     }
 
     public function storeHrLeave(Request $request)
@@ -403,20 +482,74 @@ class EnterpriseWorkplaceController extends Controller
         ]);
 
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $empExists = DB::table('employees')->where('tenant_id', $tenantId)->where('id', (int) $validated['employee_id'])->exists();
+        $empId = (int) $validated['employee_id'];
+        $empExists = DB::table('employees')->where('tenant_id', $tenantId)->where('id', $empId)->exists();
         if (!$empExists) {
-            return back()->with('error', t('الموظف غير موجود.'));
+            return back()->withInput()->with('error', t('الموظف غير موجود.'));
         }
 
-        $days = \Carbon\Carbon::parse($validated['start_date'])->diffInDays(\Carbon\Carbon::parse($validated['end_date'])) + 1;
+        $startDate = (string) $validated['start_date'];
+        $endDate = (string) $validated['end_date'];
+        $days = max(1, (int) (\Carbon\Carbon::parse($startDate)->diffInDays(\Carbon\Carbon::parse($endDate)) + 1));
+
+        // QA-103: Reject overlapping pending/approved leaves for the same employee
+        $overlapExists = DB::table('employee_leaves')
+            ->where('tenant_id', $tenantId)
+            ->where('employee_id', $empId)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where('start_date', '<=', $endDate)
+            ->where('end_date', '>=', $startDate)
+            ->exists();
+        if ($overlapExists) {
+            return back()->withInput()->with('error', t('يتعارض تاريخ الإجازة المطلوب مع إجازة أخرى قائمة أو معتمدة لنفس الموظف.'));
+        }
+
+        // QA-103: Enforce dynamic annual/sick leave balance from tenant hr_settings
+        $hrSettings = Schema::hasTable('hr_settings')
+            ? DB::table('hr_settings')->where('tenant_id', $tenantId)->first()
+            : null;
+        $leaveYear = substr($startDate, 0, 4);
+
+        if ($validated['leave_type'] === 'annual') {
+            $annualLimit = (int) ($hrSettings->total_allowed_vacation_days ?? 14);
+            $usedDays = (int) DB::table('employee_leaves')
+                ->where('tenant_id', $tenantId)
+                ->where('employee_id', $empId)
+                ->where('leave_type', 'annual')
+                ->whereIn('status', ['pending', 'approved'])
+                ->where('start_date', 'like', $leaveYear . '-%')
+                ->sum('days');
+            if ($annualLimit > 0 && ($usedDays + $days) > $annualLimit) {
+                $remaining = max(0, $annualLimit - $usedDays);
+                return back()->withInput()->with('error', t('الرصيد المتبقي للإجازة السنوية (:rem يوم) لا يكفي للطلب (:req أيام) من الحد المعتمد (:limit يوم).', [
+                    'rem' => $remaining,
+                    'req' => $days,
+                    'limit' => $annualLimit,
+                ]));
+            }
+        } elseif ($validated['leave_type'] === 'sick') {
+            $sickLimit = (int) ($hrSettings->paid_sick_leave_days ?? 14) + (int) ($hrSettings->half_paid_sick_leave_days ?? 14);
+            $usedSick = (int) DB::table('employee_leaves')
+                ->where('tenant_id', $tenantId)
+                ->where('employee_id', $empId)
+                ->where('leave_type', 'sick')
+                ->whereIn('status', ['pending', 'approved'])
+                ->where('start_date', 'like', $leaveYear . '-%')
+                ->sum('days');
+            if ($sickLimit > 0 && ($usedSick + $days) > $sickLimit) {
+                return back()->withInput()->with('error', t('تجاوزت أيام الإجازة المرضية الحد السنوي المعتمد (:limit يوم).', [
+                    'limit' => $sickLimit,
+                ]));
+            }
+        }
 
         DB::table('employee_leaves')->insert([
             'tenant_id' => $tenantId,
-            'employee_id' => (int) $validated['employee_id'],
+            'employee_id' => $empId,
             'leave_type' => $validated['leave_type'],
-            'start_date' => $validated['start_date'],
-            'end_date' => $validated['end_date'],
-            'days' => max(1, (int) $days),
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'days' => $days,
             'status' => 'pending',
             'reason' => $validated['reason'] ?? null,
             'created_at' => now(),
@@ -458,10 +591,11 @@ class EnterpriseWorkplaceController extends Controller
 
         $month = (string) $request->query('month', date('Y-m'));
         $settings = \App\Services\Accounting\PayrollRules::settingsFor($tenantId, $month);
+        $sscConfigured = \App\Services\Accounting\PayrollRules::configuredFor($tenantId, $month);
 
-        $empSscPct = is_numeric($settings['ssc_employee_rate'] ?? null) ? (float) $settings['ssc_employee_rate'] : 7.50;
-        $erSscPct = is_numeric($settings['ssc_employer_rate'] ?? null) ? (float) $settings['ssc_employer_rate'] : 14.25;
-        $sscCap = (float) ($settings['ssc_ceiling'] ?? 3000.000);
+        $empSscPct = is_numeric($settings['ssc_employee_rate'] ?? null) ? (float) $settings['ssc_employee_rate'] : 0.0;
+        $erSscPct = is_numeric($settings['ssc_employer_rate'] ?? null) ? (float) $settings['ssc_employer_rate'] : 0.0;
+        $sscCap = (float) ($settings['ssc_ceiling'] ?? 0.0);
 
         $isPostedSnapshot = false;
         $postedLine = null;
@@ -471,6 +605,7 @@ class EnterpriseWorkplaceController extends Controller
                 ->where('r.tenant_id', $tenantId)
                 ->where('r.month', $month)
                 ->where('r.status', '!=', 'reversed')
+                ->whereNull('r.reversed_at')
                 ->where('l.employee_id', $id)
                 ->select('l.*')
                 ->orderByDesc('r.id')
@@ -493,21 +628,30 @@ class EnterpriseWorkplaceController extends Controller
             $otherDed = (float) ($employee->deductions ?? 0);
             $gross = Money::round($basic + $allowances);
 
-            $sscSubject = !empty($settings['ssc_include_allowances']) ? ($basic + $allowances) : $basic;
-            $sscBase = $sscCap > 0 ? min($sscSubject, $sscCap) : $sscSubject;
-            $empSsc = Money::round($sscBase * ($empSscPct / 100));
-            $erSsc = Money::round($sscBase * ($erSscPct / 100));
+            if ($sscConfigured) {
+                $sscSubject = !empty($settings['ssc_include_allowances']) ? ($basic + $allowances) : $basic;
+                $sscBase = $sscCap > 0 ? min($sscSubject, $sscCap) : $sscSubject;
+                $empSsc = Money::round($sscBase * ($empSscPct / 100));
+                $erSsc = Money::round($sscBase * ($erSscPct / 100));
+            } else {
+                $empSsc = 0.0;
+                $erSsc = 0.0;
+            }
 
             $incomeTax = $this->computePayslipIncomeTax($tenantId, $id, $month, $gross, $empSsc, $settings);
             $netPay = Money::round($gross - $empSsc - $incomeTax - $otherDed);
         }
 
-        $amountInWords = \App\Services\Platform\PrintTemplateService::amountInWords($netPay, $tenant->currency ?? 'JOD', app()->getLocale());
+        // QA-100: Guard negative netPay before passing to amountInWords
+        $currency = $tenant->currency ?? 'JOD';
+        $amountInWords = $netPay < 0
+            ? (t('سالب ') . \App\Services\Platform\PrintTemplateService::amountInWords(abs($netPay), $currency, app()->getLocale()))
+            : \App\Services\Platform\PrintTemplateService::amountInWords($netPay, $currency, app()->getLocale());
 
         return view('erp.hr.payslip', compact(
             'tenant', 'employee', 'month', 'basic', 'allowances', 'gross',
             'empSscPct', 'erSscPct', 'empSsc', 'erSsc', 'incomeTax', 'otherDed',
-            'netPay', 'isPostedSnapshot', 'amountInWords'
+            'netPay', 'isPostedSnapshot', 'sscConfigured', 'amountInWords'
         ));
     }
 

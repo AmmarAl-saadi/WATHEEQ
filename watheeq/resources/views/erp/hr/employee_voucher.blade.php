@@ -3,6 +3,21 @@
 @section('title', 'سندات الموظفين المالية | وثيق HR | وثيق ERP')
 
 @section('content')
+<style>
+    @media print {
+        .no-print { display: none !important; }
+        #printableEmployeeVoucherCard input,
+        #printableEmployeeVoucherCard select,
+        #printableEmployeeVoucherCard textarea {
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            padding: 0 !important;
+        }
+    }
+</style>
 <div class="space-y-4 font-sans text-xs" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
 
     @php
@@ -29,7 +44,7 @@
                 <button type="submit" class="px-4 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded font-bold shadow-sm transition">
                     {{ t('حفظ وترحيل') }}
                 </button>
-                <button type="button" onclick="window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
+                <button type="button" onclick="window.watheeqPrint ? window.watheeqPrint('printableEmployeeVoucherCard', 'a4') : window.print()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
                     {{ t('طباعة') }}
                 </button>
                 <a href="{{ route('erp.hr.employee_voucher', ['type' => $type]) }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-bold border transition">
@@ -48,28 +63,29 @@
             </div>
         </div>
 
-        @if(session('success'))
-            <div class="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-bold">
-                {{ session('success') }}
+        <!-- Main Voucher Card -->
+        <div id="printableEmployeeVoucherCard" class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
+            <div class="hidden print:flex justify-between items-start border-b-2 border-[#1F2E4A] pb-3 mb-2">
+                <div>
+                    <div class="text-base font-black text-[#1F2E4A]">{{ app()->getLocale() === 'en' && !empty($tenant->name_en) ? $tenant->name_en : ($tenant->name ?? '') }}</div>
+                    <div class="text-[11px] text-gray-500">{{ t($currentTitle) }}</div>
+                </div>
+                <div class="font-mono text-xs text-gray-600" dir="ltr">{{ date('Y-m-d') }}</div>
             </div>
-        @endif
-
-        <!-- Main Voucher Card (طابق تماماً شاشات Hesabate 12_4i, 12_5i, 12_6i, 12_9i) -->
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <!-- Col 1: رقم وتاريخ -->
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('رقم السند:') }}</label>
-                        <input type="text" name="voucher_no" value="{{ $nextVoucherNo ?? '1' }}" required class="w-full bg-gray-50 border border-gray-300 rounded px-2.5 py-1 text-center font-bold text-gray-800">
+                        <input type="text" name="voucher_no" value="{{ old('voucher_no', $nextVoucherNo ?? '1') }}" required class="w-full bg-gray-50 border border-gray-300 rounded px-2.5 py-1 text-center font-bold text-gray-800">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('سند يدوي:') }}</label>
-                        <input type="text" name="manual_no" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                        <input type="text" name="manual_no" value="{{ old('manual_no') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('تاريخه:') }}</label>
-                        <input type="date" name="voucher_date" value="{{ date('Y-m-d') }}" required class="w-full border border-gray-300 rounded px-2.5 py-1">
+                        <input type="date" name="voucher_date" value="{{ old('voucher_date', date('Y-m-d')) }}" required class="w-full border border-gray-300 rounded px-2.5 py-1">
                     </div>
                 </div>
 
@@ -80,21 +96,21 @@
                         <select name="employee_id" id="employee_select" onchange="updateEmpName(this)" required class="w-full border border-gray-300 rounded px-2 py-1 font-bold text-gray-900 bg-yellow-50">
                             <option value="">{{ t('-- اختر موظف --') }}</option>
                             @foreach($employees as $emp)
-                                <option value="{{ $emp->id }}" data-name="{{ $emp->name }}">{{ $emp->emp_code }} - {{ $emp->name }}</option>
+                                <option value="{{ $emp->id }}" data-name="{{ $emp->name }}" {{ (string) old('employee_id') === (string) $emp->id ? 'selected' : '' }}>{{ $emp->emp_code }} - {{ $emp->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <input type="hidden" name="employee_name" id="employee_name_hidden">
+                    <input type="hidden" name="employee_name" id="employee_name_hidden" value="{{ old('employee_name') }}">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('دفتر السندات:') }}</label>
                         <select name="voucher_book" class="w-full border border-gray-300 rounded px-2 py-1">
-                            <option value="الرئيسي">{{ t('الدفتر الرئيسي') }}</option>
-                            <option value="فرعي">{{ t('دفتر فرعي') }}</option>
+                            <option value="الرئيسي" {{ old('voucher_book', 'الرئيسي') === 'الرئيسي' ? 'selected' : '' }}>{{ t('الدفتر الرئيسي') }}</option>
+                            <option value="فرعي" {{ old('voucher_book') === 'فرعي' ? 'selected' : '' }}>{{ t('دفتر فرعي') }}</option>
                         </select>
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('مركز التكلفة:') }}</label>
-                        <input type="text" name="cost_center" placeholder="{{ t('عام') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
+                        <input type="text" name="cost_center" value="{{ old('cost_center') }}" placeholder="{{ t('عام') }}" class="w-full border border-gray-300 rounded px-2.5 py-1">
                     </div>
                 </div>
 
@@ -102,16 +118,16 @@
                 <div class="space-y-2">
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('المبلغ:') }}</label>
-                        <input type="number" step="0.001" min="0.001" name="amount" id="amount" value="0.000" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-black text-gray-900 bg-yellow-50 text-end">
+                        <input type="number" step="0.001" min="0.001" name="amount" id="amount" value="{{ old('amount', '0.000') }}" oninput="calcVoucherTotal()" required class="w-full border border-gray-300 rounded px-2.5 py-1 font-mono font-black text-gray-900 bg-yellow-50 text-end">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="w-24 text-gray-600 font-bold">{{ t('العملة:') }}</label>
                         <div class="flex w-full">
-                            <select name="currency_code" id="currency_code" onchange="calcVoucherTotal()" class="w-1/2 border border-gray-300 rounded-s px-2 py-1 font-bold">
-                                <option value="JOD" data-rate="1.000">JOD</option>
-                                <option value="USD" data-rate="0.709">USD</option>
+                            <select name="currency_code" id="currency_code" onchange="onVoucherCurrencyChange(this)" class="w-1/2 border border-gray-300 rounded-s px-2 py-1 font-bold">
+                                <option value="JOD" data-rate="1.000" {{ old('currency_code', 'JOD') === 'JOD' ? 'selected' : '' }}>JOD</option>
+                                <option value="USD" data-rate="0.709" {{ old('currency_code') === 'USD' ? 'selected' : '' }}>USD</option>
                             </select>
-                            <input type="number" step="0.0001" name="exchange_rate" id="exchange_rate" value="1.000" oninput="calcVoucherTotal()" class="w-1/2 border border-s-0 border-gray-300 rounded-e px-2 py-1 text-center bg-gray-50 font-mono">
+                            <input type="number" step="0.0001" min="0.0001" name="exchange_rate" id="exchange_rate" value="{{ old('exchange_rate', '1.000') }}" oninput="calcVoucherTotal()" class="w-1/2 border border-s-0 border-gray-300 rounded-e px-2 py-1 text-center bg-gray-50 font-mono">
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -123,7 +139,7 @@
                 <!-- Col 4: خاضع للضريبة وحالة السند -->
                 <div class="space-y-2 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
                     <label class="flex items-center gap-2 font-bold text-gray-700 cursor-pointer">
-                        <input type="checkbox" name="subject_to_income_tax" value="1" class="w-4 h-4 text-[#1F2E4A] rounded">
+                        <input type="checkbox" name="subject_to_income_tax" value="1" {{ old('subject_to_income_tax') ? 'checked' : '' }} class="w-4 h-4 text-[#1F2E4A] rounded">
                         <span>{{ t('خاضع لضريبة الدخل الأردنية') }}</span>
                     </label>
                     <div class="text-[11px] text-gray-500 pt-1">
@@ -135,17 +151,17 @@
             <!-- Notes Section -->
             <div class="pt-2 border-t border-gray-100">
                 <label class="block text-gray-600 font-bold mb-1">{{ t('ملاحظات وبيان السند:') }}</label>
-                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('ملاحظات إضافية...') }}"></textarea>
+                <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded p-2 text-xs" placeholder="{{ t('ملاحظات إضافية...') }}">{{ old('notes') }}</textarea>
             </div>
         </div>
 
         <!-- Accounting & Payroll Relationship Notice -->
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900 no-print">
             {{ t('ترحّل سندات الموظفين (سلف، مكافآت، دفعات) قيودها المحاسبية مباشرة عند حفظها ولا تُكرر داخل قيد مسير الرواتب؛ البدلات والاقتطاعات الشهرية الثابتة تُضبط من بطاقة الموظف.') }}
         </div>
 
         <!-- Quick Switcher to Other HR Vouchers -->
-        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between flex-wrap gap-2">
+        <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between flex-wrap gap-2 no-print">
             <span class="font-bold text-gray-700">{{ t('التنقل السريع بين سندات الموارد البشرية:') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
                 <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="px-2.5 py-1 rounded border {{ $type == 'payment' ? 'bg-[#1F2E4A] text-white' : 'bg-gray-50 hover:bg-gray-100 text-gray-700' }}">{{ t('سند المدفوعات') }}</a>
@@ -161,15 +177,17 @@
     </form>
 
     @php
-        $recentVouchers = \Illuminate\Support\Facades\Schema::hasTable('employee_vouchers')
-            ? \Illuminate\Support\Facades\DB::table('employee_vouchers')
-                ->where('tenant_id', (int) ($tenant->id ?? 1))
-                ->orderByDesc('id')
-                ->limit(25)
-                ->get()
-            : collect();
+        $recentVouchers = isset($recentVouchers) ? $recentVouchers : (
+            \Illuminate\Support\Facades\Schema::hasTable('employee_vouchers')
+                ? \Illuminate\Support\Facades\DB::table('employee_vouchers')
+                    ->where('tenant_id', (int) ($tenant->id ?? 1))
+                    ->orderByDesc('id')
+                    ->limit(25)
+                    ->get()
+                : collect()
+        );
     @endphp
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden no-print">
         <div class="p-3 border-b border-gray-200 bg-[#F8F9FA] flex justify-between items-center">
             <h3 class="font-black text-gray-900 text-sm">{{ t('سجل سندات الموظفين المسجلة') }}</h3>
             <span class="text-xs text-gray-500 font-mono">{{ $recentVouchers->count() }}</span>
@@ -210,7 +228,17 @@
 <script>
 function updateEmpName(select) {
     const selectedOption = select.options[select.selectedIndex];
-    document.getElementById('employee_name_hidden').value = selectedOption.getAttribute('data-name') || '';
+    document.getElementById('employee_name_hidden').value = selectedOption ? (selectedOption.getAttribute('data-name') || '') : '';
+}
+
+function onVoucherCurrencyChange(select) {
+    const opt = select.options[select.selectedIndex];
+    const rate = opt && opt.dataset && opt.dataset.rate ? opt.dataset.rate : '1.000';
+    const rateInput = document.getElementById('exchange_rate');
+    if (rateInput) {
+        rateInput.value = rate;
+    }
+    calcVoucherTotal();
 }
 
 function calcVoucherTotal() {
@@ -223,7 +251,7 @@ function calcVoucherTotal() {
 window.addEventListener('DOMContentLoaded', () => {
     calcVoucherTotal();
     const sel = document.getElementById('employee_select');
-    if(sel) updateEmpName(sel);
+    if (sel) updateEmpName(sel);
 });
 </script>
 @endsection

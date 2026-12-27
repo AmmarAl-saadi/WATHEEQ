@@ -24,7 +24,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="font-black text-gray-800 text-sm">{{ t('النزلاء (') }}{{ $guests->count() }})</span>
+            <span class="font-black text-gray-800 text-sm">{{ t('النزلاء') }} ({{ $guests->count() }})</span>
         </div>
     </div>
 
@@ -60,9 +60,9 @@
                             <td class="p-2 border-e text-center font-bold text-gray-500">{{ $index + 1 }}</td>
                             <td class="p-2 border-e font-bold text-gray-900 guest-name">{{ $guest->name }}</td>
                             <td class="p-2 border-e font-mono text-gray-700 guest-no">{{ $guest->guest_no }}</td>
-                            <td class="p-2 border-e font-mono text-gray-700 guest-nid">{{ $guest->national_id ?: '-' }}</td>
-                            <td class="p-2 border-e font-mono text-gray-700 guest-phone">{{ $guest->phone ?: '-' }}</td>
-                            <td class="p-2 border-e font-mono text-gray-600">{{ $guest->birth_date ?? '-' }}</td>
+                            <td class="p-2 border-e font-mono text-gray-700 guest-nid"><span dir="ltr" class="inline-block">{{ $guest->national_id ?: '-' }}</span></td>
+                            <td class="p-2 border-e font-mono text-gray-700 guest-phone"><span dir="ltr" class="inline-block">{{ $guest->phone ?: '-' }}</span></td>
+                            <td class="p-2 border-e font-mono text-gray-600"><span dir="ltr" class="inline-block">{{ $guest->birth_date ?? '-' }}</span></td>
                             <td class="p-2 border-e text-gray-700">{{ $guest->address ?? '-' }}</td>
                             <td class="p-2 border-e text-gray-500">{{ $guest->notes ?? '-' }}</td>
                             <td class="p-2 border-e text-center">
@@ -104,7 +104,7 @@
     </div>
 
     <!-- Modal for Adding Guest -->
-    <div id="addGuestModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
+    <div id="addGuestModal" class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-2">
                 <h3 class="font-black text-[#1F2E4A] text-base">{{ t('إضافة نزيل جديد إلى السجل') }}</h3>
@@ -115,44 +115,44 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('كود / رقم النزيل:') }}</label>
-                        <input type="text" name="guest_no" value="GST-{{ sprintf('%05d', $nextNo) }}" required class="w-full border rounded px-2.5 py-1.5 font-mono font-bold">
+                        <input type="text" name="guest_no" value="{{ old('guest_no', 'GST-' . sprintf('%05d', $nextNo)) }}" required class="w-full border rounded px-2.5 py-1.5 font-mono font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('اسم النزيل الرباعي:') }}</label>
-                        <input type="text" name="name" required placeholder="{{ t('الاسم الكامل') }}" class="w-full border rounded px-2.5 py-1.5 font-bold">
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="{{ t('الاسم الكامل') }}" class="w-full border rounded px-2.5 py-1.5 font-bold">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('الرقم الوطني / جواز السفر:') }}</label>
-                        <input type="text" name="national_id" placeholder="{{ t('الرقم الوطني') }}" class="w-full border rounded px-2.5 py-1.5 font-mono">
+                        <input type="text" name="national_id" value="{{ old('national_id') }}" placeholder="{{ t('الرقم الوطني') }}" class="w-full border rounded px-2.5 py-1.5 font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('تاريخ الميلاد:') }}</label>
-                        <input type="date" name="birth_date" class="w-full border rounded px-2.5 py-1.5 font-mono">
+                        <input type="date" name="birth_date" value="{{ old('birth_date') }}" class="w-full border rounded px-2.5 py-1.5 font-mono">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('رقم الهاتف:') }}</label>
-                        <input type="text" name="phone" placeholder="079..." class="w-full border rounded px-2.5 py-1.5 font-mono">
+                        <input type="text" name="phone" value="{{ old('phone') }}" placeholder="079..." class="w-full border rounded px-2.5 py-1.5 font-mono">
                     </div>
                     <div>
                         <label class="block font-bold text-gray-700 mb-1">{{ t('العنوان / المدينة:') }}</label>
-                        <input type="text" name="address" placeholder="{{ t('عمان، إربد...') }}" class="w-full border rounded px-2.5 py-1.5">
+                        <input type="text" name="address" value="{{ old('address') }}" placeholder="{{ t('عمان، إربد...') }}" class="w-full border rounded px-2.5 py-1.5">
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 p-2 bg-red-50 rounded-lg border border-red-200">
-                    <input type="checkbox" name="is_blacklisted" id="blacklistCheck" class="w-4 h-4 text-red-600 rounded">
+                    <input type="checkbox" name="is_blacklisted" id="blacklistCheck" {{ old('is_blacklisted') ? 'checked' : '' }} class="w-4 h-4 text-red-600 rounded">
                     <label for="blacklistCheck" class="font-bold text-red-700 text-xs">{{ t('إدراج في القائمة السوداء (Blacklist - تحذير منع التسكين)') }}</label>
                 </div>
 
                 <div>
                     <label class="block font-bold text-gray-700 mb-1">{{ t('ملاحظات خاصة:') }}</label>
-                    <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded p-2 text-xs"></textarea>
+                    <textarea name="notes" rows="2" placeholder="{{ t('ملاحظات إضافية...') }}" class="w-full border rounded p-2 text-xs">{{ old('notes') }}</textarea>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t">

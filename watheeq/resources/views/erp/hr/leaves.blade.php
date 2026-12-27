@@ -25,8 +25,8 @@
             <div class="text-2xl font-black text-emerald-900 font-mono mt-1">{{ $leaves->where('status', 'approved')->count() }}</div>
         </div>
         <div class="bg-white border border-gray-200 p-4 rounded-xl">
-            <span class="text-[11px] font-bold text-gray-500">{{ t('الرصيد السنوي القياسي (الأردن)') }}</span>
-            <div class="text-2xl font-black text-[#1F2E4A] font-mono mt-1">14 {{ t('يوم') }}</div>
+            <span class="text-[11px] font-bold text-gray-500">{{ t('الرصيد السنوي المعتمد') }}</span>
+            <div class="text-2xl font-black text-[#1F2E4A] font-mono mt-1">{{ (int) ($annualLimit ?? 14) }} {{ t('يوم') }}</div>
         </div>
     </div>
 
@@ -60,8 +60,8 @@
                         <td class="p-2.5 font-bold text-gray-900">{{ $lv->employee_name }} <span class="text-[10px] font-mono text-gray-400">({{ $lv->emp_code }})</span></td>
                         <td class="p-2.5 text-gray-600">{{ $lv->department }}</td>
                         <td class="p-2.5 text-center font-bold">{{ $typeLabels[$lv->leave_type] ?? $lv->leave_type }}</td>
-                        <td class="p-2.5 font-mono text-center">{{ $lv->start_date }}</td>
-                        <td class="p-2.5 font-mono text-center">{{ $lv->end_date }}</td>
+                        <td class="p-2.5 font-mono text-center"><span dir="ltr" class="inline-block">{{ $lv->start_date }}</span></td>
+                        <td class="p-2.5 font-mono text-center"><span dir="ltr" class="inline-block">{{ $lv->end_date }}</span></td>
                         <td class="p-2.5 font-mono text-center font-black">{{ $lv->days }}</td>
                         <td class="p-2.5 text-center">
                             @if($lv->status === 'approved')
@@ -100,7 +100,7 @@
     </div>
 </div>
 
-<div id="newLeaveModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print">
+<div id="newLeaveModal" class="{{ ($errors->any() || session('error')) ? '' : 'hidden' }} fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
         <div class="flex justify-between items-center border-b pb-2">
             <h3 class="font-black text-sm text-[#1F2E4A]">{{ t('تسجيل طلب إجازة جديد') }}</h3>
@@ -113,33 +113,33 @@
                 <select name="employee_id" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
                     @foreach($employees as $emp)
                         @php $used = (int) ($usedAnnualByEmp[$emp->id] ?? 0); @endphp
-                        <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->emp_code }}) — {{ t('المستخدم سنوياً:') }} {{ $used }}/14</option>
+                        <option value="{{ $emp->id }}" {{ (string) old('employee_id') === (string) $emp->id ? 'selected' : '' }}>{{ $emp->name }} ({{ $emp->emp_code }}) — {{ t('المستخدم سنوياً:') }} {{ $used }}/{{ (int) ($annualLimit ?? 14) }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
                 <label class="block font-bold mb-1">{{ t('نوع الإجازة') }}</label>
                 <select name="leave_type" required class="w-full p-2 border rounded-lg bg-gray-50 font-bold">
-                    <option value="annual">{{ t('سنوية') }}</option>
-                    <option value="sick">{{ t('مرضية') }}</option>
-                    <option value="unpaid">{{ t('بدون راتب') }}</option>
-                    <option value="maternity">{{ t('أمومة') }}</option>
-                    <option value="official">{{ t('رسمية / مهمة') }}</option>
+                    <option value="annual" {{ old('leave_type', 'annual') === 'annual' ? 'selected' : '' }}>{{ t('سنوية') }}</option>
+                    <option value="sick" {{ old('leave_type') === 'sick' ? 'selected' : '' }}>{{ t('مرضية') }}</option>
+                    <option value="unpaid" {{ old('leave_type') === 'unpaid' ? 'selected' : '' }}>{{ t('بدون راتب') }}</option>
+                    <option value="maternity" {{ old('leave_type') === 'maternity' ? 'selected' : '' }}>{{ t('أمومة') }}</option>
+                    <option value="official" {{ old('leave_type') === 'official' ? 'selected' : '' }}>{{ t('رسمية / مهمة') }}</option>
                 </select>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block font-bold mb-1">{{ t('من تاريخ') }}</label>
-                    <input type="date" name="start_date" value="{{ date('Y-m-d') }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
+                    <input type="date" name="start_date" value="{{ old('start_date', date('Y-m-d')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
                 </div>
                 <div>
                     <label class="block font-bold mb-1">{{ t('إلى تاريخ') }}</label>
-                    <input type="date" name="end_date" value="{{ date('Y-m-d') }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
+                    <input type="date" name="end_date" value="{{ old('end_date', date('Y-m-d')) }}" required class="w-full p-2 border rounded-lg bg-gray-50 font-mono">
                 </div>
             </div>
             <div>
                 <label class="block font-bold mb-1">{{ t('السبب / ملاحظات') }}</label>
-                <textarea name="reason" rows="2" class="w-full p-2 border rounded-lg bg-gray-50"></textarea>
+                <textarea name="reason" rows="2" class="w-full p-2 border rounded-lg bg-gray-50">{{ old('reason') }}</textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t">
                 <button type="button" onclick="document.getElementById('newLeaveModal').classList.add('hidden')" class="px-4 py-1.5 bg-gray-100 rounded-lg font-bold">{{ t('إلغاء') }}</button>

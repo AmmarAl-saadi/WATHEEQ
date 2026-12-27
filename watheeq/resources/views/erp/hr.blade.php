@@ -19,26 +19,29 @@
             <a href="{{ route('erp.hr.employee_editor') }}" class="px-4 py-2 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-bold transition shadow-sm">
                 {{ t('+ بطاقة موظف جديدة') }}
             </a>
-            <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+            <a href="{{ route('erp.hr.payroll') }}" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                {{ t('مسير الرواتب الشهري') }}
+            </a>
+            <a href="{{ route('erp.hr.employee_voucher', ['type' => 'payment']) }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
                 {{ t('+ سندات الموظفين المالية') }}
             </a>
-            <a href="{{ route('erp.hr.leaves') }}" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t(' إجازات الموظفين') }}
+            <a href="{{ route('erp.hr.leaves') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
+                {{ t('إجازات الموظفين') }}
             </a>
-            <a href="{{ route('erp.hr.settings') }}" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t(' خصائص الدوام والإجازات') }}
+            <a href="{{ route('erp.hr.settings') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
+                {{ t('خصائص الدوام والإجازات') }}
             </a>
-            <a href="{{ route('erp.hr.termination') }}" class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
-                {{ t('إنهاء خدمة') }}
-            </a>
-            <a href="{{ route('erp.hr.salary_editor') }}" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border">
+            <a href="{{ route('erp.hr.salary_editor') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
                 {{ t('محطة تعديل راتب') }}
             </a>
-            <a href="{{ route('erp.hr.tax_exempt') }}" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition border">
+            <a href="{{ route('erp.hr.tax_exempt') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
                 {{ t('سند الإعفاءات') }}
             </a>
-            <a href="{{ route('erp.hr.biometric') }}" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+            <a href="{{ route('erp.hr.biometric') }}" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-[#1F2E4A] rounded-xl text-xs font-bold transition border border-slate-200">
                 {{ t('ساعة البصمة والحضور') }}
+            </a>
+            <a href="{{ route('erp.hr.termination') }}" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold transition border border-rose-200">
+                {{ t('إنهاء خدمة') }}
             </a>
         </div>
     </div>
@@ -124,9 +127,9 @@
                     <span>{{ t('• تعديل راتب موظف') }}</span>
                     <span class="text-[9px] text-emerald-600 font-bold">{{ t('محطة عمل') }}</span>
                 </a>
-                <a href="{{ route('erp.journals.editor') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.hr.payroll') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• قيد إثبات راتب شهري') }}</span>
-                    <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('قيد') }}</span>
+                    <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('مسير') }}</span>
                 </a>
                 <a href="#employeesTableSection" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• قسيمة راتب (Pay Slip)') }}</span>
@@ -179,7 +182,7 @@
                     <span>{{ t('• سند الإعفاءات الضريبية') }}</span>
                     <span class="text-[9px] text-emerald-600 font-bold">{{ t('محطة') }}</span>
                 </a>
-                <a href="{{ route('erp.journals.editor') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
+                <a href="{{ route('erp.hr.payroll') }}" class="block p-1 rounded hover:bg-gray-50 flex justify-between items-center">
                     <span>{{ t('• سند ترحيل الضريبة والرواتب') }}</span>
                     <span class="text-[9px] text-[#1F2E4A] font-bold">{{ t('ترحيل') }}</span>
                 </a>
@@ -244,7 +247,15 @@
                             $allow = (float) ($emp->allowances ?? 0);
                             $otherDed = (float) ($emp->deductions ?? 0);
                             $gross = $basic + $allow;
-                            $isActiveEmp = ($emp->status ?? 'active') === 'active';
+                            $empStatus = (string) ($emp->status ?? 'active');
+                            $isActiveEmp = $empStatus === 'active';
+                            $isOnLeaveEmp = $empStatus === 'on_leave';
+                            $statusBadgeClass = $isActiveEmp
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : ($isOnLeaveEmp ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-rose-50 text-rose-700');
+                            $statusBadgeLabel = $isActiveEmp
+                                ? t('نشط')
+                                : ($isOnLeaveEmp ? t('في إجازة') : t('منتهي الخدمة'));
                             $calcLine = $payrollByEmployee[(int) $emp->id] ?? null;
                             if ($calcLine !== null) {
                                 $deduction = (float) $calcLine['ssc_employee'];
@@ -262,15 +273,15 @@
                                 $net = round($gross - $otherDed, 3);
                             }
                         @endphp
-                        <tr class="hover:bg-gray-50 transition {{ $isActiveEmp ? '' : 'opacity-60 bg-gray-50/50' }}">
+                        <tr class="hover:bg-gray-50 transition {{ $empStatus === 'terminated' ? 'opacity-60 bg-gray-50/50' : '' }}">
                             <td class="p-3 font-mono font-bold text-gray-400">{{ $index + 1 }}</td>
                             <td class="p-3 font-bold text-gray-900">
                                 <span>{{ $emp->name }}</span>
-                                <span class="ms-1 px-1.5 py-0.5 rounded text-[10px] font-bold {{ $isActiveEmp ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
-                                    {{ $isActiveEmp ? t('نشط') : t('منتهي الخدمة') }}
+                                <span class="ms-1 px-1.5 py-0.5 rounded text-[10px] font-bold {{ $statusBadgeClass }}">
+                                    {{ $statusBadgeLabel }}
                                 </span>
                             </td>
-                            <td class="p-3 font-mono text-gray-600">{{ $emp->national_id }}</td>
+                            <td class="p-3 font-mono text-gray-600"><span dir="ltr" class="inline-block">{{ $emp->national_id }}</span></td>
                             <td class="p-3"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 font-bold text-[11px]">{{ $emp->department }}</span></td>
                             <td class="p-3 text-gray-700">{{ $emp->job_title ?? $emp->position ?? t('موظف') }}</td>
                             <td class="p-3 font-mono font-bold text-gray-900" title="{{ t('الأساسي') }} {{ number_format($basic, 3) }} + {{ t('بدلات') }} {{ number_format($allow, 3) }}">{{ number_format($gross, 3) }}</td>
@@ -278,9 +289,15 @@
                             <td class="p-3 font-mono font-black text-emerald-700" title="{{ t('إجمالي') }} {{ number_format($gross, 3) }} - {{ t('ضمان') }} {{ number_format($deduction, 3) }}{{ $otherDed > 0 ? ' - ' . t('خصومات') . ' ' . number_format($otherDed, 3) : '' }}{{ $incomeTax > 0 ? ' - ' . t('ضريبة') . ' ' . number_format($incomeTax, 3) : '' }}">{{ number_format($net, 3) }}</td>
                             <td class="p-3 text-center">
                                 <div class="flex items-center justify-center gap-2 flex-wrap">
-                                    <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t(' قسيمة راتب') }}</a>
+                                    <a href="{{ route('erp.hr.payslip', $emp->id) }}" target="_blank" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg font-bold text-[11px] transition">{{ t('قسيمة راتب') }}</a>
                                     <a href="{{ route('erp.hr.employee_editor', $emp->id) }}" class="text-emerald-700 hover:underline font-bold text-[11px]">{{ t('تعديل البطاقة') }}</a>
                                     <a href="{{ route('erp.hr.salary_editor') }}" class="text-[#1F2E4A] hover:underline font-bold text-[11px]">{{ t('تعديل الراتب') }}</a>
+                                    @if($empStatus !== 'terminated')
+                                        <form method="POST" action="{{ route('erp.hr.employees.deactivate', $emp->id) }}" class="inline m-0" onsubmit="return confirm('{{ t('هل أنت متأكد من إيقاف هذا الموظف؟') }}')">
+                                            @csrf
+                                            <button type="submit" class="text-rose-600 hover:underline font-bold text-[11px]">{{ t('إيقاف') }}</button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

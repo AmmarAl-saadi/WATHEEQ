@@ -176,6 +176,36 @@
             </table>
         </div>
 
+        @if(isset($billings) && $billings->isNotEmpty())
+            <div>
+                <h2 class="text-xs font-black text-[#1F2E4A] mb-2">{{ t('مستخلصات المشروع والمحتجزات') }}</h2>
+                <table class="w-full text-start border-collapse border border-gray-300 text-[11px]">
+                    <thead class="bg-gray-100 text-gray-800">
+                        <tr>
+                            <th class="p-2 border border-gray-300 text-start">#</th>
+                            <th class="p-2 border border-gray-300 text-start">{{ t('الفترة') }}</th>
+                            <th class="p-2 border border-gray-300 text-end">{{ t('القيمة الإجمالية') }}</th>
+                            <th class="p-2 border border-gray-300 text-end">{{ t('المحتجز') }}</th>
+                            <th class="p-2 border border-gray-300 text-end">{{ t('الصافي') }}</th>
+                            <th class="p-2 border border-gray-300 text-start">{{ t('القيد') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($billings as $b)
+                            <tr>
+                                <td class="p-2 border border-gray-300 font-mono"><span class="bidi-ltr">{{ $b->id }}</span></td>
+                                <td class="p-2 border border-gray-300 font-mono"><span class="bidi-ltr">{{ $b->period_key }}</span></td>
+                                <td class="p-2 border border-gray-300 font-mono text-end"><span class="bidi-ltr">{{ number_format((float) ($b->gross_amount ?? 0), 3) }} {{ $currency }}</span></td>
+                                <td class="p-2 border border-gray-300 font-mono text-end"><span class="bidi-ltr">{{ number_format((float) ($b->retention_amount ?? 0), 3) }} {{ $currency }}</span></td>
+                                <td class="p-2 border border-gray-300 font-mono font-bold text-end"><span class="bidi-ltr">{{ number_format((float) ($b->net_amount ?? 0), 3) }} {{ $currency }}</span></td>
+                                <td class="p-2 border border-gray-300 font-mono"><span class="bidi-ltr">{{ $b->journal_entry_id ? ('#' . $b->journal_entry_id) : '—' }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
         @if(!empty($project->notes))
             <div class="border border-gray-200 rounded-lg p-3 text-[11px] bg-gray-50">
                 <strong class="text-gray-700">{{ t('ملاحظات:') }}</strong>

@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Concerns\Erp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use App\Services\JoFotaraService;
 use App\Services\Accounting\PostingService;
 use App\Services\Accounting\JournalService;
 use App\Services\Accounting\DocumentNumberService;
 use App\Services\Accounting\AccountingException;
+use App\Services\Accounting\Money;
 use App\Support\ErrorSanitizer;
 
 trait HasHospitalityAndContactsActions
@@ -37,29 +39,60 @@ trait HasHospitalityAndContactsActions
             'phone' => 'required|string|max:50',
             'email' => 'nullable|email',
             'tax_id' => 'nullable|string|max:50',
-            'credit_limit' => 'required|numeric',
-            'balance' => 'required|numeric',
+            'credit_limit' => 'nullable|numeric|min:0',
+            'balance' => 'nullable|numeric',
             'address' => 'nullable|string|max:200'
+        ], [
+            'credit_limit.min' => t('حد الائتمان يجب أن لا يقل عن صفر.'),
+            'credit_limit.numeric' => t('حد الائتمان يجب أن يكون رقماً.'),
         ]);
 
         $tenant = $this->getTenant();
+        $tenantId = (int) $tenant->id;
         $prefix = $validated['type'] === 'customer' ? 'CUST' : ($validated['type'] === 'supplier' ? 'SUPP' : 'CONT');
-        $code = $prefix . '-' . rand(100, 999);
+        $seqDocType = 'contact_' . $validated['type'];
 
-        DB::table('contacts')->insert([
-            'tenant_id' => $tenant->id,
-            'code' => $code,
-            'name' => $validated['name'],
-            'type' => $validated['type'],
-            'phone' => $validated['phone'],
-            'email' => $validated['email'] ?? null,
-            'tax_id' => $validated['tax_id'] ?? null,
-            'credit_limit' => $validated['credit_limit'],
-            'balance' => $validated['balance'],
-            'address' => $validated['address'] ?? null,
-            'created_at' => now(),
-            'updated_at' => now()
-        ]);
+        DB::transaction(function () use ($tenantId, $validated, $prefix, $seqDocType): void {
+            $year = 0; // Lifetime sequential counter per tenant + contact type (QA-045)
+            $where = ['tenant_id' => $tenantId, 'doc_type' => $seqDocType, 'year' => $year];
+            $existingCount = (int) DB::table('contacts')
+                ->where('tenant_id', $tenantId)
+                ->where('type', $validated['type'])
+                ->count();
+
+            DB::table('document_sequences')->insertOrIgnore($where + [
+                'next_number' => $existingCount + 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $seqRow = DB::table('document_sequences')->where($where)->lockForUpdate()->first();
+            $nextNum = max((int) ($seqRow->next_number ?? 1), $existingCount + 1);
+            do {
+                $code = $prefix . '-' . sprintf('%04d', $nextNum);
+                $nextNum++;
+            } while (DB::table('contacts')->where('tenant_id', $tenantId)->where('code', $code)->exists());
+
+            DB::table('document_sequences')->where($where)->update([
+                'next_number' => $nextNum,
+                'updated_at' => now(),
+            ]);
+
+            DB::table('contacts')->insert([
+                'tenant_id' => $tenantId,
+                'code' => $code,
+                'name' => $validated['name'],
+                'type' => $validated['type'],
+                'phone' => $validated['phone'],
+                'email' => $validated['email'] ?? null,
+                'tax_id' => $validated['tax_id'] ?? null,
+                'credit_limit' => Money::round((float) ($validated['credit_limit'] ?? 0)),
+                'balance' => Money::round((float) ($validated['balance'] ?? 0)),
+                'address' => $validated['address'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now()
+            ]);
+        });
 
         return redirect()->route('erp.contacts')->with('success', t('تم تسجيل بطاقة العميل / المورد بنجاح!'));
     }
@@ -85,7 +118,7 @@ trait HasHospitalityAndContactsActions
         $activeBookingsByRoom = $bookings->where('status', 'checked_in')->keyBy('room_id');
         $guests = Schema::hasTable('hotel_guests')
             ? DB::table('hotel_guests')
-                ->when(Schema::hasColumn('hotel_guests', 'tenant_id'), fn ($q) => $q->where('tenant_id', $tenantId))
+                ->where('tenant_id', $tenantId)
                 ->orderBy('name')
                 ->get()
             : collect();
@@ -173,8 +206,24 @@ trait HasHospitalityAndContactsActions
         if (!$room) {
             return back()->withInput()->withErrors(['room_id' => t('الغرفة غير موجودة')])->with('error', t('الغرفة غير موجودة في هذا الفندق.'));
         }
-        if ($room->status === 'occupied') {
-            return back()->withInput()->with('error', t('هذه الغرفة مشغولة حالياً؛ يرجى اختيار غرفة شاغرة.'));
+        // QA-065: Only rooms with status === 'available' can be booked (never occupied, maintenance, or cleaning)
+        if ($room->status !== 'available') {
+            $statusMsg = $room->status === 'occupied'
+                ? t('هذه الغرفة مشغولة حالياً؛ يرجى اختيار غرفة شاغرة.')
+                : t('لا يمكن تسكين نزيل في غرفة تحت الصيانة أو التنظيف؛ يرجى تجهيز الغرفة أولاً أو اختيار غرفة شاغرة.');
+            return back()->withInput()->with('error', $statusMsg);
+        }
+
+        // QA-065: Enforce zero date-overlap against active bookings on the same room
+        $overlapExists = DB::table('hotel_bookings')
+            ->where('tenant_id', $tenantId)
+            ->where('room_id', (int) $room->id)
+            ->whereIn('status', ['checked_in', 'confirmed'])
+            ->where('check_in', '<', $validated['check_out'])
+            ->where('check_out', '>', $validated['check_in'])
+            ->exists();
+        if ($overlapExists) {
+            return back()->withInput()->with('error', t('يوجد حجز نشط متداخل في نفس التواريخ لهذه الغرفة؛ يرجى اختيار تواريخ أو غرفة أخرى.'));
         }
 
         $guestId = !empty($validated['guest_id']) ? (int) $validated['guest_id'] : null;
@@ -183,12 +232,11 @@ trait HasHospitalityAndContactsActions
         $nationalId = trim((string) ($validated['national_id'] ?? ''));
 
         if (Schema::hasTable('hotel_guests')) {
-            $hasGuestTenantCol = Schema::hasColumn('hotel_guests', 'tenant_id');
             $blacklistedGuest = null;
 
             if ($guestId) {
                 $blacklistedGuest = DB::table('hotel_guests')
-                    ->when($hasGuestTenantCol, fn ($q) => $q->where('tenant_id', $tenantId))
+                    ->where('tenant_id', $tenantId)
                     ->where('id', $guestId)
                     ->where('is_blacklisted', 1)
                     ->first();
@@ -196,7 +244,7 @@ trait HasHospitalityAndContactsActions
 
             if (!$blacklistedGuest && ($nationalId !== '' || $guestPhone !== '' || $guestName !== '')) {
                 $blacklistedGuest = DB::table('hotel_guests')
-                    ->when($hasGuestTenantCol, fn ($q) => $q->where('tenant_id', $tenantId))
+                    ->where('tenant_id', $tenantId)
                     ->where('is_blacklisted', 1)
                     ->where(function ($w) use ($nationalId, $guestPhone, $guestName) {
                         $started = false;
@@ -228,61 +276,95 @@ trait HasHospitalityAndContactsActions
         $nightlyRate = (isset($validated['rate']) && (float) $validated['rate'] > 0)
             ? (float) $validated['rate']
             : (float) $room->nightly_rate;
-        $totalAmount = \App\Services\Accounting\Money::round($nights * $nightlyRate);
-        $paid = \App\Services\Accounting\Money::round(min($totalAmount, (float) ($validated['paid_amount'] ?? 0)));
-        $unpaid = \App\Services\Accounting\Money::round(max(0.0, $totalAmount - $paid));
-        $bookingNo = 'HTL-' . date('Ymd') . '-' . rand(100, 999);
+        $totalAmount = Money::round($nights * $nightlyRate);
+        $paid = Money::round(min($totalAmount, (float) ($validated['paid_amount'] ?? 0)));
+        $unpaid = Money::round(max(0.0, $totalAmount - $paid));
         $storedPhone = $guestPhone !== '' ? $guestPhone : null;
 
-        $bookingId = DB::table('hotel_bookings')->insertGetId([
-            'tenant_id' => $tenantId,
-            'room_id' => (int) $room->id,
-            'booking_no' => $bookingNo,
-            'guest_name' => $guestName,
-            'guest_phone' => $storedPhone,
-            'check_in' => $validated['check_in'],
-            'check_out' => $validated['check_out'],
-            'nights' => $nights,
-            'total_amount' => $totalAmount,
-            'paid_amount' => $paid,
-            'status' => 'checked_in',
-            'created_at' => now(),
-            'updated_at' => now()
-        ]);
+        // QA-065: Wrap booking insert, room status update, and GL posting atomically; never swallow AccountingException!
+        try {
+            DB::transaction(function () use (
+                $tenantId, $room, $guestName, $storedPhone, $validated,
+                $nights, $totalAmount, $paid, $unpaid
+            ): void {
+                $lockedRoom = DB::table('hotel_rooms')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', (int) $room->id)
+                    ->lockForUpdate()
+                    ->first();
 
-        // Mark room as occupied strictly inside current tenant
-        DB::table('hotel_rooms')->where('tenant_id', $tenantId)->where('id', (int) $room->id)->update([
-            'status' => 'occupied',
-            'current_guest' => $guestName,
-            'updated_at' => now()
-        ]);
-
-        // Post balanced double-entry GL for hotel booking revenue
-        if ($totalAmount >= 0.001) {
-            try {
-                $lines = [];
-                if ($paid >= 0.001) {
-                    $lines[] = ['role' => 'cash', 'debit' => $paid, 'description' => 'دفعة نقدية حجز فندقي ' . $bookingNo];
+                if (!$lockedRoom || $lockedRoom->status !== 'available') {
+                    throw new AccountingException(t('الغرفة لم تعد شاغرة حالياً؛ يرجى اختيار غرفة أخرى.'));
                 }
-                if ($unpaid >= 0.001) {
-                    $lines[] = ['role' => 'receivable', 'debit' => $unpaid, 'description' => 'ذمة نزيل فندقي ' . $guestName];
-                }
-                $lines[] = ['role' => 'revenue', 'credit' => $totalAmount, 'description' => 'إيراد إقامة فندقية — غرفة ' . $room->room_number];
 
-                app(\App\Services\Accounting\JournalService::class)->post(
-                    $tenantId,
-                    $validated['check_in'],
-                    'حجز فندقي (' . $bookingNo . ') - ' . $validated['guest_name'],
-                    $lines,
-                    [
-                        'source_type' => 'hotel_booking',
-                        'source_id' => $bookingId,
-                        'posting_key' => "hotel_booking:{$bookingId}",
-                    ]
-                );
-            } catch (\Throwable) {
-                // Keep booking saved if custom chart lacks revenue/cash roles
-            }
+                $overlapInsideTx = DB::table('hotel_bookings')
+                    ->where('tenant_id', $tenantId)
+                    ->where('room_id', (int) $room->id)
+                    ->whereIn('status', ['checked_in', 'confirmed'])
+                    ->where('check_in', '<', $validated['check_out'])
+                    ->where('check_out', '>', $validated['check_in'])
+                    ->exists();
+                if ($overlapInsideTx) {
+                    throw new AccountingException(t('يوجد حجز نشط متداخل في نفس التواريخ لهذه الغرفة.'));
+                }
+
+                $seqCount = DB::table('hotel_bookings')->where('tenant_id', $tenantId)->count() + 1;
+                $bookingNo = 'HTL-' . date('Ymd') . '-' . sprintf('%03d', $seqCount);
+                while (DB::table('hotel_bookings')->where('tenant_id', $tenantId)->where('booking_no', $bookingNo)->exists()) {
+                    $seqCount++;
+                    $bookingNo = 'HTL-' . date('Ymd') . '-' . sprintf('%03d', $seqCount);
+                }
+
+                $bookingId = DB::table('hotel_bookings')->insertGetId([
+                    'tenant_id' => $tenantId,
+                    'room_id' => (int) $room->id,
+                    'booking_no' => $bookingNo,
+                    'guest_name' => $guestName,
+                    'guest_phone' => $storedPhone,
+                    'check_in' => $validated['check_in'],
+                    'check_out' => $validated['check_out'],
+                    'nights' => $nights,
+                    'total_amount' => $totalAmount,
+                    'paid_amount' => $paid,
+                    'status' => 'checked_in',
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ]);
+
+                DB::table('hotel_rooms')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', (int) $room->id)
+                    ->update([
+                        'status' => 'occupied',
+                        'current_guest' => $guestName,
+                        'updated_at' => now()
+                    ]);
+
+                if ($totalAmount >= 0.001) {
+                    $lines = [];
+                    if ($paid >= 0.001) {
+                        $lines[] = ['role' => 'cash', 'debit' => $paid, 'description' => 'دفعة نقدية حجز فندقي ' . $bookingNo];
+                    }
+                    if ($unpaid >= 0.001) {
+                        $lines[] = ['role' => 'receivable', 'debit' => $unpaid, 'description' => 'ذمة نزيل فندقي ' . $guestName];
+                    }
+                    $lines[] = ['role' => 'revenue', 'credit' => $totalAmount, 'description' => 'إيراد إقامة فندقية — غرفة ' . $room->room_number];
+
+                    app(JournalService::class)->post(
+                        $tenantId,
+                        $validated['check_in'],
+                        'حجز فندقي (' . $bookingNo . ') - ' . $guestName,
+                        $lines,
+                        [
+                            'source_type' => 'hotel_booking',
+                            'source_id' => $bookingId,
+                            'posting_key' => "hotel_booking:{$tenantId}:{$bookingId}",
+                        ]
+                    );
+                }
+            });
+        } catch (AccountingException $e) {
+            return back()->withInput()->with('error', ErrorSanitizer::message($e, 'hotel.booking.store'));
         }
 
         return redirect()->route('erp.hotels')->with('success', t('تم تثبيت حجز الغرفة الفندقية وتسكين النزيل بنجاح!'));
@@ -313,7 +395,8 @@ trait HasHospitalityAndContactsActions
             'invoice_notes' => 'nullable|string|max:500'
         ]);
 
-        DB::table('tenants')->where('id', 1)->update($validated);
+        $tenantId = (int) $this->getTenant()->id;
+        DB::table('tenants')->where('id', $tenantId)->update($validated);
         return redirect()->route('erp.customizer')->with('success', t('تم حفظ إعدادات المنشأة وتحديث الهوية بنجاح!'));
     }
 
@@ -321,14 +404,19 @@ trait HasHospitalityAndContactsActions
 
     public function stream()
     {
+        $tenantId = (int) $this->getTenant()->id;
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
 
-        return response()->stream(function () {
+        return response()->stream(function () use ($tenantId) {
             $data = [
                 'time' => date('H:i:s'),
-                'total_sales' => DB::table('invoices')->where('type', 'sale')->sum('grand_total')
+                'total_sales' => DB::table('invoices')
+                    ->where('tenant_id', $tenantId)
+                    ->where('type', 'sale')
+                    ->whereNull('reversed_at')
+                    ->sum('grand_total')
             ];
             echo "data: " . json_encode($data) . "\n\n";
             ob_flush();
@@ -347,15 +435,16 @@ trait HasHospitalityAndContactsActions
     public function definitions()
     {
         $tenant = $this->getTenant();
-        $accountsCount = DB::table("accounts")->count();
-        $productsCount = DB::table("products")->count();
-        $contactsCount = DB::table("contacts")->count();
-        $costCentersCount = DB::table("cost_centers")->count();
-        $fiscalYearsCount = DB::table("fiscal_years")->count();
-        $assetsCount = DB::table("fixed_assets")->count();
+        $tenantId = (int) $tenant->id;
+        $accountsCount = DB::table("accounts")->where("tenant_id", $tenantId)->count();
+        $productsCount = DB::table("products")->where("tenant_id", $tenantId)->count();
+        $contactsCount = DB::table("contacts")->where("tenant_id", $tenantId)->count();
+        $costCentersCount = DB::table("cost_centers")->where("tenant_id", $tenantId)->count();
+        $fiscalYearsCount = DB::table("fiscal_years")->where("tenant_id", $tenantId)->count();
+        $assetsCount = DB::table("fixed_assets")->where("tenant_id", $tenantId)->count();
 
         return view("erp.definitions", compact(
-            "tenant", "accountsCount", "productsCount", "contactsCount", 
+            "tenant", "accountsCount", "productsCount", "contactsCount",
             "costCentersCount", "fiscalYearsCount", "assetsCount"
         ));
     }
@@ -435,12 +524,19 @@ trait HasHospitalityAndContactsActions
 
     public function toggleNotepad($id)
     {
-        $note = DB::table("notepad_notes")->where("id", $id)->first();
+        $tenantId = (int) $this->getTenant()->id;
+        $note = DB::table("notepad_notes")
+            ->where("tenant_id", $tenantId)
+            ->where("id", (int) $id)
+            ->first();
         if ($note) {
-            DB::table("notepad_notes")->where("id", $id)->update([
-                "is_completed" => !$note->is_completed,
-                "updated_at" => now()
-            ]);
+            DB::table("notepad_notes")
+                ->where("tenant_id", $tenantId)
+                ->where("id", (int) $id)
+                ->update([
+                    "is_completed" => !$note->is_completed,
+                    "updated_at" => now()
+                ]);
         }
         return redirect()->route("erp.notepad")->with("success", t("تم تحديث حالة الملاحظة بنجاح!"));
     }
@@ -450,10 +546,24 @@ trait HasHospitalityAndContactsActions
     public function contactEditor(Request $request)
     {
         $tenant = $this->getTenant();
-        $tenantId = $tenant ? $tenant->id : 1;
-        $type = $request->get("type", "customer");
+        $tenantId = (int) ($tenant ? $tenant->id : 1);
+        $type = in_array($request->get("type", "customer"), ['customer', 'supplier', 'both'], true)
+            ? (string) $request->get("type", "customer")
+            : 'customer';
         $accounts = DB::table("accounts")->where("tenant_id", $tenantId)->whereIn("type", ["asset", "liability"])->get();
-        $nextCode = ($type === "customer" ? "CUST-" : "SUPP-") . sprintf("%04d", DB::table("contacts")->where("tenant_id", $tenantId)->where("type", $type)->count() + 1);
+        $prefix = $type === "customer" ? "CUST" : ($type === "supplier" ? "SUPP" : "CONT");
+        $seqDocType = 'contact_' . $type;
+        $existingCount = (int) DB::table("contacts")->where("tenant_id", $tenantId)->where("type", $type)->count();
+        $seqNext = (int) (DB::table('document_sequences')
+            ->where('tenant_id', $tenantId)
+            ->where('doc_type', $seqDocType)
+            ->where('year', 0)
+            ->value('next_number') ?? ($existingCount + 1));
+        $previewNum = max($seqNext, $existingCount + 1);
+        while (DB::table('contacts')->where('tenant_id', $tenantId)->where('code', $prefix . '-' . sprintf('%04d', $previewNum))->exists()) {
+            $previewNum++;
+        }
+        $nextCode = $prefix . '-' . sprintf('%04d', $previewNum);
 
         return view("erp.contact_editor", compact("tenant", "type", "accounts", "nextCode"));
     }
@@ -464,12 +574,17 @@ trait HasHospitalityAndContactsActions
     {
         $tenant = $this->getTenant();
         $tenantId = (int) ($tenant->id ?? 1);
-        $q = DB::table('hotel_guests');
-        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
-            $q->where('tenant_id', $tenantId);
-        }
-        $guests = $q->orderBy('id', 'desc')->get();
+        $guests = DB::table('hotel_guests')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id', 'desc')
+            ->get();
         $nextNo = $guests->count() + 1;
+        while (DB::table('hotel_guests')
+            ->where('tenant_id', $tenantId)
+            ->where('guest_no', 'GST-' . sprintf('%05d', $nextNo))
+            ->exists()) {
+            $nextNo++;
+        }
 
         return view('erp.hotels.guests', compact('tenant', 'guests', 'nextNo'));
     }
@@ -479,25 +594,31 @@ trait HasHospitalityAndContactsActions
     {
         $tenantId = (int) ($this->getTenant()->id ?? 1);
         $validated = $request->validate([
-            'guest_no' => 'required|string|max:50',
+            'guest_no' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('hotel_guests', 'guest_no')->where('tenant_id', $tenantId),
+            ],
             'name' => 'required|string|max:150',
             'national_id' => 'nullable|string|max:50',
             'birth_date' => 'nullable|date',
             'address' => 'nullable|string|max:200',
             'phone' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:500'
+        ], [
+            'guest_no.required' => t('كود النزيل مطلوب.'),
+            'guest_no.unique' => t('كود النزيل مسجل مسبقاً في هذا الفندق؛ يرجى استخدام كود مختلف.'),
+            'name.required' => t('اسم النزيل مطلوب.'),
         ]);
 
-        $row = array_merge($validated, [
+        DB::table('hotel_guests')->insert(array_merge($validated, [
+            'tenant_id' => $tenantId,
+            'guest_no' => trim((string) $validated['guest_no']),
             'is_blacklisted' => $request->has('is_blacklisted') ? 1 : 0,
             'created_at' => now(),
             'updated_at' => now()
-        ]);
-        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
-            $row['tenant_id'] = $tenantId;
-        }
-
-        DB::table('hotel_guests')->insert($row);
+        ]));
 
         return redirect()->route('erp.hotels.guests')->with('success', t('تم حفظ بيانات النزيل في سجل النزلاء بنجاح!'));
     }
@@ -505,18 +626,20 @@ trait HasHospitalityAndContactsActions
     public function toggleHotelGuestBlacklist(int $id)
     {
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $q = DB::table('hotel_guests')->where('id', $id);
-        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
-            $q->where('tenant_id', $tenantId);
-        }
-        $guest = $q->first();
+        $guest = DB::table('hotel_guests')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->first();
         if (!$guest) {
             return redirect()->route('erp.hotels.guests')->with('error', t('النزيل غير موجود.'));
         }
-        DB::table('hotel_guests')->where('id', $guest->id)->update([
-            'is_blacklisted' => empty($guest->is_blacklisted) ? 1 : 0,
-            'updated_at' => now(),
-        ]);
+        DB::table('hotel_guests')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $guest->id)
+            ->update([
+                'is_blacklisted' => empty($guest->is_blacklisted) ? 1 : 0,
+                'updated_at' => now(),
+            ]);
 
         return redirect()->route('erp.hotels.guests')->with('success', t('تم تحديث حالة القائمة السوداء للنزيل بنجاح.'));
     }
@@ -524,11 +647,10 @@ trait HasHospitalityAndContactsActions
     public function deleteHotelGuest(int $id)
     {
         $tenantId = (int) ($this->getTenant()->id ?? 1);
-        $q = DB::table('hotel_guests')->where('id', $id);
-        if (Schema::hasColumn('hotel_guests', 'tenant_id')) {
-            $q->where('tenant_id', $tenantId);
-        }
-        $q->delete();
+        DB::table('hotel_guests')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $id)
+            ->delete();
 
         return redirect()->route('erp.hotels.guests')->with('success', t('تم حذف سجل النزيل بنجاح.'));
     }
