@@ -397,10 +397,17 @@
                 ];
             }
             $corpPaid = $isVoidedPrint ? 0.0 : (float) ($invoice->paid_amount ?? (($invoice->payment_method ?? '') === 'cash' ? ($invoice->grand_total ?? 0) : 0));
-            $corpBalance = $isVoidedPrint ? 0.0 : max(0.0, (float) ($invoice->grand_total ?? 0) - $corpPaid);
-            $corpStatus = $isVoidedPrint
-                ? t('ملغاة / معكوسة (VOID)')
-                : ($corpBalance <= 0.0005 ? t('مدفوعة') : ($corpPaid > 0.0005 ? t('مدفوعة جزئياً') : t('مستحقة')));
+            $corpGrandTotal = (float) ($invoice->grand_total ?? 0);
+            $corpBalance = $isVoidedPrint ? 0.0 : max(0.0, $corpGrandTotal - $corpPaid);
+            if ($isVoidedPrint) {
+                $corpStatus = t('ملغاة / معكوسة (VOID)');
+            } elseif (round($corpBalance, 3) == 0.0) {
+                $corpStatus = t('مدفوعة');
+            } elseif ($corpPaid > 0.0005) {
+                $corpStatus = t('مدفوعة جزئياً');
+            } else {
+                $corpStatus = t('مستحقة');
+            }
             $contactObj = !empty($invoice->contact_id) && \Illuminate\Support\Facades\Schema::hasTable('contacts')
                 ? \Illuminate\Support\Facades\DB::table('contacts')->where('id', $invoice->contact_id)->first()
                 : null;

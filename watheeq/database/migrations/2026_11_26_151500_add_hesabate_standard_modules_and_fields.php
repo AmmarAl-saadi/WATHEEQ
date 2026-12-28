@@ -36,7 +36,7 @@ return new class extends Migration
         if (Schema::hasTable('invoice_items')) {
             Schema::table('invoice_items', function (Blueprint $table) {
                 if (!Schema::hasColumn('invoice_items', 'batch_no')) {
-                    $table->string('batch_no', 100)->nullable()->after('product_name');
+                    $table->string('batch_no', 100)->nullable()->after('item_name');
                 }
                 if (!Schema::hasColumn('invoice_items', 'expiry_date')) {
                     $table->date('expiry_date')->nullable()->after('batch_no');

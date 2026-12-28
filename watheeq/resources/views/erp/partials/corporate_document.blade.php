@@ -100,7 +100,7 @@
     $showQr          = !isset($f['qr_tlv']) || !empty($f['qr_tlv']);
     $showTafqeet     = !isset($f['spell_out_amount']) || !empty($f['spell_out_amount']);
     $showSigBox      = !isset($f['employee_signature']) || !empty($f['employee_signature']);
-    $sigLabel        = trim((string) ($f['signature_label'] ?? '')) !== '' ? $f['signature_label'] : t('الشخص المفوض');
+    $sigLabel        = trim((string) ($f['signature_label'] ?? '')) !== '' ? $f['signature_label'] : t('توقيع الموظف / المحاسب');
     $sigPositionRaw  = (string) ($f['signature_position'] ?? 'end');
     $sigPosition     = in_array($sigPositionRaw, ['start', 'center', 'end'], true) ? $sigPositionRaw : 'end';
     $sigUseLogo      = !isset($f['signature_use_logo']) || !empty($f['signature_use_logo']);
