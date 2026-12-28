@@ -10,8 +10,10 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        $tenantId = (int) (DB::table('tenants')->orderBy('id')->value('id') ?? 1);
+
         // Update Tenant branding
-        DB::table('tenants')->where('id', 1)->update([
+        DB::table('tenants')->where('id', $tenantId)->update([
             'system_name' => 'وثيق',
             'system_tagline' => 'منظومة وثيق لإدارة الأعمال | Watheeq ERP',
             'enabled_modules' => json_encode([
@@ -116,6 +118,11 @@ class UserSeeder extends Seeder
                 ]
             ]);
 
+            if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'tenant_id')) {
+                DB::table('users')->where(function ($q) {
+                    $q->where('tenant_id', 1)->orWhereNull('tenant_id');
+                })->update(['tenant_id' => $tenantId]);
+            }
             if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'approval_status')) {
                 DB::table('users')->update(['approval_status' => 'approved']);
             }
@@ -124,7 +131,7 @@ class UserSeeder extends Seeder
             }
 
             if (\Illuminate\Support\Facades\Schema::hasTable('roles') && \Illuminate\Support\Facades\Schema::hasTable('user_roles')) {
-                $rolesByName = DB::table('roles')->where('tenant_id', 1)->pluck('id', 'name');
+                $rolesByName = DB::table('roles')->where('tenant_id', $tenantId)->pluck('id', 'name');
                 if ($rolesByName->isEmpty()) {
                     $roleDefs = [
                         'admin' => ['label' => 'مدير النظام', 'modules' => null],
@@ -138,7 +145,7 @@ class UserSeeder extends Seeder
                         : collect();
                     foreach ($roleDefs as $rName => $rMeta) {
                         $rId = DB::table('roles')->insertGetId([
-                            'tenant_id' => 1,
+                            'tenant_id' => $tenantId,
                             'name' => $rName,
                             'label' => $rMeta['label'],
                             'created_at' => now(),
@@ -163,7 +170,7 @@ class UserSeeder extends Seeder
                         DB::table('user_roles')->insertOrIgnore([
                             'user_id' => $u->id,
                             'role_id' => $roleId,
-                            'tenant_id' => 1,
+                            'tenant_id' => $tenantId,
                         ]);
                     }
                 }
