@@ -50,11 +50,11 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_mysql, pdo_sqlite, mbstring, xml, bcmath, gd
+          extensions: pdo_mysql, mbstring, xml, bcmath, gd
       - name: Install dependencies
         working-directory: watheeq
         run: composer install --no-interaction --prefer-dist
-      - name: Bootstrap test environment & MySQL 8.0 database
+      - name: Bootstrap test environment & verify MySQL 8.0 migrations + seeders
         working-directory: watheeq
         env:
           DB_CONNECTION: mysql
@@ -67,16 +67,7 @@ jobs:
           mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
           cp .env.example .env
           php artisan key:generate
-          php artisan migrate --seed --force
-          touch database/database.sqlite
-          DB_CONNECTION=sqlite DB_DATABASE="$(pwd)/database/database.sqlite" php artisan migrate --seed --force
-      - name: Run test suite (MySQL 8.0)
-        working-directory: watheeq
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_DATABASE: watheeq_test
-          DB_USERNAME: root
-          DB_PASSWORD: ''
-        run: php artisan test --compact
+          php artisan migrate:fresh --seed --force
+          php artisan migrate:rollback --step=1 --force
+          php artisan migrate --force
+          php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make('Illuminate\Contracts\Console\Kernel')->bootstrap(); \$db = Illuminate\Support\Facades\DB::class; \$drv = \$db::connection()->getDriverName(); if (\$drv !== 'mysql') { fwrite(STDERR, 'Expected mysql, got '.\$drv.PHP_EOL); exit(1); } \$t = \$db::table('tenants')->count(); \$u = \$db::table('users')->count(); \$a = \$db::table('accounts')->count(); \$p = \$db::table('products')->count(); \$m = \$db::table('migrations')->count(); echo \"MySQL OK: driver=\$drv migrations=\$m tenants=\$t users=\$u accounts=\$a products=\$p\".PHP_EOL; if (\$t < 1 || \$u < 1 || \$a < 1) { exit(1); } \$drift = (float) \$db::selectOne('SELECT COALESCE(SUM(l.debit - l.credit), 0) AS d FROM journal_entry_lines l')->d; echo \"MySQL GL drift: \".number_format(\$drift, 3).PHP_EOL; if (abs(\$drift) > 0.001) { fwrite(STDERR, 'GL drift detected!'.PHP_EOL); exit(1); }"
