@@ -447,7 +447,7 @@ class AdminController extends Controller
             'email' => strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
-            'role_name_ar' => $validated['role_name_ar'] ?: $preset['role_name_ar'],
+            'role_name_ar' => ($validated['role_name_ar'] ?? null) ?: $preset['role_name_ar'],
             'enabled_modules' => json_encode(array_values($modules)),
             'enabled_tools' => json_encode(array_values($tools)),
             'avatar_color' => $preset['color'],
@@ -515,7 +515,7 @@ class AdminController extends Controller
 
         $updateData = [
             'name' => $validated['name'],
-            'role_name_ar' => $validated['role_name_ar'] ?: $user->role_name_ar,
+            'role_name_ar' => ($validated['role_name_ar'] ?? null) ?: $user->role_name_ar,
             'enabled_modules' => json_encode(array_values($modules)),
             'enabled_tools' => json_encode(array_values($tools)),
             'updated_at' => now()
@@ -631,8 +631,25 @@ class AdminController extends Controller
     private function revokeUserSessions(int $userId): void
     {
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
-                DB::table('sessions')->where('user_id', $userId)->delete();
+            if (!\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                return;
+            }
+            DB::table('sessions')->where('user_id', $userId)->delete();
+            // Also revoke Watheeq session-auth rows where user_id is NULL and active_user_id lives in payload
+            $rows = DB::table('sessions')->select('id', 'payload')->get();
+            $toDelete = [];
+            foreach ($rows as $row) {
+                $decoded = base64_decode((string) ($row->payload ?? ''), true);
+                if ($decoded === false) {
+                    continue;
+                }
+                $data = @unserialize($decoded, ['allowed_classes' => false]);
+                if (is_array($data) && (int) ($data['active_user_id'] ?? 0) === $userId) {
+                    $toDelete[] = $row->id;
+                }
+            }
+            if (!empty($toDelete)) {
+                DB::table('sessions')->whereIn('id', $toDelete)->delete();
             }
         } catch (\Throwable) {
             // Best-effort session cleanup
@@ -645,16 +662,20 @@ class AdminController extends Controller
             if (!\Illuminate\Support\Facades\Schema::hasTable('audit_logs')) {
                 return;
             }
+            $actorId = (int) (session('active_user_id') ?: 0) ?: null;
+            $actorName = $actorId ? DB::table('users')->where('id', $actorId)->value('name') : null;
             $row = [
                 'tenant_id' => $tenantId,
-                'user_id' => (int) (session('active_user_id') ?: 0) ?: null,
+                'user_id' => $actorId,
+                'user_name' => $actorName,
                 'action' => $action,
-                'entity_type' => 'user',
-                'entity_id' => $targetUserId,
-                'description' => json_encode($meta, JSON_UNESCAPED_UNICODE),
-                'ip_address' => request()->ip(),
+                'auditable_type' => 'user',
+                'auditable_id' => $targetUserId,
+                'after_json' => json_encode($meta, JSON_UNESCAPED_UNICODE),
+                'ip' => request()->ip(),
+                'user_agent' => substr((string) request()->userAgent(), 0, 255),
+                'correlation_id' => request()->header('X-Correlation-ID'),
                 'created_at' => now(),
-                'updated_at' => now(),
             ];
             $cols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('audit_logs'));
             $filtered = array_intersect_key($row, $cols);
