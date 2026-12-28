@@ -2,9 +2,11 @@
 
 [![Laravel Version](https://img.shields.io/badge/Laravel-13.x-red.svg)](https://laravel.com)
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-blue.svg)](https://php.net)
-[![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20SQLite-green.svg)](https://mysql.com)
-[![Test Suite](https://img.shields.io/badge/Tests-279%20Passed%20%2F%2016%2C600%2B%20Assertions-brightgreen.svg)]()
+[![Database](https://img.shields.io/badge/Database-MySQL%208.0%20%7C%20SQLite-green.svg)](https://mysql.com)
+[![Test Suite](https://img.shields.io/badge/Tests-323%20Passed%20%2F%2021%2C000%2B%20Assertions-brightgreen.svg)]()
+[![Security Audit](https://img.shields.io/badge/SOC%20Pentest-18%2F18%20Passed-success.svg)]()
 [![Bilingual](https://img.shields.io/badge/UI-Arabic%20(RTL)%20%26%20English%20(LTR)-indigo.svg)]()
+[![Translations](https://img.shields.io/badge/i18n-5%2C987%20Phrases%20%2F%200%20Missing-blue.svg)]()
 [![JoFotara Compliance](https://img.shields.io/badge/JoFotara-Phase%201%20%26%202%20Ready-emerald.svg)]()
 [![License](https://img.shields.io/badge/License-Proprietary-orange.svg)]()
 
