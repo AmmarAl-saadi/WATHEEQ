@@ -26,6 +26,55 @@ jobs:
           php artisan key:generate
           touch database/database.sqlite
           php artisan migrate --seed --force
-      - name: Run test suite
+      - name: Run test suite (SQLite)
         working-directory: watheeq
+        run: php artisan test --compact
+
+  test-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: watheeq_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, xml, bcmath, gd
+      - name: Install dependencies
+        working-directory: watheeq
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test environment & MySQL 8.0 database
+        working-directory: watheeq
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: watheeq_test
+          DB_USERNAME: root
+          DB_PASSWORD: ''
+        run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate --seed --force
+      - name: Run test suite (MySQL 8.0)
+        working-directory: watheeq
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: watheeq_test
+          DB_USERNAME: root
+          DB_PASSWORD: ''
         run: php artisan test --compact
