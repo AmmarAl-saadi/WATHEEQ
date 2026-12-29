@@ -313,60 +313,68 @@
                     </tr>
                 @endforelse
             </tbody>
+            @php
+                $visibleColCount = ($showRowNo ? 1 : 0) + ($showItemNo ? 1 : 0) + ($showImage ? 1 : 0)
+                    + ($showName ? 1 : 0) + ($showDesc ? 1 : 0) + ($showUnit ? 1 : 0)
+                    + ($showQty ? 1 : 0) + ($showPrice ? 1 : 0) + ($showDisc ? 1 : 0)
+                    + ($showTaxCol ? 1 : 0) + ($showTotal ? 1 : 0);
+                $totalsLeadCols = max(1, $visibleColCount - 1);
+            @endphp
+            <tfoot class="print-avoid-break">
+                <tr>
+                    <td colspan="{{ $totalsLeadCols }}" class="border-0 px-3 py-1 font-semibold text-end whitespace-nowrap align-middle">{{ t('المجموع') }}</td>
+                    <td class="border border-[#111] border-t-0 px-2 py-1 text-center tabular-nums font-semibold whitespace-nowrap align-middle"><span dir="ltr">{{ number_format($grossItemsSum > 0 ? $grossItemsSum : (float) $grandTotal, 3, '.', '') }}</span></td>
+                </tr>
+                @if((float) ($discountTotal ?? 0) > 0.0005)
+                    <tr>
+                        <td colspan="{{ $totalsLeadCols }}" class="border-0 px-3 py-1 font-semibold text-end whitespace-nowrap align-middle">{{ t('الخصم') }}</td>
+                        <td class="border border-[#111] px-2 py-1 text-center tabular-nums text-rose-700 whitespace-nowrap align-middle"><span dir="ltr">-{{ number_format((float) $discountTotal, 3, '.', '') }}</span></td>
+                    </tr>
+                @endif
+                <tr>
+                    <td colspan="{{ $totalsLeadCols }}" class="border-0 px-3 py-1 font-semibold text-end whitespace-nowrap align-middle">{{ t('المجموع قبل الضريبة') }}</td>
+                    <td class="border border-[#111] px-2 py-1 text-center tabular-nums whitespace-nowrap align-middle"><span dir="ltr">{{ number_format((float) $subtotal, 3, '.', '') }}</span></td>
+                </tr>
+                <tr>
+                    <td colspan="{{ $totalsLeadCols }}" class="border-0 px-3 py-1 font-semibold text-end whitespace-nowrap align-middle">{{ t('الضريبة') }}</td>
+                    <td class="border border-[#111] px-2 py-1 text-center tabular-nums whitespace-nowrap align-middle"><span dir="ltr">{{ number_format((float) $taxTotal, 3, '.', '') }}</span></td>
+                </tr>
+                <tr>
+                    <td colspan="{{ $totalsLeadCols }}" class="border-0 px-3 py-1 font-extrabold text-end whitespace-nowrap align-middle">{{ t('المجموع الكلي') }}</td>
+                    <td class="border border-[#111] px-2 py-1 text-center tabular-nums font-extrabold whitespace-nowrap align-middle"><span dir="ltr">{{ number_format((float) $grandTotal, 3, '.', '') }}</span></td>
+                </tr>
+            </tfoot>
         </table>
     </div>
 
     {{-- =================================================================
-         ROW 5: ATTACHED TOTALS STACK (End / Left in AR) + TAFQEET
+         ROW 5: TOTAL QUANTITIES & TAFQEET
          ================================================================= --}}
-    <div class="flex flex-col sm:flex-row print:flex-row justify-between items-stretch sm:items-start print:items-start gap-4 mt-0 print-avoid-break">
-        <div class="w-full sm:w-1/2 print:w-1/2 pt-3 space-y-1.5 text-[11px]">
+    @if(!empty($c['total_quantities']) || $showTafqeet)
+        <div class="mt-2 space-y-1 text-[11px] print-avoid-break">
             @if(!empty($c['total_quantities']))
                 <div class="text-[#333]"><span class="font-bold">{{ t('مجموع الكميات:') }}</span> <span class="tabular-nums">{{ rtrim(rtrim(number_format($totalQtySum, 3, '.', ''), '0'), '.') ?: '0' }}</span></div>
             @endif
             @if($showTafqeet)
-                <div class="font-bold text-[#111] pt-1">
+                <div class="font-bold text-[#111]">
                     {{ t('كتابة :') }}
                     <span class="font-semibold">{{ \App\Services\Platform\PrintTemplateService::amountInWords((float) $grandTotal, $currency, app()->getLocale()) }}</span>
                 </div>
             @endif
         </div>
-        <div class="w-full sm:w-auto print:w-auto flex justify-end">
-            <table class="border-collapse text-[11px] min-w-[250px] w-full sm:w-auto print:w-auto" style="border-collapse: collapse;">
-                <tr>
-                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('المجموع') }}</td>
-                    <td class="border border-[#111] border-t-0 px-3 py-1 text-center tabular-nums font-semibold whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format($grossItemsSum > 0 ? $grossItemsSum : (float) $grandTotal, 3, '.', '') }}</span></td>
-                </tr>
-                @if((float) ($discountTotal ?? 0) > 0.0005)
-                    <tr>
-                        <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('الخصم') }}</td>
-                        <td class="border border-[#111] px-3 py-1 text-center tabular-nums text-rose-700 whitespace-nowrap" style="width: 105px;"><span dir="ltr">-{{ number_format((float) $discountTotal, 3, '.', '') }}</span></td>
-                    </tr>
-                @endif
-                <tr>
-                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('المجموع قبل الضريبة') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $subtotal, 3, '.', '') }}</span></td>
-                </tr>
-                <tr>
-                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('الضريبة') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $taxTotal, 3, '.', '') }}</span></td>
-                </tr>
-                <tr>
-                    <td class="px-3 py-1 font-extrabold text-start whitespace-nowrap">{{ t('المجموع الكلي') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums font-extrabold whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $grandTotal, 3, '.', '') }}</span></td>
-                </tr>
-            </table>
-        </div>
-    </div>
+    @endif
 
     {{-- =================================================================
          ROW 6: CURRENT BALANCE ROUNDED BOX (Right / Start in AR)
          ================================================================= --}}
     @if($showCurrBal)
         <div class="mt-4 flex justify-start print-avoid-break">
-            <div class="rounded-md px-5 py-2 flex items-center gap-6 text-[11.5px] font-bold w-full sm:w-auto sm:min-w-[300px] print:w-auto print:min-w-[300px] justify-between" style="border: 1px solid {{ $borderColor }};">
-                <span>{{ t('الرصيد الحالي :') }}</span>
-                <span class="tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) $balanceDue, 3, '.', '') }}</span> {{ $currencyLabel }}</span>
+            <div class="rounded-md px-5 py-2 flex items-center gap-8 text-[11.5px] font-bold w-full sm:w-auto sm:min-w-[320px] print:w-auto print:min-w-[320px] justify-between" style="border: 1px solid {{ $borderColor }};">
+                <span class="whitespace-nowrap">{{ t('الرصيد الحالي :') }}</span>
+                <span class="tabular-nums whitespace-nowrap inline-flex items-center gap-2">
+                    <span dir="ltr">{{ number_format((float) $balanceDue, 3, '.', '') }}</span>
+                    <span>{{ $currencyLabel }}</span>
+                </span>
             </div>
         </div>
     @endif
@@ -413,9 +421,9 @@
 
             @if($showQr && !empty($qrImageSrc))
                 <div class="text-center self-center sm:self-end print:self-end mt-1">
-                    <img src="{{ $qrImageSrc }}" alt="JoFotara QR" class="w-28 h-28 bg-white p-0.5 border border-slate-200 mx-auto">
+                    <img src="{{ $qrImageSrc }}" alt="JoFotara QR" class="w-32 h-32 block mx-auto" style="border: 0; padding: 0; background: transparent;">
                     @if(!empty($jofotaraUuid))
-                        <div class="text-[7px] font-mono text-slate-500 max-w-[115px] break-all bidi-ltr mt-0.5">{{ $jofotaraUuid }}</div>
+                        <div class="text-[7px] tabular-nums text-slate-500 max-w-[128px] break-all bidi-ltr mt-0.5">{{ $jofotaraUuid }}</div>
                     @endif
                 </div>
             @endif
