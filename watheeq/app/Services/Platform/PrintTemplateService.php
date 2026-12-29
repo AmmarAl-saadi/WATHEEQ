@@ -60,7 +60,7 @@ class PrintTemplateService
             'header_color' => '#555555',
             'header_html' => '[COMPANY_NAME]',
             'header_fields' => [
-                'layout_style' => 'hesabate_classic',
+                'layout_style' => 'watheeq_classic',
                 'company_logo' => 1,
                 'custom_logo_url' => '',
                 'logo_placement' => 'end',

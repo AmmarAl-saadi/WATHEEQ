@@ -354,12 +354,12 @@
 
     <!-- =========================================================================
          CONTAINER 2: EXECUTIVE A4 TAX INVOICE (#printableA4Area)
-         Supports: hesabate_classic (Photo 2 default) | dctech_corporate | classic
+         Supports: watheeq_classic (default) | dctech_corporate | classic
          ========================================================================= -->
     @php
-        $layoutStyle = (string) ($h['layout_style'] ?? 'hesabate_classic');
-        $useModernLayout = in_array($layoutStyle, ['hesabate_classic', 'dctech_corporate'], true);
-        $modernPartial = $layoutStyle === 'dctech_corporate' ? 'erp.partials.corporate_document' : 'erp.partials.hesabate_invoice';
+        $layoutStyle = (string) ($h['layout_style'] ?? 'watheeq_classic');
+        $useModernLayout = in_array($layoutStyle, ['watheeq_classic', 'dctech_corporate'], true);
+        $modernPartial = $layoutStyle === 'dctech_corporate' ? 'erp.partials.corporate_document' : 'erp.partials.watheeq_invoice';
     @endphp
     @if($useModernLayout)
         @php

@@ -98,5 +98,5 @@ return [
     'الخيارات الأكثر استخداماً (المفعّلة حالياً)' => 'Most Frequently Used Options (Currently Active)',
     'تظهر هنا كل الخيارات التي قمت بتفعيلها من أقسام الرأس والمحتوى والتذييل مع بقائها في مكانها الأصلي. يمكنك إلغاء أي خيار من هنا مباشرة وسيتحدث القسم الأصلي فوراً.' => 'Shows every option you enabled across Header, Content, and Footer while keeping them in their original sections. Uncheck any option here to update its original section immediately.',
     'لا توجد خيارات مفعّلة بعد — فعّل أي خيار من الأقسام أدناه ليظهر هنا تلقائياً.' => 'No active options yet — enable any option below to show it here automatically.',
-    'القالب الرسمي المعتمد (فاتورة — حساباتي)' => 'Official Invoice Template (Hesabate Style)',
+    'القالب الرسمي المعتمد (فاتورة — وثيق)' => 'Official Watheeq Invoice Template',
 ];

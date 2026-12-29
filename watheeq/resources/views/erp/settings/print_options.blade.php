@@ -126,7 +126,7 @@
                     <div class="col-md-4">
                         <label class="form-label small fw-bold">{{ t('نمط القالب (Layout)') }}</label>
                         <select name="header_fields[layout_style]" class="form-select form-select-sm">
-                            <option value="hesabate_classic" {{ ($h['layout_style'] ?? 'hesabate_classic') === 'hesabate_classic' ? 'selected' : '' }}>{{ t('القالب الرسمي المعتمد (فاتورة — حساباتي)') }}</option>
+                            <option value="watheeq_classic" {{ ($h['layout_style'] ?? 'watheeq_classic') === 'watheeq_classic' ? 'selected' : '' }}>{{ t('القالب الرسمي المعتمد (فاتورة — وثيق)') }}</option>
                             <option value="dctech_corporate" {{ ($h['layout_style'] ?? '') === 'dctech_corporate' ? 'selected' : '' }}>{{ t('القالب المؤسسي (فاتورة / عرض سعر)') }}</option>
                             <option value="classic" {{ ($h['layout_style'] ?? '') === 'classic' ? 'selected' : '' }}>{{ t('القالب الكلاسيكي القديم') }}</option>
                         </select>

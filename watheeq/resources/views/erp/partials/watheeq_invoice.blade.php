@@ -1,6 +1,6 @@
 @php
     /**
-     * Exact Hesabate-style A4 Invoice Template (Photo 2 layout).
+     * Official Watheeq ERP A4 Invoice Template (Default layout).
      * Clean white header (company info start, logo end), rounded border meta bar,
      * two rounded info boxes (Customer | Currency & Date), sharp 1px black-bordered table,
      * left-aligned stacked totals + Tafqeet, rounded Current Balance pill,
