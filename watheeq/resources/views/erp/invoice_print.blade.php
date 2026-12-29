@@ -354,12 +354,14 @@
 
     <!-- =========================================================================
          CONTAINER 2: EXECUTIVE A4 TAX INVOICE (#printableA4Area)
-         Uses DCTech-style corporate_document by default (fully editable in خيارات الطباعة)
+         Supports: hesabate_classic (Photo 2 default) | dctech_corporate | classic
          ========================================================================= -->
     @php
-        $useCorporateLayout = (($h['layout_style'] ?? 'dctech_corporate') !== 'classic');
+        $layoutStyle = (string) ($h['layout_style'] ?? 'hesabate_classic');
+        $useModernLayout = in_array($layoutStyle, ['hesabate_classic', 'dctech_corporate'], true);
+        $modernPartial = $layoutStyle === 'dctech_corporate' ? 'erp.partials.corporate_document' : 'erp.partials.hesabate_invoice';
     @endphp
-    @if($useCorporateLayout)
+    @if($useModernLayout)
         @php
             $corpLines = [];
             $productIds = $items->pluck('product_id')->filter()->unique()->values()->all();
@@ -413,7 +415,7 @@
                 : null;
         @endphp
         <div id="printableA4Area" class="{{ $isThermal ? 'hidden ' : '' }}bg-white rounded-xl sm:rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-8 print:p-0 print:border-0 print:shadow-none max-w-4xl mx-auto">
-            @include('erp.partials.corporate_document', [
+            @include($modernPartial, [
                 'docKind' => $isPurchaseDoc ? 'purchase' : 'invoice',
                 'docNumber' => $invoice->invoice_no,
                 'docDate' => $invoice->date,

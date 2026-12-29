@@ -96,6 +96,21 @@
             </div>
         </div>
 
+        <!-- Section -1: Most Frequently Used / Active Checked Options (Live Two-Way Sync!) -->
+        <div class="card shadow-sm border mb-4" style="border-color: #1F2E4A !important;">
+            <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: #EEF2F7; border-bottom: 1px solid #CBD5E1;">
+                <span class="fw-bold fs-6" style="color: #1F2E4A;">
+                    <i class="bi bi-star-fill text-warning me-2"></i>{{ t('الخيارات الأكثر استخداماً (المفعّلة حالياً)') }}
+                </span>
+                <span class="badge rounded-pill" style="background-color: #1F2E4A; color: #fff;" id="frequentOptionsCount">0</span>
+            </div>
+            <div class="card-body py-3">
+                <p class="small text-secondary mb-2">{{ t('تظهر هنا كل الخيارات التي قمت بتفعيلها من أقسام الرأس والمحتوى والتذييل مع بقائها في مكانها الأصلي. يمكنك إلغاء أي خيار من هنا مباشرة وسيتحدث القسم الأصلي فوراً.') }}</p>
+                <div id="frequentOptionsGrid" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-2"></div>
+                <div id="frequentOptionsEmpty" class="small text-muted d-none">{{ t('لا توجد خيارات مفعّلة بعد — فعّل أي خيار من الأقسام أدناه ليظهر هنا تلقائياً.') }}</div>
+            </div>
+        </div>
+
         <!-- Section 0: Corporate Template Studio (Full Control: Logo, Texts, Placement, Signature, Terms) -->
         <div class="card shadow-sm border mb-4">
             <div class="card-header watheeq-card-head py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -111,7 +126,8 @@
                     <div class="col-md-4">
                         <label class="form-label small fw-bold">{{ t('نمط القالب (Layout)') }}</label>
                         <select name="header_fields[layout_style]" class="form-select form-select-sm">
-                            <option value="dctech_corporate" {{ ($h['layout_style'] ?? 'dctech_corporate') !== 'classic' ? 'selected' : '' }}>{{ t('القالب المؤسسي (فاتورة / عرض سعر)') }}</option>
+                            <option value="hesabate_classic" {{ ($h['layout_style'] ?? 'hesabate_classic') === 'hesabate_classic' ? 'selected' : '' }}>{{ t('القالب الرسمي المعتمد (فاتورة — حساباتي)') }}</option>
+                            <option value="dctech_corporate" {{ ($h['layout_style'] ?? '') === 'dctech_corporate' ? 'selected' : '' }}>{{ t('القالب المؤسسي (فاتورة / عرض سعر)') }}</option>
                             <option value="classic" {{ ($h['layout_style'] ?? '') === 'classic' ? 'selected' : '' }}>{{ t('القالب الكلاسيكي القديم') }}</option>
                         </select>
                     </div>
@@ -412,6 +428,7 @@
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[show_image]" id="c_img" value="1" {{ !empty($c['show_image']) ? 'checked' : '' }}><label class="form-check-label fw-bold" style="color: #1F2E4A;" for="c_img">{{ t('صورة المنتج') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[item_no]" id="c_ino" value="1" {{ !empty($c['item_no']) ? 'checked' : '' }}><label class="form-check-label" for="c_ino">{{ t('الرقم') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[item_name]" id="c_name" value="1" {{ !empty($c['item_name']) ? 'checked' : '' }}><label class="form-check-label" for="c_name">{{ t('الاسم') }}</label></div></div>
+                    <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[item_description]" id="c_desc" value="1" {{ (!isset($c['item_description']) || !empty($c['item_description'])) ? 'checked' : '' }}><label class="form-check-label" for="c_desc">{{ t('البيان') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[unit]" id="c_unit" value="1" {{ !empty($c['unit']) ? 'checked' : '' }}><label class="form-check-label" for="c_unit">{{ t('الوحدة') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[quantity]" id="c_qty" value="1" {{ !empty($c['quantity']) ? 'checked' : '' }}><label class="form-check-label" for="c_qty">{{ t('الكمية') }}</label></div></div>
                     <div class="col"><div class="form-check"><input class="form-check-input" type="checkbox" name="content_fields[price]" id="c_prc" value="1" {{ !empty($c['price']) ? 'checked' : '' }}><label class="form-check-label" for="c_prc">{{ t('السعر') }}</label></div></div>
@@ -610,5 +627,69 @@ function previewPrint() {
     const modal = new bootstrap.Modal(document.getElementById('previewModal'));
     modal.show();
 }
+
+// Live two-way synced "Most Frequently Used / Active Options" panel (zero innerHTML, pure DOM APIs)
+function refreshFrequentOptionsPanel() {
+    const grid = document.getElementById('frequentOptionsGrid');
+    const empty = document.getElementById('frequentOptionsEmpty');
+    const countEl = document.getElementById('frequentOptionsCount');
+    const form = document.getElementById('printOptionsForm');
+    if (!grid || !form) return;
+
+    const checkboxes = form.querySelectorAll(
+        'input[type="checkbox"][name^="header_fields["], input[type="checkbox"][name^="content_fields["], input[type="checkbox"][name^="footer_fields["]'
+    );
+    grid.textContent = '';
+    let count = 0;
+
+    checkboxes.forEach(function (src) {
+        if (src.dataset.freqClone === '1' || !src.checked) return;
+        const lbl = form.querySelector('label[for="' + src.id + '"]');
+        const labelText = lbl ? lbl.textContent.trim() : src.name;
+
+        const col = document.createElement('div');
+        col.className = 'col';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'form-check bg-light border rounded px-2 py-1 d-flex align-items-center gap-2';
+
+        const clone = document.createElement('input');
+        clone.type = 'checkbox';
+        clone.className = 'form-check-input m-0 flex-shrink-0';
+        clone.checked = true;
+        clone.dataset.freqClone = '1';
+        clone.id = 'freq_' + src.id;
+        clone.addEventListener('change', function () {
+            src.checked = clone.checked;
+            src.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        const cloneLabel = document.createElement('label');
+        cloneLabel.className = 'form-check-label small fw-bold mb-0';
+        cloneLabel.htmlFor = clone.id;
+        cloneLabel.textContent = labelText;
+
+        wrap.appendChild(clone);
+        wrap.appendChild(cloneLabel);
+        col.appendChild(wrap);
+        grid.appendChild(col);
+        count++;
+    });
+
+    if (countEl) countEl.textContent = String(count);
+    if (empty) empty.classList.toggle('d-none', count > 0);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('printOptionsForm');
+    if (form) {
+        form.addEventListener('change', function (e) {
+            if (e.target && e.target.type === 'checkbox' && e.target.dataset.freqClone !== '1') {
+                refreshFrequentOptionsPanel();
+            }
+        });
+    }
+    refreshFrequentOptionsPanel();
+});
 </script>
 @endsection
