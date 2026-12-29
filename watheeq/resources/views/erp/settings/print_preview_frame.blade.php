@@ -7,14 +7,21 @@
     <script src="/js/tailwind.js"></script>
     <link rel="stylesheet" href="/css/fonts.css">
     <style>
+        html, body, *, *::before, *::after {
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            box-sizing: border-box;
+        }
         html, body {
             margin: 0;
             padding: 0;
             background: #e5e7eb;
             color: #111827;
-            font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+        }
+        .font-mono, .tabular-nums {
+            font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            font-variant-numeric: tabular-nums;
         }
         .a4-desk {
             padding: 20px 14px;
@@ -38,6 +45,9 @@
             direction: ltr;
             unicode-bidi: isolate;
             display: inline-block;
+        }
+        td.bidi-ltr, th.bidi-ltr {
+            display: table-cell !important;
         }
         .print-avoid-break {
             break-inside: avoid;

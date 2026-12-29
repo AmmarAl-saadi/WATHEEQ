@@ -75,6 +75,9 @@
             unicode-bidi: isolate;
             display: inline-block;
         }
+        td.bidi-ltr, th.bidi-ltr {
+            display: table-cell !important;
+        }
 
         /* Print-only helper (works reliably in both window.print() & iframe print engine) */
         .watheeq-print-only {
@@ -1242,6 +1245,7 @@
             var sharedPrintCss =
                 'html, body { background: #ffffff !important; color: #000000 !important; font-family: "Plus Jakarta Sans", "Cairo", sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
                 '.bidi-ltr { direction: ltr !important; unicode-bidi: isolate !important; display: inline-block; }' +
+                'td.bidi-ltr, th.bidi-ltr { display: table-cell !important; }' +
                 '.watheeq-print-only, .hidden.print\\:block { display: block !important; }' +
                 '.no-print, button, .btn { display: none !important; }' +
                 '.print-avoid-break, .print-totals, .print-qr-block, .print-signatures, tfoot { break-inside: avoid !important; page-break-inside: avoid !important; }' +

@@ -128,25 +128,23 @@
                 <div class="text-[10.5px] text-[#444]">{{ $companyAddress }}</div>
             @endif
             @if(!empty($companyPhone) && (!isset($h['phone']) || !empty($h['phone'])))
-                <div class="text-[10.5px] text-[#444]">{{ t('هاتف:') }} <span class="bidi-ltr font-mono">{{ $companyPhone }}</span></div>
+                <div class="text-[10.5px] text-[#444]">{{ t('هاتف:') }} <span dir="ltr" class="tabular-nums inline-block">{{ $companyPhone }}</span></div>
             @endif
             @if(!empty($companyEmail))
-                <div class="text-[10.5px] text-[#444]">Email: <span class="bidi-ltr font-mono">{{ $companyEmail }}</span></div>
+                <div class="text-[10.5px] text-[#444]"><span dir="ltr" class="inline-block">Email: {{ $companyEmail }}</span></div>
             @endif
             @if(!empty($companyTax) && (!isset($h['licensed_operator']) || !empty($h['licensed_operator'])))
-                <div class="text-[10.5px] text-[#222] font-bold">TAX ID: <span class="bidi-ltr font-mono">{{ $companyTax }}</span></div>
+                <div class="text-[10.5px] text-[#222] font-bold"><span dir="ltr" class="tabular-nums inline-block">TAX ID: {{ $companyTax }}</span></div>
             @endif
             @if(!empty($companyCr))
-                <div class="text-[10px] text-[#555]">{{ t('السجل التجاري:') }} <span class="bidi-ltr font-mono">{{ $companyCr }}</span></div>
+                <div class="text-[10px] text-[#555]">{{ t('السجل التجاري:') }} <span dir="ltr" class="tabular-nums inline-block">{{ $companyCr }}</span></div>
             @endif
         </div>
-        <div class="w-full sm:w-2/5 print:w-2/5 flex justify-center sm:justify-end print:justify-end items-center">
-            @if($logoSrc)
+        @if($logoSrc)
+            <div class="w-full sm:w-2/5 print:w-2/5 flex justify-center sm:justify-end print:justify-end items-center">
                 <img src="{{ $logoSrc }}" alt="{{ $companyName }}" class="object-contain" style="height: {{ $logoHeight }}px; width: auto; max-width: 240px;">
-            @else
-                <div class="text-2xl font-black tracking-tight text-slate-700">{{ $companyName }}</div>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
     @endif
 
@@ -155,10 +153,10 @@
          ================================================================= --}}
     <div class="rounded-md px-4 py-2.5 mb-3 flex flex-col sm:flex-row print:flex-row justify-between items-start sm:items-center print:items-center gap-2 text-[12px] font-bold print-avoid-break" style="border: 1px solid {{ $borderColor }};">
         @if(!isset($h['licensed_operator']) || !empty($h['licensed_operator']))
-            <div>{{ t('رقم الضريبة :') }} <span class="font-mono bidi-ltr">{{ $companyTax ?: '—' }}</span></div>
+            <div>{{ t('رقم الضريبة :') }} <span dir="ltr" class="tabular-nums inline-block">{{ $companyTax ?: '—' }}</span></div>
         @endif
         @if(!isset($h['voucher_no']) || !empty($h['voucher_no']))
-            <div>{{ t('الرقم :') }} <span class="font-mono bidi-ltr">{{ $docNumber }}</span></div>
+            <div>{{ t('الرقم :') }} <span dir="ltr" class="tabular-nums inline-block">{{ $docNumber }}</span></div>
         @endif
         @if(!isset($h['voucher_type']) || !empty($h['voucher_type']))
             <div>
@@ -182,7 +180,7 @@
             @if(!empty($customer['code']) && (!isset($h['customer_no']) || !empty($h['customer_no'])))
                 <div class="flex gap-2">
                     <span class="font-bold min-w-[68px]">{{ $custNoLabel }}</span>
-                    <span class="font-mono bidi-ltr">{{ $customer['code'] }}</span>
+                    <span class="tabular-nums bidi-ltr">{{ $customer['code'] }}</span>
                 </div>
             @endif
             @if(!empty($customer['address']) && (!isset($h['address']) || !empty($h['address'])))
@@ -194,13 +192,13 @@
             @if(!empty($customer['phone']) && (!isset($h['phone']) || !empty($h['phone'])))
                 <div class="flex gap-2">
                     <span class="font-bold min-w-[68px]">{{ t('هاتف:') }}</span>
-                    <span class="font-mono bidi-ltr">{{ $customer['phone'] }}</span>
+                    <span class="tabular-nums bidi-ltr">{{ $customer['phone'] }}</span>
                 </div>
             @endif
             @if(!empty($customer['tax_number']) && !empty($h['licensed_operator_customers']))
                 <div class="flex gap-2">
                     <span class="font-bold min-w-[68px]">{{ t('الرقم الضريبي للعميل (TIN)') }}</span>
-                    <span class="font-mono bidi-ltr">{{ $customer['tax_number'] }}</span>
+                    <span class="tabular-nums bidi-ltr">{{ $customer['tax_number'] }}</span>
                 </div>
             @endif
         </div>
@@ -212,13 +210,13 @@
             @if(!isset($h['date']) || !empty($h['date']))
                 <div class="flex justify-between gap-2">
                     <span class="font-bold">{{ t('التاريخ :') }}</span>
-                    <span class="font-mono bidi-ltr">{{ $docDate }}@if(!empty($h['time']) && !empty($docTime)) {{ $docTime }}@endif</span>
+                    <span class="tabular-nums bidi-ltr">{{ $docDate }}@if(!empty($h['time']) && !empty($docTime)) {{ $docTime }}@endif</span>
                 </div>
             @endif
             @if(!empty($docDueDate) && !empty($h['due_date']) && $docDueDate !== $docDate)
                 <div class="flex justify-between gap-2">
                     <span class="font-bold">{{ t('تاريخ الاستحقاق') }}:</span>
-                    <span class="font-mono bidi-ltr">{{ $docDueDate }}</span>
+                    <span class="tabular-nums bidi-ltr">{{ $docDueDate }}</span>
                 </div>
             @endif
         </div>
@@ -273,7 +271,7 @@
                             <td class="border border-[#111] px-2 py-1.5 text-center">{{ $idx + 1 }}</td>
                         @endif
                         @if($showItemNo)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono text-[10px] bidi-ltr">{{ $line['code'] ?: '—' }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums text-[10px]"><span dir="ltr">{{ $line['code'] ?: '—' }}</span></td>
                         @endif
                         @if($showImage)
                             <td class="border border-[#111] px-1 py-1 text-center">
@@ -294,19 +292,19 @@
                             <td class="border border-[#111] px-2 py-1.5 text-center text-[10.5px]">{{ $line['unit'] ?: '—' }}</td>
                         @endif
                         @if($showQty)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono">{{ number_format((float) $line['qty'], 3, '.', '') }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) $line['qty'], 3, '.', '') }}</span></td>
                         @endif
                         @if($showPrice)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono whitespace-nowrap bidi-ltr">{{ number_format((float) $line['price'], 3, '.', '') }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) $line['price'], 3, '.', '') }}</span></td>
                         @endif
                         @if($showDisc)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono whitespace-nowrap bidi-ltr">{{ number_format((float) ($line['discount'] ?? 0), 3, '.', '') }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) ($line['discount'] ?? 0), 3, '.', '') }}</span></td>
                         @endif
                         @if($showTaxCol)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono whitespace-nowrap bidi-ltr">{{ number_format((float) ($line['tax'] ?? 0), 3, '.', '') }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) ($line['tax'] ?? 0), 3, '.', '') }}</span></td>
                         @endif
                         @if($showTotal)
-                            <td class="border border-[#111] px-2 py-1.5 text-center font-mono font-semibold whitespace-nowrap bidi-ltr">{{ number_format((float) $line['total'], 3, '.', '') }}</td>
+                            <td class="border border-[#111] px-2 py-1.5 text-center tabular-nums font-semibold whitespace-nowrap"><span dir="ltr">{{ number_format((float) $line['total'], 3, '.', '') }}</span></td>
                         @endif
                     </tr>
                 @empty
@@ -324,7 +322,7 @@
     <div class="flex flex-col sm:flex-row print:flex-row justify-between items-stretch sm:items-start print:items-start gap-4 mt-0 print-avoid-break">
         <div class="w-full sm:w-1/2 print:w-1/2 pt-3 space-y-1.5 text-[11px]">
             @if(!empty($c['total_quantities']))
-                <div class="text-[#333]"><span class="font-bold">{{ t('مجموع الكميات:') }}</span> <span class="font-mono">{{ rtrim(rtrim(number_format($totalQtySum, 3, '.', ''), '0'), '.') ?: '0' }}</span></div>
+                <div class="text-[#333]"><span class="font-bold">{{ t('مجموع الكميات:') }}</span> <span class="tabular-nums">{{ rtrim(rtrim(number_format($totalQtySum, 3, '.', ''), '0'), '.') ?: '0' }}</span></div>
             @endif
             @if($showTafqeet)
                 <div class="font-bold text-[#111] pt-1">
@@ -334,28 +332,28 @@
             @endif
         </div>
         <div class="w-full sm:w-auto print:w-auto flex justify-end">
-            <table class="border-collapse text-[11px] min-w-[230px] w-full sm:w-auto print:w-auto">
+            <table class="border-collapse text-[11px] min-w-[250px] w-full sm:w-auto print:w-auto" style="border-collapse: collapse;">
                 <tr>
-                    <td class="px-3 py-1 font-semibold text-start">{{ t('المجموع') }}</td>
-                    <td class="border border-[#111] border-t-0 px-3 py-1 text-center font-mono font-semibold whitespace-nowrap bidi-ltr min-w-[92px]">{{ number_format($grossItemsSum > 0 ? $grossItemsSum : (float) $grandTotal, 3, '.', '') }}</td>
+                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('المجموع') }}</td>
+                    <td class="border border-[#111] border-t-0 px-3 py-1 text-center tabular-nums font-semibold whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format($grossItemsSum > 0 ? $grossItemsSum : (float) $grandTotal, 3, '.', '') }}</span></td>
                 </tr>
                 @if((float) ($discountTotal ?? 0) > 0.0005)
                     <tr>
-                        <td class="px-3 py-1 font-semibold text-start">{{ t('الخصم') }}</td>
-                        <td class="border border-[#111] px-3 py-1 text-center font-mono text-rose-700 whitespace-nowrap bidi-ltr">-{{ number_format((float) $discountTotal, 3, '.', '') }}</td>
+                        <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('الخصم') }}</td>
+                        <td class="border border-[#111] px-3 py-1 text-center tabular-nums text-rose-700 whitespace-nowrap" style="width: 105px;"><span dir="ltr">-{{ number_format((float) $discountTotal, 3, '.', '') }}</span></td>
                     </tr>
                 @endif
                 <tr>
-                    <td class="px-3 py-1 font-semibold text-start">{{ t('المجموع قبل الضريبة') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center font-mono whitespace-nowrap bidi-ltr">{{ number_format((float) $subtotal, 3, '.', '') }}</td>
+                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('المجموع قبل الضريبة') }}</td>
+                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $subtotal, 3, '.', '') }}</span></td>
                 </tr>
                 <tr>
-                    <td class="px-3 py-1 font-semibold text-start">{{ t('الضريبة') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center font-mono whitespace-nowrap bidi-ltr">{{ number_format((float) $taxTotal, 3, '.', '') }}</td>
+                    <td class="px-3 py-1 font-semibold text-start whitespace-nowrap">{{ t('الضريبة') }}</td>
+                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $taxTotal, 3, '.', '') }}</span></td>
                 </tr>
                 <tr>
-                    <td class="px-3 py-1 font-extrabold text-start">{{ t('المجموع الكلي') }}</td>
-                    <td class="border border-[#111] px-3 py-1 text-center font-mono font-extrabold whitespace-nowrap bidi-ltr">{{ number_format((float) $grandTotal, 3, '.', '') }}</td>
+                    <td class="px-3 py-1 font-extrabold text-start whitespace-nowrap">{{ t('المجموع الكلي') }}</td>
+                    <td class="border border-[#111] px-3 py-1 text-center tabular-nums font-extrabold whitespace-nowrap" style="width: 105px;"><span dir="ltr">{{ number_format((float) $grandTotal, 3, '.', '') }}</span></td>
                 </tr>
             </table>
         </div>
@@ -368,7 +366,7 @@
         <div class="mt-4 flex justify-start print-avoid-break">
             <div class="rounded-md px-5 py-2 flex items-center gap-6 text-[11.5px] font-bold w-full sm:w-auto sm:min-w-[300px] print:w-auto print:min-w-[300px] justify-between" style="border: 1px solid {{ $borderColor }};">
                 <span>{{ t('الرصيد الحالي :') }}</span>
-                <span class="font-mono bidi-ltr">{{ number_format((float) $balanceDue, 3, '.', '') }} {{ $currencyLabel }}</span>
+                <span class="tabular-nums whitespace-nowrap"><span dir="ltr">{{ number_format((float) $balanceDue, 3, '.', '') }}</span> {{ $currencyLabel }}</span>
             </div>
         </div>
     @endif
@@ -433,7 +431,7 @@
                 {{ $footerCustomText !== '' ? $footerCustomText : ($companyName . ' # ' . $docNumber) }}
             </div>
             @if($showPageStamp)
-                <div class="font-mono bidi-ltr">1/1 #{{ $docNumber }}</div>
+                <div class="tabular-nums bidi-ltr">1/1 #{{ $docNumber }}</div>
             @endif
         </div>
     @endif

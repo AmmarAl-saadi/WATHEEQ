@@ -533,11 +533,11 @@
 <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow border-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
-            <div class="modal-header watheeq-card-head py-2">
-                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-printer me-2"></i>{{ t('معاينة شكل الفاتورة المطبوعة (A4 / Thermal)') }}</h6>
+            <div class="modal-header py-2 d-flex justify-content-between align-items-center" style="background: #1F2E4A; color: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0 text-white"><i class="bi bi-printer me-2"></i>{{ t('معاينة شكل الفاتورة المطبوعة (A4 / Thermal)') }}</h6>
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-light btn-sm fw-bold py-0 px-2" onclick="printLivePreviewFrame()"><i class="bi bi-printer me-1"></i>{{ t('طباعة المعاينة') }}</button>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('إغلاق') }}"></button>
+                    <button type="button" class="btn-close btn-close-white m-0" data-bs-dismiss="modal" aria-label="{{ t('إغلاق') }}"></button>
                 </div>
             </div>
             <div class="modal-body p-0 bg-secondary bg-opacity-25 position-relative" id="previewArea" style="height: 80vh; min-height: 520px;">
