@@ -245,6 +245,7 @@ Route::get('/api/products/lookup', [ErpController::class, 'lookupProductByBarcod
 // Video 7: Print Options Customizer (14_6i.php), System Preferences (14_3i.php), and Installments (6_5_1i.php)
 Route::get('/settings/print-options', [ErpController::class, 'printOptions'])->middleware($can('settings.view'))->name('erp.settings.print_options');
 Route::post('/settings/print-options', [ErpController::class, 'savePrintOptions'])->middleware([$can('settings.manage'), 'throttle:30,1'])->name('erp.settings.print_options.save');
+Route::post('/settings/print-options/preview', [ErpController::class, 'previewPrintOptions'])->middleware([$can('settings.view'), 'throttle:60,1'])->name('erp.settings.print_options.preview');
 Route::get('/settings/preferences', [ErpController::class, 'preferences'])->middleware($can('settings.view'))->name('erp.settings.preferences');
 Route::post('/settings/preferences', [ErpController::class, 'savePreferences'])->middleware($can('settings.manage'))->name('erp.settings.preferences.save');
 Route::get('/vouchers/installments', [ErpController::class, 'installmentVouchers'])->middleware($can('invoicing.view'))->name('erp.vouchers.installments');

@@ -15,6 +15,17 @@
     $dir = $isEn ? 'ltr' : 'rtl';
     $borderColor = \App\Services\Platform\PrintTemplateService::sanitizeHexColor($tpl->header_color ?? '#1f2937', '#1f2937');
 
+    // Header mode: 'logo_text' (editable logo + text) | 'banner_image' (full-width letterhead banner image)
+    $headerMode = (string) ($h['header_mode'] ?? 'logo_text');
+    $rawBanner = trim((string) ($h['letterhead_image_url'] ?? ''));
+    $bannerSrc = null;
+    if ($rawBanner !== '') {
+        $bannerSrc = preg_match('/^(https?:\/\/|\/|data:image\/)/i', $rawBanner)
+            ? $rawBanner
+            : '/storage/' . ltrim($rawBanner, '/');
+    }
+    $bannerMaxHeight = max(60, min(280, (int) ($h['letterhead_max_height'] ?? 140)));
+
     // Logo
     $rawLogo = !empty($h['custom_logo_url'])
         ? $h['custom_logo_url']
@@ -98,8 +109,13 @@
     @endif
 
     {{-- =================================================================
-         ROW 1: CLEAN HEADER — Company Info (Start) | Logo (End)
+         ROW 1: HEADER — Full-Width Banner Image OR Editable Company Info + Logo
          ================================================================= --}}
+    @if($headerMode === 'banner_image' && $bannerSrc)
+        <div class="mb-3 print-avoid-break text-center">
+            <img src="{{ $bannerSrc }}" alt="{{ $companyName }}" class="mx-auto w-full object-contain" style="max-height: {{ $bannerMaxHeight }}px;">
+        </div>
+    @else
     <div class="flex flex-col-reverse sm:flex-row print:flex-row justify-between items-center sm:items-start print:items-start gap-4 pb-4 mb-3 print-avoid-break">
         <div class="w-full sm:w-3/5 print:w-3/5 text-center sm:text-start print:text-start space-y-0.5">
             <div class="text-base sm:text-lg font-black text-[#111]">{{ $companyName }}</div>
@@ -132,6 +148,7 @@
             @endif
         </div>
     </div>
+    @endif
 
     {{-- =================================================================
          ROW 2: ROUNDED META STRIP (Tax No | Invoice No | Type / Payment)

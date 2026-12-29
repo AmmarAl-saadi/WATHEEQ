@@ -148,6 +148,50 @@
                         <input type="number" name="header_fields[logo_height]" min="28" max="140" class="form-control form-control-sm" value="{{ $h['logo_height'] ?? 55 }}">
                     </div>
 
+                    <!-- Header Mode: Banner Image OR Editable Logo + Text -->
+                    <div class="col-12">
+                        <div class="p-3 rounded border bg-light">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <label class="form-label small fw-bold mb-0"><i class="bi bi-image me-1"></i>{{ t('طريقة عرض الترويسة (صورة كاملة أو شعار + نصوص)') }}</label>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="header_fields[header_mode]" id="h_mode_logo_text" value="logo_text" {{ ($h['header_mode'] ?? 'logo_text') !== 'banner_image' ? 'checked' : '' }} onchange="toggleHeaderModeUI()">
+                                        <label class="form-check-label small fw-bold" for="h_mode_logo_text">{{ t('شعار + نصوص قابلة للتعديل') }}</label>
+                                    </div>
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="header_fields[header_mode]" id="h_mode_banner" value="banner_image" {{ ($h['header_mode'] ?? 'logo_text') === 'banner_image' ? 'checked' : '' }} onchange="toggleHeaderModeUI()">
+                                        <label class="form-check-label small fw-bold text-primary" for="h_mode_banner">{{ t('صورة ترويسة كاملة (تستبدل الشعار والنص)') }}</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="letterheadBannerControls" class="row g-2 align-items-end {{ ($h['header_mode'] ?? 'logo_text') === 'banner_image' ? '' : 'd-none' }}">
+                                <div class="col-md-7">
+                                    <label class="form-label small fw-bold mb-1">{{ t('رفع صورة الترويسة الكاملة (PNG / JPG / WEBP — بحد أقصى 4MB)') }}</label>
+                                    <input type="file" name="letterhead_file" id="letterheadFileInput" accept=".png,.jpg,.jpeg,.webp,image/*" class="form-control form-control-sm" onchange="previewSelectedBanner(this)">
+                                    <input type="hidden" name="header_fields[letterhead_image_url]" value="{{ $h['letterhead_image_url'] ?? '' }}">
+                                    <div class="form-text small">{{ t('ارفع صورة واحدة جاهزة تحتوي على الشعار واسم الشركة والعنوان والهاتف لتظهر بكامل عرض الورقة.') }}</div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold mb-1">{{ t('أقصى ارتفاع للترويسة (px)') }}</label>
+                                    <input type="number" name="header_fields[letterhead_max_height]" min="60" max="280" class="form-control form-control-sm" value="{{ $h['letterhead_max_height'] ?? 140 }}">
+                                </div>
+                                <div class="col-md-2">
+                                    @if(!empty($h['letterhead_image_url']))
+                                        <div class="form-check mb-1">
+                                            <input class="form-check-input" type="checkbox" name="remove_letterhead" id="removeLetterhead" value="1">
+                                            <label class="form-check-label small text-danger fw-bold" for="removeLetterhead">{{ t('حذف الترويسة') }}</label>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="col-12 mt-2" id="letterheadLivePreviewWrap" style="{{ !empty($h['letterhead_image_url']) ? '' : 'display:none;' }}">
+                                    <div class="p-2 bg-white border rounded text-center">
+                                        <img id="letterheadLivePreviewImg" src="{{ $h['letterhead_image_url'] ?? '' }}" alt="Letterhead Banner" style="max-height: 120px; max-width: 100%; object-fit: contain;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Logo Upload -->
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">{{ t('رفع شعار الشركة (PNG / JPG / WEBP — بحد أقصى 2MB)') }}</label>
@@ -487,35 +531,24 @@
 
 <!-- Live Print Preview Modal -->
 <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content shadow border-0" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
             <div class="modal-header watheeq-card-head py-2">
-                <h6 class="modal-title fw-bold"><i class="bi bi-printer me-2"></i>{{ t('معاينة شكل الفاتورة المطبوعة (A4 / Thermal)') }}</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('إغلاق') }}"></button>
-            </div>
-            <div class="modal-body p-4 bg-white" id="previewArea">
-                <div class="border p-4 rounded" style="min-height: 360px; border-color: #cbd5e1 !important;">
-                    <div id="modalHeaderPreview" class="text-center pb-3 mb-3 border-bottom"></div>
-                    <div class="table-responsive mb-3">
-                        <table class="table table-bordered table-sm text-center small mb-0" id="modalTablePreview">
-                            <thead id="modalTableHead"></thead>
-                            <tbody id="modalTableBody"></tbody>
-                        </table>
-                    </div>
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top" id="modalFooterPreview">
-                        <div>
-                            <div class="fw-bold">{{ t('المجموع الكلي:') }} <span class="bidi-ltr font-mono">23.200 {{ $currency }}</span></div>
-                            <div class="text-secondary small" id="modalSpellPreview">{{ \App\Services\Platform\PrintTemplateService::amountInWords(23.200, $currency, app()->getLocale()) }}</div>
-                        </div>
-                        <div id="modalQrBox" class="text-center p-2 border rounded bg-light" style="width: 86px; height: 86px;">
-                            <i class="bi bi-qr-code fs-1 text-dark"></i>
-                            <div style="font-size: 8px;">QR-TLV JoFotara</div>
-                        </div>
-                    </div>
-                    <div class="mt-3 small text-secondary border-top pt-2" id="modalNotesPreview"></div>
+                <h6 class="modal-title fw-bold mb-0"><i class="bi bi-printer me-2"></i>{{ t('معاينة شكل الفاتورة المطبوعة (A4 / Thermal)') }}</h6>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-light btn-sm fw-bold py-0 px-2" onclick="printLivePreviewFrame()"><i class="bi bi-printer me-1"></i>{{ t('طباعة المعاينة') }}</button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('إغلاق') }}"></button>
                 </div>
             </div>
-            <div class="modal-footer py-1">
+            <div class="modal-body p-0 bg-secondary bg-opacity-25 position-relative" id="previewArea" style="height: 80vh; min-height: 520px;">
+                <div id="livePreviewLoader" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-white bg-opacity-90" style="z-index: 5;">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="small fw-bold text-secondary">{{ t('جاري تحميل المعاينة المطابقة للطباعة الفعلية...') }}</div>
+                </div>
+                <iframe id="livePrintPreviewFrame" title="{{ t('معاينة شكل الطباعة') }}" style="width: 100%; height: 100%; border: 0; background: #e5e7eb;"></iframe>
+            </div>
+            <div class="modal-footer py-1 justify-content-between">
+                <span class="small text-secondary">{{ t('المعاينة تعكس إعداداتك الحالية مباشرة (الشعار، الترويسة، الألوان، الخيارات، التوقيع والشروط) حتى قبل الحفظ.') }}</span>
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ t('إغلاق') }}</button>
             </div>
         </div>
@@ -523,6 +556,34 @@
 </div>
 
 <script>
+function toggleHeaderModeUI() {
+    const isBanner = document.getElementById('h_mode_banner')?.checked;
+    const panel = document.getElementById('letterheadBannerControls');
+    if (panel) panel.classList.toggle('d-none', !isBanner);
+}
+
+function previewSelectedBanner(input) {
+    const wrap = document.getElementById('letterheadLivePreviewWrap');
+    const img = document.getElementById('letterheadLivePreviewImg');
+    if (!input || !input.files || !input.files[0] || !img || !wrap) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+        if (typeof ev.target?.result === 'string') {
+            img.src = ev.target.result;
+            wrap.style.display = 'block';
+        }
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+function printLivePreviewFrame() {
+    const frame = document.getElementById('livePrintPreviewFrame');
+    if (frame && frame.contentWindow) {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+    }
+}
+
 document.getElementById('headerColor')?.addEventListener('input', function() {
     const hexEl = document.getElementById('headerColorHex');
     if (hexEl && /^#[0-9A-Fa-f]{6}$/.test(this.value)) {
@@ -547,85 +608,40 @@ function insertHeaderTag(tag) {
     el.value = (el.value ? el.value + ' ' : '') + tag;
 }
 
-function previewPrint() {
-    // QA-007: Strict client-side hex validation + zero innerHTML (100% safe DOM APIs)
-    const rawAccent = (document.getElementById('headerColor')?.value || '').trim();
-    const accent = /^#[0-9A-Fa-f]{6}$/.test(rawAccent) ? rawAccent : '#1F2E4A';
+async function previewPrint() {
+    const form = document.getElementById('printOptionsForm');
+    const modalEl = document.getElementById('previewModal');
+    const frame = document.getElementById('livePrintPreviewFrame');
+    const loader = document.getElementById('livePreviewLoader');
+    if (!form || !modalEl || !frame) return;
 
-    const headerText = (document.getElementById('headerHtml')?.value || @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
-        .replace(/\[COMPANY_NAME\]/g, @json($tenant->name ?? t('وثيق لإدارة الأعمال')))
-        .replace(/\[TAX_NO\]/g, @json($tenant->tax_number ?? '—'))
-        .replace(/\[COMMERCIAL_REG\]/g, @json($tenant->commercial_record ?? ''))
-        .replace(/\[BRANCH_PHONE\]/g, @json($tenant->phone ?? ''))
-        .replace(/\[COMPANY_ADDRESS\]/g, @json($tenant->address ?? ''));
-    const notesText = document.getElementById('notesHtml')?.value || @json(t('البضاعة المباعة لا ترد ولا تستبدل بعد مرور 3 أيام من تاريخ الفاتورة.'));
-
-    const hdr = document.getElementById('modalHeaderPreview');
-    if (hdr) {
-        hdr.style.borderBottom = '2px solid ' + accent;
-        hdr.textContent = '';
-        const hdrHeading = document.createElement('h5');
-        hdrHeading.className = 'fw-bold mb-1';
-        hdrHeading.style.color = accent;
-        hdrHeading.textContent = headerText;
-        hdr.appendChild(hdrHeading);
-    }
-
-    const notesEl = document.getElementById('modalNotesPreview');
-    if (notesEl) {
-        notesEl.textContent = notesText;
-        notesEl.style.display = document.getElementById('f_notes')?.checked ? 'block' : 'none';
-    }
-
-    const cols = [];
-    if (document.getElementById('c_row')?.checked) cols.push(['#', '1']);
-    if (document.getElementById('c_ino')?.checked) cols.push([@json(t('الرقم')), 'ITM-001']);
-    if (document.getElementById('c_name')?.checked) cols.push([@json(t('اسم الصنف')), @json(t('منتج تجريبي 1'))]);
-    if (document.getElementById('c_unit')?.checked) cols.push([@json(t('الوحدة')), @json(t('قطعة'))]);
-    if (document.getElementById('c_qty')?.checked) cols.push([@json(t('الكمية')), '2']);
-    if (document.getElementById('c_prc')?.checked) cols.push([@json(t('السعر')), '10.000']);
-    if (document.getElementById('c_dscval')?.checked) cols.push([@json(t('الخصم')), '0.000']);
-    if (document.getElementById('c_totbt')?.checked) cols.push([@json(t('المجموع الصافي')), '20.000']);
-    if (document.getElementById('c_tx')?.checked) cols.push([@json(t('الضريبة')), '3.200']);
-    if (document.getElementById('c_tot')?.checked) cols.push([@json(t('المجموع')), '23.200']);
-    if (!cols.length) {
-        cols.push([@json(t('اسم الصنف')), @json(t('منتج تجريبي 1'))], [@json(t('المجموع')), '23.200']);
-    }
-
-    const thead = document.getElementById('modalTableHead');
-    if (thead) {
-        thead.textContent = '';
-        const trHead = document.createElement('tr');
-        cols.forEach(function(col) {
-            const th = document.createElement('th');
-            th.style.backgroundColor = accent;
-            th.style.color = '#ffffff';
-            th.textContent = col[0];
-            trHead.appendChild(th);
-        });
-        thead.appendChild(trHead);
-    }
-
-    const tbody = document.getElementById('modalTableBody');
-    if (tbody) {
-        tbody.textContent = '';
-        const trBody = document.createElement('tr');
-        cols.forEach(function(col) {
-            const td = document.createElement('td');
-            td.textContent = col[1];
-            trBody.appendChild(td);
-        });
-        tbody.appendChild(trBody);
-    }
-
-    const qrBox = document.getElementById('modalQrBox');
-    if (qrBox) qrBox.style.display = document.getElementById('f_qrtlv')?.checked ? 'block' : 'none';
-
-    const spellEl = document.getElementById('modalSpellPreview');
-    if (spellEl) spellEl.style.display = document.getElementById('f_spell')?.checked ? 'block' : 'none';
-
-    const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+    if (loader) loader.classList.remove('d-none');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     modal.show();
+
+    try {
+        const fd = new FormData(form);
+        const res = await fetch("{{ route('erp.settings.print_options.preview') }}", {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'text/html'
+            },
+            body: fd,
+            credentials: 'same-origin'
+        });
+        const html = await res.text();
+        if (!res.ok) {
+            throw new Error('Preview request failed with status ' + res.status);
+        }
+        frame.srcdoc = html;
+    } catch (err) {
+        frame.srcdoc = '<div style="font-family:sans-serif;padding:24px;text-align:center;color:#b91c1c;">' +
+            @json(t('تعذّر تحميل المعاينة، يرجى التحقق من المدخلات والمحاولة مرة أخرى.')) +
+            '</div>';
+    } finally {
+        if (loader) loader.classList.add('d-none');
+    }
 }
 
 // Live two-way synced "Most Frequently Used / Active Options" panel (zero innerHTML, pure DOM APIs)

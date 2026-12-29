@@ -61,6 +61,9 @@ class PrintTemplateService
             'header_html' => '[COMPANY_NAME]',
             'header_fields' => [
                 'layout_style' => 'watheeq_classic',
+                'header_mode' => 'logo_text',
+                'letterhead_image_url' => '',
+                'letterhead_max_height' => 140,
                 'company_logo' => 1,
                 'custom_logo_url' => '',
                 'logo_placement' => 'end',

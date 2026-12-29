@@ -40,6 +40,17 @@
     $barColor = \App\Services\Platform\PrintTemplateService::sanitizeHexColor($tpl->header_color ?? '#555555', '#555555');
     $sigBorderColor = \App\Services\Platform\PrintTemplateService::sanitizeHexColor($f['signature_border_color'] ?? '#486FF0', '#486FF0');
 
+    // Header mode: 'logo_text' | 'banner_image' (full-width letterhead image)
+    $headerMode = (string) ($h['header_mode'] ?? 'logo_text');
+    $rawBanner = trim((string) ($h['letterhead_image_url'] ?? ''));
+    $bannerSrc = null;
+    if ($rawBanner !== '') {
+        $bannerSrc = preg_match('/^(https?:\/\/|\/|data:image\/)/i', $rawBanner)
+            ? $rawBanner
+            : '/storage/' . ltrim($rawBanner, '/');
+    }
+    $bannerMaxHeight = max(60, min(280, (int) ($h['letterhead_max_height'] ?? 140)));
+
     // Logo resolution: custom uploaded logo > tenant logo > clean company text wordmark
     $rawLogo = !empty($h['custom_logo_url'])
         ? $h['custom_logo_url']
@@ -155,7 +166,26 @@
          Supports logo placement: start | center | end
          ================================================================= --}}
     <div class="mb-4 print-avoid-break">
-        @if($logoPlacement === 'center')
+        @if($headerMode === 'banner_image' && $bannerSrc)
+            <div class="text-center mb-3">
+                <img src="{{ $bannerSrc }}" alt="{{ $companyName }}" class="mx-auto w-full object-contain" style="max-height: {{ $bannerMaxHeight }}px;">
+            </div>
+            <div class="flex flex-wrap justify-between items-center gap-3 border-t border-b py-2" style="border-color: #e5e7eb;">
+                <div class="text-lg font-extrabold" style="color: {{ $barColor }};">{{ $docTitleFinal }}</div>
+                <table class="text-[11px] border-collapse">
+                    <tr>
+                        <td class="text-slate-600 pe-4">{{ $docKind === 'quotation' ? t('رقم العرض:') : t('رقم الفاتورة:') }}</td>
+                        <td class="font-bold font-mono bidi-ltr">#{{ $docNumber }}</td>
+                    </tr>
+                    @if(!isset($h['date']) || !empty($h['date']))
+                    <tr>
+                        <td class="text-slate-600 pe-4">{{ t('التاريخ:') }}</td>
+                        <td class="font-mono bidi-ltr">{{ $docDate }}@if(!empty($h['time']) && !empty($docTime)) {{ $docTime }}@endif</td>
+                    </tr>
+                    @endif
+                </table>
+            </div>
+        @elseif($logoPlacement === 'center')
             <div class="text-center mb-3">
                 @if($logoSrc)
                     <img src="{{ $logoSrc }}" alt="{{ $companyName }}" class="mx-auto object-contain" style="height: {{ $logoHeight }}px; width: auto;">

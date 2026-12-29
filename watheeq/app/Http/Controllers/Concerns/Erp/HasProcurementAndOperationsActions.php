@@ -965,6 +965,7 @@ trait HasProcurementAndOperationsActions
             'sms_template' => 'nullable|string|max:1000',
             'email_template' => 'nullable|string|max:4000',
             'logo_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'letterhead_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:4096',
             'signature_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
         ]);
 
@@ -1054,7 +1055,22 @@ trait HasProcurementAndOperationsActions
             $footerFields['signature_image_url'] = $existingFooter['signature_image_url'];
         }
 
-        // Clamp logo height safely between 28 and 140 px
+        if ($request->boolean('remove_letterhead')) {
+            $headerFields['letterhead_image_url'] = '';
+        } elseif ($request->hasFile('letterhead_file') && $request->file('letterhead_file')->isValid()) {
+            $headerFields['letterhead_image_url'] = $storeSafeImage($request->file('letterhead_file'), $uploadDir);
+        } elseif (empty($headerFields['letterhead_image_url']) && !empty($existingHeader['letterhead_image_url'])) {
+            $headerFields['letterhead_image_url'] = $existingHeader['letterhead_image_url'];
+        }
+
+        // Normalize header mode & clamp dimensions safely
+        $headerModeVal = (string) ($headerFields['header_mode'] ?? 'logo_text');
+        $headerFields['header_mode'] = in_array($headerModeVal, ['logo_text', 'banner_image'], true)
+            ? $headerModeVal
+            : 'logo_text';
+        if (isset($headerFields['letterhead_max_height'])) {
+            $headerFields['letterhead_max_height'] = max(60, min(280, (int) $headerFields['letterhead_max_height']));
+        }
         if (isset($headerFields['logo_height'])) {
             $headerFields['logo_height'] = max(28, min(140, (int) $headerFields['logo_height']));
         }
@@ -1107,6 +1123,202 @@ trait HasProcurementAndOperationsActions
         }
 
         return redirect()->route('erp.settings.print_options', ['type' => $docType])->with('success', t('تم حفظ وتحديث خيارات وتخصيص الطباعة بنجاح!'));
+    }
+
+
+    public function previewPrintOptions(Request $request)
+    {
+        $tenant = $this->getTenant();
+        $tenantId = (int) ($tenant->id ?? 1);
+        $docType = trim((string) $request->input('document_type', 'sales_invoice')) ?: 'sales_invoice';
+
+        $request->validate([
+            'header_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'logo_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'letterhead_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:4096',
+            'signature_file' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+        ]);
+
+        $saved = \App\Services\Platform\PrintTemplateService::forDocument($docType, $tenantId);
+        $headerFields = array_merge((array) ($saved->header_fields ?? []), (array) $request->input('header_fields', []));
+        $contentFields = array_merge((array) ($saved->content_fields ?? []), (array) $request->input('content_fields', []));
+        $footerFields = array_merge((array) ($saved->footer_fields ?? []), (array) $request->input('footer_fields', []));
+
+        // Allow live previewing unsaved checkbox states (unchecked boxes don't send values unless hidden=0 is present)
+        foreach ((array) $request->input('header_fields', []) as $k => $v) {
+            $headerFields[$k] = $v;
+        }
+        foreach ((array) $request->input('content_fields', []) as $k => $v) {
+            $contentFields[$k] = $v;
+        }
+        foreach ((array) $request->input('footer_fields', []) as $k => $v) {
+            $footerFields[$k] = $v;
+        }
+
+        // Convert newly selected (unsaved) image files safely to data URIs for instant preview
+        $toDataUri = static function (?\Illuminate\Http\UploadedFile $file): ?string {
+            if (!$file || !$file->isValid()) {
+                return null;
+            }
+            $mime = strtolower((string) $file->getMimeType());
+            if (!in_array($mime, ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'], true)) {
+                return null;
+            }
+            $raw = @file_get_contents($file->getRealPath());
+            return $raw !== false ? ('data:' . $mime . ';base64,' . base64_encode($raw)) : null;
+        };
+
+        if ($request->boolean('remove_logo')) {
+            $headerFields['custom_logo_url'] = '';
+        } elseif ($uri = $toDataUri($request->file('logo_file'))) {
+            $headerFields['custom_logo_url'] = $uri;
+        }
+
+        if ($request->boolean('remove_letterhead')) {
+            $headerFields['letterhead_image_url'] = '';
+        } elseif ($uri = $toDataUri($request->file('letterhead_file'))) {
+            $headerFields['letterhead_image_url'] = $uri;
+        }
+
+        if ($request->boolean('remove_signature')) {
+            $footerFields['signature_image_url'] = '';
+        } elseif ($uri = $toDataUri($request->file('signature_file'))) {
+            $footerFields['signature_image_url'] = $uri;
+        }
+
+        $headerModeVal = (string) ($headerFields['header_mode'] ?? 'logo_text');
+        $headerFields['header_mode'] = in_array($headerModeVal, ['logo_text', 'banner_image'], true)
+            ? $headerModeVal
+            : 'logo_text';
+        $headerFields['letterhead_max_height'] = max(60, min(280, (int) ($headerFields['letterhead_max_height'] ?? 140)));
+        $headerFields['logo_height'] = max(28, min(140, (int) ($headerFields['logo_height'] ?? 62)));
+
+        $headerColor = \App\Services\Platform\PrintTemplateService::sanitizeHexColor(
+            (string) $request->input('header_color', $saved->header_color ?? '#555555'),
+            '#555555'
+        );
+
+        $tpl = (object) [
+            'tenant_id' => $tenantId,
+            'document_type' => $docType,
+            'header_color' => $headerColor,
+            'header_html' => (string) $request->input('header_html', $saved->header_html ?? '[COMPANY_NAME]'),
+            'header_fields' => $headerFields,
+            'content_fields' => $contentFields,
+            'footer_fields' => $footerFields,
+            'notes_html' => (string) $request->input('notes_html', $saved->notes_html ?? ''),
+        ];
+
+        $currency = $tenant->currency ?? 'JOD';
+        $taxRate = (float) ($tenant->tax_rate ?? 16);
+        $gross1 = 100.000;
+        $gross2 = 20.000;
+        $divisor = 1.0 + ($taxRate / 100.0);
+        $net1 = round($gross1 / $divisor, 3);
+        $net2 = round($gross2 / $divisor, 3);
+        $tax1 = round($gross1 - $net1, 3);
+        $tax2 = round($gross2 - $net2, 3);
+        $subtotal = round($net1 + $net2, 3);
+        $taxTotal = round($tax1 + $tax2, 3);
+        $grandTotal = round($gross1 + $gross2, 3);
+
+        $sampleLines = [
+            [
+                'code' => 'ITM-001',
+                'name' => 'CS-CB8C\\SP 4MP',
+                'description' => 'AMPLIFIRE V60',
+                'unit' => t('قطعة'),
+                'image' => null,
+                'qty' => 1.0,
+                'price' => 100.0,
+                'discount' => 0.0,
+                'discount_pct' => 0.0,
+                'net' => $net1,
+                'tax' => $tax1,
+                'tax_rate' => $taxRate,
+                'total' => $gross1,
+            ],
+            [
+                'code' => 'SRV-002',
+                'name' => 'HSC308U16Z1 8G HIKER PC DDR3 1600 HIKSEMI',
+                'description' => 'Installation',
+                'unit' => t('خدمة'),
+                'image' => null,
+                'qty' => 1.0,
+                'price' => 20.0,
+                'discount' => 0.0,
+                'discount_pct' => 0.0,
+                'net' => $net2,
+                'tax' => $tax2,
+                'tax_rate' => $taxRate,
+                'total' => $gross2,
+            ],
+        ];
+
+        $qrImageSrc = null;
+        try {
+            $packTlv = static fn(int $tag, string $val): string => chr($tag) . chr(strlen($val)) . $val;
+            $tlv = $packTlv(1, (string) ($tenant->name ?? 'Watheeq ERP'))
+                . $packTlv(2, (string) ($tenant->tax_number ?? '40220524'))
+                . $packTlv(3, date('Y-m-d\TH:i:s\Z'))
+                . $packTlv(4, number_format($grandTotal, 3, '.', ''))
+                . $packTlv(5, number_format($taxTotal, 3, '.', ''));
+            $qrImageSrc = 'data:image/svg+xml;base64,' . base64_encode(\App\Services\Security\TotpService::renderQrSvg(base64_encode($tlv), 180));
+        } catch (\Throwable) {
+            $qrImageSrc = null;
+        }
+
+        $layoutStyle = (string) ($headerFields['layout_style'] ?? 'watheeq_classic');
+        $partial = $layoutStyle === 'dctech_corporate' ? 'erp.partials.corporate_document' : 'erp.partials.watheeq_invoice';
+        $layoutLabel = match ($layoutStyle) {
+            'dctech_corporate' => t('القالب المؤسسي (فاتورة / عرض سعر)'),
+            'classic' => t('القالب الكلاسيكي القديم'),
+            default => t('القالب الرسمي المعتمد (فاتورة — وثيق)'),
+        };
+
+        $docTitle = $docType === 'sales_quotation'
+            ? t('عرض سعر')
+            : ($docType === 'purchase_invoice' ? t('فاتورة مشتريات') : t('فاتورة مبيعات'));
+
+        $viewData = [
+            'docKind' => $docType === 'sales_quotation' ? 'quotation' : ($docType === 'purchase_invoice' ? 'purchase' : 'invoice'),
+            'docNumber' => $docType === 'sales_quotation' ? 'QT-2026-0001' : 'S 000449',
+            'docDate' => date('Y-m-d'),
+            'docDueDate' => date('Y-m-d', strtotime('+7 days')),
+            'docTime' => date('H:i'),
+            'docTitle' => $docTitle,
+            'isVoided' => false,
+            'voidReason' => '',
+            'customer' => [
+                'name' => t('شركة العميل النموذجية للتجارة'),
+                'company' => t('شركة العميل النموذجية للتجارة'),
+                'address' => t('عمان — الدوار السابع'),
+                'email' => 'client@example.com',
+                'phone' => '0790000000',
+                'tax_number' => '12345678',
+                'code' => '47',
+            ],
+            'lines' => $sampleLines,
+            'subtotal' => $subtotal,
+            'discountTotal' => 0.0,
+            'taxTotal' => $taxTotal,
+            'taxRateLabel' => rtrim(rtrim(number_format($taxRate, 2, '.', ''), '0'), '.'),
+            'grandTotal' => $grandTotal,
+            'paidAmount' => 0.0,
+            'balanceDue' => $grandTotal,
+            'statusLabel' => t('ذمم'),
+            'paymentLabel' => t('ذمم'),
+            'qrImageSrc' => $qrImageSrc,
+            'jofotaraUuid' => null,
+            'tenant' => $tenant,
+            'tpl' => $tpl,
+            'renderedHeader' => '',
+            'renderedNotes' => (string) ($tpl->notes_html ?? ''),
+            'currency' => $currency,
+            'issuerName' => session('active_user_name') ?: null,
+        ];
+
+        return response()->view('erp.settings.print_preview_frame', compact('partial', 'layoutLabel', 'viewData'));
     }
 
 
