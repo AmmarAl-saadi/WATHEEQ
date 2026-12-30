@@ -1249,7 +1249,7 @@
                 '.watheeq-print-only, .hidden.print\\:block { display: block !important; }' +
                 '.no-print, button, .btn { display: none !important; }' +
                 '.print-avoid-break, .print-totals, .print-qr-block, .print-signatures, tfoot { break-inside: avoid !important; page-break-inside: avoid !important; }' +
-                'tfoot, tfoot tr, tfoot td, tfoot th { background-color: #f1f5f9 !important; color: #0f172a !important; font-weight: 800 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                'tfoot, tfoot tr, tfoot td, tfoot th { background-color: #ffffff !important; color: #0f172a !important; font-weight: 800 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
                 'tfoot td *, tfoot th * { color: #0f172a !important; }' +
                 '.print-flatten-inputs input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), .print-flatten-inputs select, .print-flatten-inputs textarea { border: none !important; background: transparent !important; box-shadow: none !important; appearance: none !important; -webkit-appearance: none !important; padding: 0 !important; color: #000000 !important; font-weight: 600 !important; }' +
                 '* { box-shadow: none !important; text-shadow: none !important; }' +
@@ -1265,7 +1265,7 @@
             var iframe = document.createElement('iframe');
             iframe.id = 'watheeqPrintIframe';
             iframe.setAttribute('aria-hidden', 'true');
-            iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;visibility:hidden;';
+            iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0;pointer-events:none;';
             document.body.appendChild(iframe);
 
             var docLang = document.documentElement.getAttribute('lang') || 'ar';
@@ -1291,10 +1291,9 @@
                         cleanup();
                         return;
                     }
-                    win.addEventListener('afterprint', cleanup, { once: true });
+                    win.addEventListener('afterprint', function() { setTimeout(cleanup, 500); }, { once: true });
                     win.focus();
                     win.print();
-                    setTimeout(cleanup, 60000);
                 } catch (err) {
                     cleanup();
                     window.print();
