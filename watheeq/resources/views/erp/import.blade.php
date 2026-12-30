@@ -4,7 +4,7 @@
 
 @section('content')
 @php $isEn = app()->getLocale() === 'en'; @endphp
-<div class="max-w-4xl mx-auto space-y-5 font-sans text-xs" dir="{{ $isEn ? 'ltr' : 'rtl' }}">
+<div class="max-w-5xl mx-auto space-y-6 text-xs" dir="{{ $isEn ? 'ltr' : 'rtl' }}" style="font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;">
     <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="px-6 py-4 bg-[#1F2E4A] text-white flex flex-wrap justify-between items-center gap-3">
             <div>
@@ -61,27 +61,26 @@
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <span class="font-black text-[#1F2E4A] text-xs">{{ t('نماذج جاهزة للتحميل (Templates):') }}</span>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="downloadImportTemplate('csv')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition">
-                                <i class="bi bi-filetype-csv"></i> {{ t('تحميل نموذج CSV') }}
+                            <button type="button" onclick="downloadImportTemplate('csv')" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] font-bold transition">
+                                {{ t('تحميل نموذج CSV') }}
                             </button>
-                            <button type="button" onclick="downloadImportTemplate('json')" class="px-3 py-1.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition">
-                                <i class="bi bi-filetype-json"></i> {{ t('تحميل نموذج JSON') }}
+                            <button type="button" onclick="downloadImportTemplate('json')" class="px-3.5 py-2 bg-[#1F2E4A] hover:bg-slate-800 text-white rounded-lg text-[11px] font-bold transition">
+                                {{ t('تحميل نموذج JSON') }}
                             </button>
                         </div>
                     </div>
-                    <div class="text-[11px] text-gray-600">
-                        <span class="font-bold text-gray-800">{{ t('الأعمدة المدعومة للوجهة المختارة:') }}</span>
-                        <code id="importColumnsGuide" class="block mt-1 p-2 bg-white border rounded-lg font-mono text-[11px] text-[#1F2E4A]"></code>
+                    <div class="text-[11px] text-slate-600">
+                        <span class="font-bold text-slate-800">{{ t('الأعمدة المدعومة للوجهة المختارة:') }}</span>
+                        <code id="importColumnsGuide" class="block mt-1.5 p-2.5 bg-white border border-slate-200 rounded-lg text-[11px] text-[#1F2E4A]" style="font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;"></code>
                     </div>
-                    <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                        <i class="bi bi-info-circle"></i>
+                    <div class="text-[11px] text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-3.5 py-2.5 leading-relaxed">
                         {{ t('ملاحظة: عند استيراد منتجات بكميات افتتاحية (> 0)، يقوم النظام تلقائياً بتسجيل حركة مخزنية وقيد افتتاحي متوازن في الأستاذ العام. ملفات الـ PDF المصورة أو المضغوطة غير مدعومة — يرجى استخدام Excel (.xlsx) أو CSV.') }}
                     </div>
                 </div>
 
                 <div class="flex justify-end">
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#1F2E4A] text-white text-xs font-bold hover:bg-[#343A40] shadow-sm transition inline-flex items-center gap-1.5">
-                        <i class="bi bi-cloud-upload"></i> {{ t('استيراد الآن') }}
+                    <button type="submit" class="px-7 py-3 rounded-xl bg-[#1F2E4A] text-white text-xs font-black hover:bg-slate-800 transition">
+                        {{ t('استيراد الآن') }}
                     </button>
                 </div>
             </form>
