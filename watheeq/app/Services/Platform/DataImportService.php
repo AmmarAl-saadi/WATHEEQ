@@ -676,6 +676,13 @@ class DataImportService
                     $price = Money::round(max(0.0, $this->toNumber($r['السعر'] ?? '0')));
                     $disc = Money::round(max(0.0, $this->toNumber($r['الخصم'] ?? '0')));
                     $lineTotal = Money::round(max(0.0, $this->toNumber($r['المجموع'] ?? ($qty * $price - $disc))));
+                    $grossLine = $lineTotal > 0 ? $lineTotal : Money::round(max(0.0, ($qty * $price) - $disc));
+                    $tenantTaxRate = (float) (DB::table('tenants')->where('id', $tenantId)->value('tax_rate') ?? 16.0);
+                    if ($tenantTaxRate <= 0) {
+                        $tenantTaxRate = 16.0;
+                    }
+                    $lineNet = Money::round($grossLine / (1.0 + ($tenantTaxRate / 100.0)));
+                    $lineTax = Money::round($grossLine - $lineNet);
                     $unit = mb_substr(trim((string) ($r['الوحدة'] ?? 'قطعة')) ?: 'قطعة', 0, 60, 'UTF-8');
                     $key = mb_strtolower(trim((string) ($r['اسم الصنف'] ?? '')), 'UTF-8');
 
@@ -687,8 +694,8 @@ class DataImportService
                         'quantity' => max(1, (int) round($qty)),
                         'unit_price' => $price,
                         'discount' => $disc,
-                        'tax' => 0.0,
-                        'total' => $lineTotal > 0 ? $lineTotal : Money::round(max(0.0, ($qty * $price) - $disc)),
+                        'tax' => $lineTax,
+                        'total' => $grossLine,
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
@@ -755,6 +762,12 @@ class DataImportService
 
         $gross = Money::round(max(0.0, $this->toNumber($row['المبلغ'] ?? $row['grand_total'] ?? $row['amount'] ?? '0')));
         $discount = Money::round(max(0.0, $this->toNumber($row['الخصم'] ?? $row['discount'] ?? '0')));
+        $tenantTaxRate = (float) (DB::table('tenants')->where('id', $tenantId)->value('tax_rate') ?? 16.0);
+        if ($tenantTaxRate <= 0) {
+            $tenantTaxRate = 16.0;
+        }
+        $subtotal = Money::round($gross / (1.0 + ($tenantTaxRate / 100.0)));
+        $taxTotal = Money::round($gross - $subtotal);
         $rawDate = trim((string) ($row['التاريخ'] ?? $row['date'] ?? ''));
         $date = preg_match('/^\d{4}-\d{1,2}-\d{1,2}/', $rawDate, $dm)
             ? date('Y-m-d', strtotime($dm[0]))
@@ -778,8 +791,8 @@ class DataImportService
             'due_date' => $date,
             'status' => $status,
             'payment_method' => $paymentMethod,
-            'subtotal' => $gross,
-            'tax_total' => 0.0,
+            'subtotal' => $subtotal,
+            'tax_total' => $taxTotal,
             'discount_total' => $discount,
             'grand_total' => $gross,
             'notes' => $notes !== '' ? $notes : null,

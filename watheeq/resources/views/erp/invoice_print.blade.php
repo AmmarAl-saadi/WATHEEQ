@@ -380,7 +380,7 @@
                 $priceVal = (float) ($it->unit_price ?? ($it->price ?? 0));
                 $discVal = (float) ($it->discount_amount ?? 0);
                 $lineNet = (float) ($it->subtotal ?? ($it->net_total ?? max(0, ($qtyVal * $priceVal) - $discVal)));
-                $lineTax = (float) ($it->tax_amount ?? 0);
+                $lineTax = (float) ($it->tax_amount ?? ($it->tax ?? 0));
                 $lineTot = (float) ($it->total ?? ($lineNet + $lineTax));
                 $corpLines[] = [
                     'code' => (string) ($it->product_code ?? ($prod->code ?? ($prod->sku ?? ''))),
