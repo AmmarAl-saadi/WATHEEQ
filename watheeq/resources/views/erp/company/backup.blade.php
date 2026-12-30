@@ -86,5 +86,17 @@
             </form>
         </div>
     </div>
+
+    <!-- Universal Multi-Format Importer Callout -->
+    <div class="bg-[#1F2E4A]/5 border border-[#1F2E4A]/20 rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4">
+        <div class="space-y-1">
+            <h3 class="text-sm font-black text-[#1F2E4A]">{{ t('استيراد ملفات Excel / XLS / CSV / حساباتي (كل الأنواع)') }}</h3>
+            <p class="text-xs text-gray-600">{{ t('صفحة النسخ الاحتياطي أعلاه خاصة بملف .watheeq.json الكامل. لاستيراد ملفات Excel أو .xls من حساباتي (حركات الأصناف، فواتير المبيعات، العملاء، الموردين، الحسابات) بضغطة واحدة، استخدم المستورد الذكي.') }}</p>
+        </div>
+        <a href="{{ route('erp.import') }}" class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#1F2E4A] hover:bg-[#343A40] text-white rounded-xl text-xs font-black shadow-sm transition whitespace-nowrap">
+            <i class="bi bi-cloud-upload"></i>
+            <span>{{ t('افتح المستورد الذكي (كل الملفات)') }}</span>
+        </a>
+    </div>
 </div>
 @endsection

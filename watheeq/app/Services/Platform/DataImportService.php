@@ -17,7 +17,7 @@ use ZipArchive;
  */
 class DataImportService
 {
-    public const TARGETS = ['products', 'customers', 'suppliers', 'accounts', 'employees'];
+    public const TARGETS = ['products', 'customers', 'suppliers', 'accounts', 'employees', 'sales_invoices', 'item_movements'];
 
     /**
      * Parse an uploaded file into rows (associative arrays keyed by header).
@@ -31,6 +31,7 @@ class DataImportService
 
         return match ($ext) {
             'csv', 'txt' => $this->parseCsv($path),
+            'xls' => $this->parseXls($path),
             'xlsx' => $this->parseXlsx($path),
             'docx' => $this->parseDocx($path),
             'json' => $this->parseJson($path),
@@ -39,13 +40,64 @@ class DataImportService
         };
     }
 
+    /**
+     * Auto-detect the target entity type from parsed row headers (supports Arabic & English exports,
+     * including Hesabate HTML-as-Excel `.xls` reports).
+     *
+     * @param  array<int, array<string, string>>  $rows
+     */
+    public function detectTarget(array $rows): string
+    {
+        if (empty($rows)) {
+            return 'products';
+        }
+        $headers = array_keys($rows[0]);
+        $has = static function (array $candidates) use ($headers): bool {
+            foreach ($candidates as $needle) {
+                if (in_array(strtolower(trim($needle)), $headers, true)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if ($has(['اسم الصنف']) && ($has(['داخل']) || $has(['خارج']))) {
+            return 'item_movements';
+        }
+        if ($has(['رقم العميل', 'العملاء']) && $has(['المبلغ', 'الرقم'])) {
+            return 'sales_invoices';
+        }
+        if ($has(['basic_salary', 'salary', 'الراتب', 'employee_name'])) {
+            return 'employees';
+        }
+        if ($has(['supplier_name', 'المورد', 'اسم المورد'])) {
+            return 'suppliers';
+        }
+        if ($has(['customer_name', 'العميل', 'اسم العميل'])) {
+            return 'customers';
+        }
+        if ($has(['account_type', 'رقم الحساب', 'نوع الحساب']) || ($has(['code', 'الرمز']) && $has(['type', 'النوع']) && ! $has(['price', 'السعر', 'sale_price']))) {
+            return 'accounts';
+        }
+        return 'products';
+    }
+
     public function import(int $tenantId, string $target, UploadedFile $file): array
     {
+        $rows = $this->parseFile($file);
+        if ($target === 'auto') {
+            $target = $this->detectTarget($rows);
+        }
         if (! in_array($target, self::TARGETS, true)) {
             throw new \InvalidArgumentException("Unknown import target: {$target}");
         }
 
-        $rows = $this->parseFile($file);
+        if ($target === 'item_movements') {
+            $res = $this->importItemMovements($tenantId, $rows);
+            $res['detected_target'] = $target;
+            return $res;
+        }
+
         $imported = 0;
         $skipped = 0;
 
@@ -57,6 +109,7 @@ class DataImportService
                     'suppliers' => $this->importSupplier($tenantId, $row),
                     'accounts' => $this->importAccount($tenantId, $row),
                     'employees' => $this->importEmployee($tenantId, $row),
+                    'sales_invoices' => $this->importSalesInvoice($tenantId, $row),
                 };
                 if ($ok) {
                     $imported++;
@@ -66,7 +119,12 @@ class DataImportService
             }
         });
 
-        return ['imported' => $imported, 'skipped' => $skipped, 'total' => count($rows)];
+        return [
+            'imported' => $imported,
+            'skipped' => $skipped,
+            'total' => count($rows),
+            'detected_target' => $target,
+        ];
     }
 
     private function importProduct(int $tenantId, array $row): bool
@@ -505,6 +563,280 @@ class DataImportService
                 ? t('تعذر استخراج جدول بيانات قابل للقراءة من ملف الـ PDF (قد يكون الملف مضغوطاً أو مصوراً). يرجى تصدير البيانات بصيغة Excel (.xlsx) أو CSV وإعادة المحاولة.')
                 : 'Unable to extract tabular text from this PDF (compressed or image-only PDF). Please upload an .xlsx or .csv file instead.'
         );
+    }
+
+    /**
+     * Aggregate Hesabate "حركات الاصناف" rows into unique products with net stock (IN - OUT),
+     * latest price, category, unit, and warehouse, then upsert idempotently into products.
+     *
+     * @param  array<int, array<string, string>>  $rows
+     */
+    private function importItemMovements(int $tenantId, array $rows): array
+    {
+        $items = [];
+        $skipped = 0;
+        foreach ($rows as $row) {
+            $name = trim((string) ($row['اسم الصنف'] ?? $row['name'] ?? $row['product_name'] ?? ''));
+            if ($name === '' || str_contains($name, 'المجموع') || str_contains($name, 'الاجمالي')) {
+                $skipped++;
+                continue;
+            }
+            $inQty = $this->toNumber($row['داخل'] ?? '0');
+            $outQty = $this->toNumber($row['خارج'] ?? '0');
+            $price = $this->toNumber($row['السعر'] ?? '0');
+            $unit = trim((string) ($row['الوحدة'] ?? 'قطعة')) ?: 'قطعة';
+            $cat = trim((string) ($row['التصنيف'] ?? 'عام')) ?: 'عام';
+            $wh = trim((string) ($row['المخزن'] ?? 'المستودع الرئيسي')) ?: 'المستودع الرئيسي';
+            $docType = trim((string) ($row['نوع السند'] ?? ''));
+
+            $key = mb_strtolower($name, 'UTF-8');
+            if (! isset($items[$key])) {
+                $items[$key] = [
+                    'name' => $name,
+                    'category' => $cat,
+                    'unit' => $unit,
+                    'warehouse' => $wh,
+                    'net_qty' => 0.0,
+                    'sale_price' => 0.0,
+                    'cost_price' => 0.0,
+                ];
+            }
+            $items[$key]['net_qty'] += ($inQty - $outQty);
+            if ($price > 0) {
+                if (str_contains($docType, 'مشتريات') || str_contains($docType, 'بداية')) {
+                    $items[$key]['cost_price'] = $price;
+                } else {
+                    $items[$key]['sale_price'] = $price;
+                }
+            }
+        }
+
+        $imported = 0;
+        DB::transaction(function () use ($tenantId, $items, &$imported): void {
+            foreach ($items as $item) {
+                $sku = 'H-' . strtoupper(substr(md5($item['name']), 0, 8));
+                $row = [
+                    'code' => $sku,
+                    'name' => $item['name'],
+                    'category' => $item['category'],
+                    'unit' => $item['unit'],
+                    'warehouse' => $item['warehouse'],
+                    'sale_price' => (string) ($item['sale_price'] > 0 ? $item['sale_price'] : $item['cost_price']),
+                    'cost_price' => (string) ($item['cost_price'] > 0 ? $item['cost_price'] : 0),
+                    'quantity' => (string) max(0.0, round($item['net_qty'], 3)),
+                ];
+                if ($this->importProduct($tenantId, $row)) {
+                    $imported++;
+                }
+            }
+        });
+
+        return [
+            'imported' => $imported,
+            'skipped' => $skipped,
+            'total' => count($rows),
+        ];
+    }
+
+    /**
+     * Import a single sales invoice summary row (e.g. Hesabate "كشف فواتير المبيعات") idempotently.
+     */
+    private function importSalesInvoice(int $tenantId, array $row): bool
+    {
+        $invoiceNo = trim((string) ($row['الرقم'] ?? $row['invoice_no'] ?? $row['number'] ?? ''));
+        $customerName = trim((string) ($row['العملاء'] ?? $row['العميل'] ?? $row['customer_name'] ?? $row['name'] ?? ''));
+        if ($invoiceNo === '' || $customerName === '' || str_contains($invoiceNo, 'المجموع') || str_contains($customerName, 'المجموع')) {
+            return false;
+        }
+
+        $exists = DB::table('invoices')
+            ->where('tenant_id', $tenantId)
+            ->where('invoice_no', $invoiceNo)
+            ->exists();
+        if ($exists) {
+            return false;
+        }
+
+        $custCode = trim((string) ($row['رقم العميل'] ?? $row['customer_code'] ?? ''));
+        $contact = DB::table('contacts')
+            ->where('tenant_id', $tenantId)
+            ->where(function ($q) use ($custCode, $customerName): void {
+                if ($custCode !== '') {
+                    $q->where('code', $custCode)->orWhere('name', $customerName);
+                } else {
+                    $q->where('name', $customerName);
+                }
+            })
+            ->first();
+
+        $contactId = $contact?->id;
+        if (! $contactId) {
+            $contactId = DB::table('contacts')->insertGetId([
+                'tenant_id' => $tenantId,
+                'type' => 'customer',
+                'code' => $custCode !== '' ? $custCode : ('C-' . strtoupper(substr(md5($customerName), 0, 6))),
+                'name' => $customerName,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $gross = Money::round(max(0.0, $this->toNumber($row['المبلغ'] ?? $row['grand_total'] ?? $row['amount'] ?? '0')));
+        $discount = Money::round(max(0.0, $this->toNumber($row['الخصم'] ?? $row['discount'] ?? '0')));
+        $rawDate = trim((string) ($row['التاريخ'] ?? $row['date'] ?? ''));
+        $date = preg_match('/^\d{4}-\d{1,2}-\d{1,2}/', $rawDate, $dm)
+            ? date('Y-m-d', strtotime($dm[0]))
+            : date('Y-m-d');
+
+        $rawStatus = trim((string) ($row['الحالة'] ?? $row['status'] ?? ''));
+        $isCredit = str_contains($rawStatus, 'ذمم') || str_contains(strtolower($rawStatus), 'credit') || str_contains($rawStatus, 'غير');
+        $status = $isCredit ? 'unpaid' : 'paid';
+        $paymentMethod = $isCredit ? 'credit' : 'cash';
+
+        $notes = trim((string) ($row['ملاحظات'] ?? $row['notes'] ?? ''));
+        $salesperson = trim((string) ($row['المندوب'] ?? $row['salesperson'] ?? ''));
+
+        DB::table('invoices')->insert([
+            'tenant_id' => $tenantId,
+            'invoice_no' => $invoiceNo,
+            'type' => 'sale',
+            'contact_id' => $contactId,
+            'contact_name' => $customerName,
+            'date' => $date,
+            'due_date' => $date,
+            'status' => $status,
+            'payment_method' => $paymentMethod,
+            'subtotal' => $gross,
+            'tax_total' => 0.0,
+            'discount_total' => $discount,
+            'grand_total' => $gross,
+            'notes' => $notes !== '' ? $notes : null,
+            'custom_data' => json_encode([
+                'source' => 'universal_import',
+                'salesperson' => $salesperson,
+                'original_status' => $rawStatus,
+            ], JSON_UNESCAPED_UNICODE),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return true;
+    }
+
+    private function toNumber(mixed $val): float
+    {
+        $clean = str_replace([',', ' ', "\xC2\xA0"], '', trim((string) $val));
+        return is_numeric($clean) ? (float) $clean : 0.0;
+    }
+
+    /**
+     * Parse `.xls` files (supports HTML-as-Excel UTF-8 exports from Hesabate, renamed `.xlsx`,
+     * and tab/comma-delimited text exports).
+     */
+    private function parseXls(string $path): array
+    {
+        $head = (string) file_get_contents($path, false, null, 0, 2048);
+        $trimmed = ltrim($head);
+        // ZIP magic bytes ("PK") -> renamed .xlsx
+        if (str_starts_with($trimmed, "PK\x03\x04")) {
+            return $this->parseXlsx($path);
+        }
+        // HTML-as-Excel table (Hesabate / ERP reports)
+        if (preg_match('/<(html|table|thead|tbody)\b/i', $head)) {
+            return $this->parseHtmlTableXls($path);
+        }
+        return $this->parseCsv($path);
+    }
+
+    private function parseHtmlTableXls(string $path): array
+    {
+        $html = (string) file_get_contents($path);
+        if (trim($html) === '') {
+            return [];
+        }
+
+        // Hesabate sometimes escapes quotes inside HTML tags (e.g., class=\"header\"), clean safely
+        $html = str_replace('\"', '"', $html);
+        if (! str_contains(strtolower($html), 'charset=utf-8')) {
+            $html = '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">' . $html;
+        }
+
+        $prev = libxml_use_internal_errors(true);
+        try {
+            $doc = new \DOMDocument('1.0', 'UTF-8');
+            $doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+        }
+
+        // Pick the table with the largest number of data rows (> 1 row and >= 3 columns)
+        $bestTable = null;
+        $bestScore = 0;
+        foreach ($doc->getElementsByTagName('table') as $table) {
+            $rowCount = 0;
+            $maxCols = 0;
+            foreach ($table->childNodes as $child) {
+                $tag = strtolower($child->nodeName);
+                if ($tag === 'thead' || $tag === 'tbody' || $tag === 'tfoot') {
+                    foreach ($child->childNodes as $tr) {
+                        if (strtolower($tr->nodeName) === 'tr') {
+                            $rowCount++;
+                            $cols = 0;
+                            foreach ($tr->childNodes as $cell) {
+                                $ct = strtolower($cell->nodeName);
+                                if ($ct === 'td' || $ct === 'th') {
+                                    $cols++;
+                                }
+                            }
+                            if ($cols > $maxCols) {
+                                $maxCols = $cols;
+                            }
+                        }
+                    }
+                } elseif ($tag === 'tr') {
+                    $rowCount++;
+                }
+            }
+            if ($maxCols >= 3 && $rowCount > $bestScore) {
+                $bestScore = $rowCount;
+                $bestTable = $table;
+            }
+        }
+
+        if (! $bestTable) {
+            return [];
+        }
+
+        $matrix = [];
+        foreach ($bestTable->childNodes as $child) {
+            $tag = strtolower($child->nodeName);
+            $trList = [];
+            if ($tag === 'thead' || $tag === 'tbody' || $tag === 'tfoot') {
+                foreach ($child->childNodes as $tr) {
+                    if (strtolower($tr->nodeName) === 'tr') {
+                        $trList[] = $tr;
+                    }
+                }
+            } elseif ($tag === 'tr') {
+                $trList[] = $child;
+            }
+            foreach ($trList as $tr) {
+                $rowVals = [];
+                foreach ($tr->childNodes as $cell) {
+                    $ct = strtolower($cell->nodeName);
+                    if ($ct === 'td' || $ct === 'th') {
+                        $text = (string) preg_replace('/\s+/u', ' ', str_replace("\xC2\xA0", ' ', $cell->textContent));
+                        $rowVals[] = trim($text);
+                    }
+                }
+                if (! empty($rowVals)) {
+                    $matrix[] = $rowVals;
+                }
+            }
+        }
+
+        return $this->matrixToAssoc($matrix);
     }
 
     private function matrixToAssoc(array $matrix): array

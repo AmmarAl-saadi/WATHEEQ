@@ -113,4 +113,12 @@ return [
     'معاينة حيّة مطابقة للطباعة الفعلية — بيانات تجريبية' => 'Live Print-Accurate Preview — Sample Data',
     'شركة العميل النموذجية للتجارة' => 'Sample Client Trading Co.',
     'عمان — الدوار السابع' => 'Amman — 7th Circle',
+    'استيراد ملفات Excel / XLS / CSV / حساباتي (كل الأنواع)' => 'Import Excel / XLS / CSV / External ERP Files (All Formats)',
+    'صفحة النسخ الاحتياطي أعلاه خاصة بملف .watheeq.json الكامل. لاستيراد ملفات Excel أو .xls من حساباتي (حركات الأصناف، فواتير المبيعات، العملاء، الموردين، الحسابات) بضغطة واحدة، استخدم المستورد الذكي.' => 'The backup section above is for full .watheeq.json company snapshots. To import Excel or .xls reports (item movements, sales invoices, customers, suppliers, accounts) in one click, use the Smart Importer.',
+    'افتح المستورد الذكي (كل الملفات)' => 'Open Smart Importer (All Files)',
+    'تعرّف تلقائي ذكي (ملف واحد أو عدة ملفات معاً)' => 'Smart Auto-Detect (One or Multiple Files)',
+    'حركات الأصناف (حساباتي — استخراج الأصناف والرصيد)' => 'Item Movements (Extract Products & Net Stock)',
+    'كشف فواتير المبيعات (حساباتي — فواتير وعملاء)' => 'Sales Invoices Report (Invoices & Customers)',
+    'يرجى اختيار ملف واحد على الأقل للاستيراد.' => 'Please select at least one file to import.',
+    'صيغة الملف غير مدعومة: ' => 'Unsupported file format: ',
 ];

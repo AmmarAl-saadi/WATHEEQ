@@ -11,13 +11,25 @@
                 <h1 class="text-lg font-black">{{ t('استيراد البيانات الجماعي (Universal Data Importer)') }}</h1>
                 <p class="text-xs text-slate-300 mt-0.5">{{ t('استيراد المنتجات والعملاء والموردين والحسابات والموظفين من ملفات Excel (.xlsx) أو CSV أو Word (.docx) أو JSON') }}</p>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-bold">UTF-8 / XLSX / CSV</span>
+            <span class="px-2.5 py-1 rounded-lg bg-white/15 text-[11px] font-bold">XLSX / XLS / CSV / JSON / DOCX / PDF</span>
         </div>
 
         <div class="p-6 space-y-5">
             @if(session('status'))
-                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                    {{ session('status') }}
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold space-y-1">
+                    <div>{{ session('status') }}</div>
+                    @if(is_array(session('import_summaries')) && count(session('import_summaries')) > 0)
+                        <ul class="list-disc list-inside text-[11px] font-medium text-emerald-900 mt-1 space-y-0.5">
+                            @foreach(session('import_summaries') as $summaryLine)
+                                <li>{{ $summaryLine }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
+            @if(session('error'))
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+                    {{ session('error') }}
                 </div>
             @endif
 
@@ -27,7 +39,10 @@
                     <div>
                         <label class="block text-xs font-bold text-[#1F2E4A] mb-1.5">{{ t('وجهة الاستيراد') }}</label>
                         <select name="target" id="importTargetSelect" onchange="updateImportTemplateHint()" class="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-xs font-bold bg-gray-50 focus:outline-none focus:ring-1 focus:ring-[#1F2E4A]">
+                            <option value="auto" @selected($target === 'auto')>{{ t('تعرّف تلقائي ذكي (ملف واحد أو عدة ملفات معاً)') }}</option>
                             <option value="products" @selected($target === 'products')>{{ t('المنتجات (POS والمخزون)') }}</option>
+                            <option value="item_movements" @selected($target === 'item_movements')>{{ t('حركات الأصناف (حساباتي — استخراج الأصناف والرصيد)') }}</option>
+                            <option value="sales_invoices" @selected($target === 'sales_invoices')>{{ t('كشف فواتير المبيعات (حساباتي — فواتير وعملاء)') }}</option>
                             <option value="customers" @selected($target === 'customers')>{{ t('العملاء (المبيعات وCRM)') }}</option>
                             <option value="suppliers" @selected($target === 'suppliers')>{{ t('الموردين (المشتريات)') }}</option>
                             <option value="accounts" @selected($target === 'accounts')>{{ t('شجرة الحسابات (المحاسبة)') }}</option>
@@ -36,8 +51,8 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-[#1F2E4A] mb-1.5">{{ t('اختر الملف') }} (.xlsx, .csv, .docx, .json)</label>
-                        <input type="file" name="file" accept=".xlsx,.csv,.txt,.docx,.pdf,.json" required class="w-full text-xs text-gray-700 border border-gray-300 rounded-xl p-2 bg-gray-50">
+                        <label class="block text-xs font-bold text-[#1F2E4A] mb-1.5">{{ t('اختر الملف') }} (.xlsx, .xls, .csv, .txt, .docx, .pdf, .json)</label>
+                        <input type="file" name="files[]" multiple accept=".xlsx,.xls,.csv,.txt,.docx,.pdf,.json" required class="w-full text-xs text-gray-700 border border-gray-300 rounded-xl p-2 bg-gray-50">
                     </div>
                 </div>
 
