@@ -129,21 +129,21 @@ class DataImportService
 
     private function importProduct(int $tenantId, array $row): bool
     {
-        $name = trim((string) ($row['name'] ?? $row['product_name'] ?? $row['الاسم'] ?? $row['اسم الصنف'] ?? ''));
+        $name = mb_substr(trim((string) ($row['name'] ?? $row['product_name'] ?? $row['الاسم'] ?? $row['اسم الصنف'] ?? '')), 0, 250, 'UTF-8');
         if ($name === '') {
             return false;
         }
-        $sku = trim((string) ($row['sku'] ?? $row['code'] ?? $row['الرمز'] ?? $row['كود الصنف'] ?? ''));
+        $sku = mb_substr(trim((string) ($row['sku'] ?? $row['code'] ?? $row['الرمز'] ?? $row['كود الصنف'] ?? '')), 0, 100, 'UTF-8');
         if ($sku === '') {
             $sku = 'SKU-' . Str::upper(Str::random(6));
         }
 
-        $barcode = trim((string) ($row['barcode'] ?? $row['الباركود'] ?? ''));
-        $category = trim((string) ($row['category'] ?? $row['التصنيف'] ?? 'عام')) ?: 'عام';
-        $unit = trim((string) ($row['unit'] ?? $row['الوحدة'] ?? 'قطعة')) ?: 'قطعة';
-        $brand = trim((string) ($row['brand'] ?? $row['العلامة التجارية'] ?? ''));
-        $nameEn = trim((string) ($row['name_en'] ?? ''));
-        $warehouse = trim((string) ($row['warehouse'] ?? $row['المستودع'] ?? 'المستودع الرئيسي')) ?: 'المستودع الرئيسي';
+        $barcode = mb_substr(trim((string) ($row['barcode'] ?? $row['الباركود'] ?? '')), 0, 100, 'UTF-8');
+        $category = mb_substr(trim((string) ($row['category'] ?? $row['التصنيف'] ?? 'عام')) ?: 'عام', 0, 100, 'UTF-8');
+        $unit = mb_substr(trim((string) ($row['unit'] ?? $row['الوحدة'] ?? 'قطعة')) ?: 'قطعة', 0, 60, 'UTF-8');
+        $brand = mb_substr(trim((string) ($row['brand'] ?? $row['العلامة التجارية'] ?? '')), 0, 100, 'UTF-8');
+        $nameEn = mb_substr(trim((string) ($row['name_en'] ?? '')), 0, 250, 'UTF-8');
+        $warehouse = mb_substr(trim((string) ($row['warehouse'] ?? $row['المستودع'] ?? 'المستودع الرئيسي')) ?: 'المستودع الرئيسي', 0, 100, 'UTF-8');
 
         $price = Money::round(max(0.0, (float) ($row['price'] ?? $row['sale_price'] ?? $row['السعر'] ?? $row['سعر البيع'] ?? 0)));
         $cost = Money::round(max(0.0, (float) ($row['cost'] ?? $row['cost_price'] ?? $row['التكلفة'] ?? $row['سعر التكلفة'] ?? 0)));
@@ -297,7 +297,7 @@ class DataImportService
 
     private function importCustomer(int $tenantId, array $row): bool
     {
-        $name = trim($row['name'] ?? $row['customer_name'] ?? $row['الاسم'] ?? '');
+        $name = mb_substr(trim($row['name'] ?? $row['customer_name'] ?? $row['الاسم'] ?? ''), 0, 250, 'UTF-8');
         if ($name === '') {
             return false;
         }
@@ -316,7 +316,7 @@ class DataImportService
 
     private function importSupplier(int $tenantId, array $row): bool
     {
-        $name = trim($row['name'] ?? $row['supplier_name'] ?? $row['الاسم'] ?? '');
+        $name = mb_substr(trim($row['name'] ?? $row['supplier_name'] ?? $row['الاسم'] ?? ''), 0, 250, 'UTF-8');
         if ($name === '') {
             return false;
         }
@@ -643,8 +643,8 @@ class DataImportService
      */
     private function importSalesInvoice(int $tenantId, array $row): bool
     {
-        $invoiceNo = trim((string) ($row['الرقم'] ?? $row['invoice_no'] ?? $row['number'] ?? ''));
-        $customerName = trim((string) ($row['العملاء'] ?? $row['العميل'] ?? $row['customer_name'] ?? $row['name'] ?? ''));
+        $invoiceNo = mb_substr(trim((string) ($row['الرقم'] ?? $row['invoice_no'] ?? $row['number'] ?? '')), 0, 100, 'UTF-8');
+        $customerName = mb_substr(trim((string) ($row['العملاء'] ?? $row['العميل'] ?? $row['customer_name'] ?? $row['name'] ?? '')), 0, 250, 'UTF-8');
         if ($invoiceNo === '' || $customerName === '' || str_contains($invoiceNo, 'المجموع') || str_contains($customerName, 'المجموع')) {
             return false;
         }
