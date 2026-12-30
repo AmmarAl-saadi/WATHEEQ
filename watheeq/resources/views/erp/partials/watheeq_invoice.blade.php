@@ -116,8 +116,8 @@
             <img src="{{ $bannerSrc }}" alt="{{ $companyName }}" class="mx-auto w-full object-contain" style="max-height: {{ $bannerMaxHeight }}px;">
         </div>
     @else
-    <div class="flex flex-col-reverse sm:flex-row print:flex-row justify-between items-center sm:items-start print:items-start gap-4 pb-4 mb-3 print-avoid-break">
-        <div class="w-full sm:w-3/5 print:w-3/5 text-center sm:text-start print:text-start space-y-0.5">
+    <div class="flex flex-col-reverse sm:flex-row print:flex-row justify-between items-start gap-4 pb-4 mb-3 print-avoid-break">
+        <div class="w-full sm:w-3/5 print:w-3/5 space-y-0.5" style="text-align: {{ $isEn ? 'left' : 'right' }};">
             <div class="text-base sm:text-lg font-black text-[#111]">{{ $companyName }}</div>
             @if($companyDesc !== '')
                 <div class="text-[11px] text-[#333] font-medium">{{ $companyDesc }}</div>

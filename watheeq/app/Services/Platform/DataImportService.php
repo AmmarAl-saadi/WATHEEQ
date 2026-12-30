@@ -612,8 +612,9 @@ class DataImportService
         }
 
         $imported = 0;
-        DB::transaction(function () use ($tenantId, $items, &$imported): void {
-            foreach ($items as $item) {
+        $productIdsByKey = [];
+        DB::transaction(function () use ($tenantId, $items, $rows, &$imported, &$productIdsByKey): void {
+            foreach ($items as $key => $item) {
                 $sku = 'H-' . strtoupper(substr(md5($item['name']), 0, 8));
                 $row = [
                     'code' => $sku,
@@ -627,6 +628,77 @@ class DataImportService
                 ];
                 if ($this->importProduct($tenantId, $row)) {
                     $imported++;
+                    $pid = DB::table('products')->where('tenant_id', $tenantId)->where('code', $sku)->value('id');
+                    if ($pid) {
+                        $productIdsByKey[$key] = (int) $pid;
+                    }
+                }
+            }
+
+            // Link real sales line items from movement rows into existing summary invoices (idempotent)
+            if (Schema::hasTable('invoices') && Schema::hasTable('invoice_items')) {
+                $existingInvoices = DB::table('invoices')
+                    ->where('tenant_id', $tenantId)
+                    ->where('type', 'sale')
+                    ->get(['id', 'invoice_no']);
+
+                $invByNo = [];
+                $invByDigits = [];
+                foreach ($existingInvoices as $inv) {
+                    $no = trim((string) $inv->invoice_no);
+                    $invByNo[$no] = (int) $inv->id;
+                    $digits = ltrim((string) preg_replace('/\D+/', '', $no), '0');
+                    if ($digits !== '') {
+                        $invByDigits[$digits] = (int) $inv->id;
+                    }
+                }
+
+                $linesByInvoice = [];
+                foreach ($rows as $r) {
+                    $docType = trim((string) ($r['نوع السند'] ?? ''));
+                    if (! str_contains($docType, 'مبيعات') || str_contains($docType, 'مردود') || str_contains($docType, 'مرتجع')) {
+                        continue;
+                    }
+                    $docNo = trim((string) ($r['الرقم'] ?? ''));
+                    $digits = ltrim((string) preg_replace('/\D+/', '', $docNo), '0');
+                    $invId = $invByNo[$docNo] ?? ($digits !== '' ? ($invByDigits[$digits] ?? null) : null);
+                    if (! $invId) {
+                        continue;
+                    }
+                    $itemName = mb_substr(trim((string) ($r['اسم الصنف'] ?? '')), 0, 250, 'UTF-8');
+                    if ($itemName === '') {
+                        continue;
+                    }
+                    $qty = $this->toNumber($r['خارج'] ?? '0');
+                    if ($qty <= 0) {
+                        $qty = max(1.0, $this->toNumber($r['داخل'] ?? '1'));
+                    }
+                    $price = Money::round(max(0.0, $this->toNumber($r['السعر'] ?? '0')));
+                    $disc = Money::round(max(0.0, $this->toNumber($r['الخصم'] ?? '0')));
+                    $lineTotal = Money::round(max(0.0, $this->toNumber($r['المجموع'] ?? ($qty * $price - $disc))));
+                    $unit = mb_substr(trim((string) ($r['الوحدة'] ?? 'قطعة')) ?: 'قطعة', 0, 60, 'UTF-8');
+                    $key = mb_strtolower(trim((string) ($r['اسم الصنف'] ?? '')), 'UTF-8');
+
+                    $linesByInvoice[$invId][] = [
+                        'invoice_id' => $invId,
+                        'product_id' => $productIdsByKey[$key] ?? null,
+                        'item_name' => $itemName,
+                        'unit' => $unit,
+                        'quantity' => max(1, (int) round($qty)),
+                        'unit_price' => $price,
+                        'discount' => $disc,
+                        'tax' => 0.0,
+                        'total' => $lineTotal > 0 ? $lineTotal : Money::round(max(0.0, ($qty * $price) - $disc)),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                }
+
+                foreach ($linesByInvoice as $invId => $lines) {
+                    $alreadyHas = DB::table('invoice_items')->where('invoice_id', $invId)->exists();
+                    if (! $alreadyHas) {
+                        DB::table('invoice_items')->insert($lines);
+                    }
                 }
             }
         });

@@ -73,8 +73,8 @@ class DataImportController extends Controller
             'suppliers' => 3,
             'employees' => 4,
             'products' => 5,
-            'item_movements' => 6,
-            'sales_invoices' => 7,
+            'sales_invoices' => 6,
+            'item_movements' => 7,
         ];
 
         $prepared = [];

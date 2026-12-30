@@ -384,7 +384,7 @@
                 $lineTot = (float) ($it->total ?? ($lineNet + $lineTax));
                 $corpLines[] = [
                     'code' => (string) ($it->product_code ?? ($prod->code ?? ($prod->sku ?? ''))),
-                    'name' => (string) ($it->product_name ?? ($prod->name ?? '')),
+                    'name' => (string) ($it->product_name ?? ($it->item_name ?? ($prod->name ?? ''))),
                     'description' => (string) ($it->description ?? ($it->notes ?? '')),
                     'unit' => (string) ($it->unit ?? ($prod->unit ?? '')),
                     'image' => $prodImgUrl,
